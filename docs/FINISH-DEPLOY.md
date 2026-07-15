@@ -56,8 +56,9 @@ host WebSockets). Deploy `apps/battle-service`:
 2. **Root Directory:** `apps/battle-service` · **Build:** `corepack enable && pnpm install`
    · **Start:** `pnpm --filter @battler/battle-service start`
 3. Environment variables (must match Vercel):
-   - `JWT_SECRET` = `f5543d5e5d9c19aa6477fb4acaf15bddba7fe51d4b105119a665828de98483a5`
-   - `LOG_SIGNING_SECRET` = `57126c68c0c670f7a57573498d598039c491ef06fc19998077c394cfa46dcbc5`
+   - `JWT_SECRET` = generate fresh: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+     (NEVER commit the value — the pair once written here was exposed and has been rotated/burned)
+   - `LOG_SIGNING_SECRET` = generate fresh the same way
    - `DATABASE_URL` = same Neon string · `REDIS_URL` = same Upstash URL
    - `FORCE_REDIS` = `1` · `WEB_ORIGIN` = `https://pokemon-showdown-onchain.vercel.app`
    - `TREASURY_WALLET` = `21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo`
