@@ -23,6 +23,13 @@ export interface ClientToServerEvents {
   'negotiation:reject': (p: { challengeId: string }) => void;
   /** Client → server: a confirmed SOL stake deposit to escrow (on-chain wager). */
   'wager:deposit': (p: { roomId: string; signature: string }) => void;
+  // ---- Wonder Trade: deposit a card cNFT, receive a random other trainer's ----
+  /** Ask for an unsigned deposit transaction moving `assetId` into escrow. */
+  'wonder:intent': (p: { assetId: string }) => void;
+  /** The signed deposit landed on-chain — verify and enter the queue. */
+  'wonder:join': (p: { assetId: string; signature: string }) => void;
+  /** Leave the queue; escrow refunds the card. */
+  'wonder:leave': () => void;
 }
 
 // ---- server → client ----
@@ -49,6 +56,15 @@ export interface ServerToClientEvents {
   'wager:awaiting-deposit': (p: { roomId: string; escrow: string; lamports: number; cluster: string }) => void;
   /** Server → client: deposit progress + battle start once both have staked. */
   'wager:deposit-update': (p: { roomId: string; youDeposited: boolean; bothDeposited: boolean; message?: string }) => void;
+  /** Server → client: unsigned Wonder Trade deposit tx to sign + send. */
+  'wonder:tx': (p: { assetId: string; txBase64: string; escrow: string }) => void;
+  /** Server → client: Wonder Trade progress (queued / matched / refunded / error). */
+  'wonder:update': (p: {
+    status: 'queued' | 'matched' | 'refunded' | 'error';
+    message?: string;
+    receivedAssetId?: string;
+    swapSig?: string;
+  }) => void;
 }
 
 export interface SocketData {

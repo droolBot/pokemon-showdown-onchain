@@ -246,3 +246,21 @@ CREATE TABLE IF NOT EXISTS platform_kv (
 -- ---------------------------------------------------------------------------
 INSERT INTO users (pubkey, ledger_balance) VALUES ('PLATFORM_TREASURY', 0)
   ON CONFLICT (pubkey) DO NOTHING;
+
+-- ---------------------------------------------------------------------------
+-- Wonder Trade: deposit a card cNFT to escrow, get a random other trainer's.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS wonder_trades (
+  id                 TEXT PRIMARY KEY,
+  pubkey             TEXT NOT NULL,
+  asset_id           TEXT NOT NULL,
+  deposit_sig        TEXT NOT NULL UNIQUE,
+  status             TEXT NOT NULL DEFAULT 'queued',  -- queued | matched | refunded
+  matched_with       TEXT,
+  received_asset_id  TEXT,
+  swap_sig           TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_wonder_status ON wonder_trades(status, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS wonder_one_queued_per_user
+  ON wonder_trades(pubkey) WHERE status = 'queued';

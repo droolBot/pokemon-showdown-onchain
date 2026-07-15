@@ -8,6 +8,7 @@ export * as antiCheat from './anticheat.js';
 export * as mockCards from './mockCards.js';
 export * as devnetMarket from './devnetMarket.js';
 export * as friends from './friends.js';
+export * as wonderTrades from './wonderTrades.js';
 
 export type { UserRecord, PublicUser } from './users.js';
 export type { Friend } from './friends.js';
@@ -16,3 +17,4 @@ export type { MatchRecord, CreateMatchInput } from './matches.js';
 export type { FlagType } from './anticheat.js';
 export type { MockCardRow } from './mockCards.js';
 export type { CatalogListing } from './devnetMarket.js';
+export type { WonderTradeRow } from './wonderTrades.js';

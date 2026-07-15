@@ -83,6 +83,12 @@ export function BattleLobby({
   assets,
   me,
   oppUser,
+  wonderCard,
+  onWonderCard,
+  onWonderJoin,
+  onWonderLeave,
+  wonderBusy,
+  wonderState,
 }: {
   pubkey: string | null;
   status: string;
@@ -92,8 +98,8 @@ export function BattleLobby({
   onOppKey: (v: string) => void;
   oppName: string | null;
   onOppName: (v: string | null) => void;
-  wmode: 'random' | 'specific';
-  onWmode: (m: 'random' | 'specific') => void;
+  wmode: 'random' | 'specific' | 'wonder';
+  onWmode: (m: 'random' | 'specific' | 'wonder') => void;
   onFindWagerMatch: () => void;
   wkind: 'crypto' | 'card';
   onWkind: (k: 'crypto' | 'card') => void;
@@ -115,6 +121,12 @@ export function BattleLobby({
   assets: AssetsResponse | null;
   me: PublicUser | null;
   oppUser: PublicUser | null;
+  wonderCard: string | null;
+  onWonderCard: (id: string) => void;
+  onWonderJoin: () => void;
+  onWonderLeave: () => void;
+  wonderBusy: boolean;
+  wonderState: { status: 'queued' | 'matched' | 'refunded' | 'error'; message?: string; receivedAssetId?: string } | null;
 }) {
   const short = shortKey;
 
@@ -173,13 +185,17 @@ export function BattleLobby({
             <button type="button" className={wmode === 'specific' ? 'on' : ''} onClick={() => onWmode('specific')}>
               Challenge a trainer
             </button>
+            <button type="button" className={wmode === 'wonder' ? 'on' : ''} onClick={() => onWmode('wonder')}>
+              Wonder Trade
+            </button>
           </div>
 
-          {wmode === 'random' ? (
+          {wmode === 'random' && (
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>
               Set your SOL stake — we&apos;ll pair you with a random trainer staking the same amount.
             </p>
-          ) : (
+          )}
+          {wmode === 'specific' && (
             <>
               <p className="muted" style={{ margin: 0, fontSize: 14 }}>
                 Challenge a specific trainer and negotiate stakes. Both must accept before the battle locks.
@@ -192,7 +208,72 @@ export function BattleLobby({
               />
             </>
           )}
+          {wmode === 'wonder' && (
+            <div className="stack" style={{ gap: 12 }}>
+              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                Send one of your cards into the void — it goes to escrow, and you get a{' '}
+                <strong>random card from another trainer</strong> the moment one is queued. No take-backs after the swap.
+              </p>
+              {wonderState?.status === 'queued' ? (
+                <>
+                  <div className="callout">
+                    <span className="spinner" style={{ marginRight: 8 }} />
+                    Your card is in escrow, waiting for another trainer to join the Wonder Trade…
+                  </div>
+                  <button type="button" className="btn secondary" onClick={onWonderLeave}>
+                    Leave queue (card is returned)
+                  </button>
+                </>
+              ) : wonderState?.status === 'matched' ? (
+                <div className="callout accent">
+                  <strong>Wonder Trade complete!</strong> You received a new card —{' '}
+                  <Link href="/collection">see it in your Collection</Link>.
+                </div>
+              ) : (
+                <>
+                  <div className="field">
+                    <label>Pick the card to trade away</label>
+                    {playableCards.length === 0 ? (
+                      <span className="muted" style={{ fontSize: 13 }}>
+                        No cards — <Link href="/add-card">add one</Link>.
+                      </span>
+                    ) : (
+                      <div className="mini-cards">
+                        {playableCards.map((c) => (
+                          <button
+                            key={c.assetId}
+                            type="button"
+                            className={`mini-card ${wonderCard === c.assetId ? 'on' : ''}`}
+                            onClick={() => onWonderCard(c.assetId)}
+                            title={c.cardName}
+                          >
+                            {iconSprite(c.speciesId!) && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={iconSprite(c.speciesId!)} alt={c.speciesId!} style={{ imageRendering: 'pixelated' }} />
+                            )}
+                            <span>{c.speciesId}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn accent block"
+                    onClick={onWonderJoin}
+                    disabled={!wonderCard || wonderBusy}
+                  >
+                    {wonderBusy ? 'Depositing…' : 'Deposit card & join Wonder Trade'}
+                  </button>
+                  {wonderState?.status === 'refunded' && (
+                    <span className="muted" style={{ fontSize: 12 }}>Your card was returned to your wallet.</span>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
+          {wmode !== 'wonder' && (<>
           <div className="field">
             <label>Stake</label>
             <div className="wager-kinds wager-kinds-two">
@@ -282,6 +363,7 @@ export function BattleLobby({
               </button>
             )
           )}
+          </>)}
 
           {(nego || (wmode === 'specific' && oppKey)) && (
             <VsPanel me={me} opp={oppUser} oppFallbackKey={oppKey} oppFallbackName={oppName} />

@@ -63,7 +63,7 @@ export default function BattlePage() {
   const { assets } = useAppData();
   const [oppKey, setOppKey] = useState('');
   const [oppDisplayName, setOppDisplayName] = useState<string | null>(null);
-  const [wmode, setWmode] = useState<'random' | 'specific'>('random');
+  const [wmode, setWmode] = useState<'random' | 'specific' | 'wonder'>('random');
   const [wkind, setWkind] = useState<'crypto' | 'card'>('crypto');
   const [wamount, setWamount] = useState(0.05);
   const [wcard, setWcard] = useState<string | null>(null);
@@ -72,6 +72,15 @@ export default function BattlePage() {
   const [activeWager, setActiveWager] = useState<WagerTerms>({ type: 'crypto', amount: 50_000_000 });
   const [busy, setBusy] = useState(false);
   const [battleWsUrl, setBattleWsUrl] = useState<string | null>(null);
+
+  // ---- Wonder Trade ----
+  const [wonderCard, setWonderCard] = useState<string | null>(null);
+  const [wonderBusy, setWonderBusy] = useState(false);
+  const [wonderState, setWonderState] = useState<{
+    status: 'queued' | 'matched' | 'refunded' | 'error';
+    message?: string;
+    receivedAssetId?: string;
+  } | null>(null);
 
   // Trainer identities for the VS face-off panel (me + whoever I'm facing).
   const [me, setMe] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
@@ -261,6 +270,26 @@ export default function BattlePage() {
     }
   }, []);
 
+  /** Wonder Trade: sign + send the server-built cNFT deposit, then hand the sig back. */
+  const wonderDeposit = useCallback(async (p: { assetId: string; txBase64: string }) => {
+    const w = walletRef.current;
+    const conn = connRef.current;
+    if (!w.publicKey || !w.sendTransaction) { setWonderBusy(false); setStatus('Connect your wallet first.'); return; }
+    try {
+      setStatus('Sending your card to escrow — approve in your wallet…');
+      const raw = Uint8Array.from(atob(p.txBase64), (c) => c.charCodeAt(0));
+      const tx = Transaction.from(raw);
+      const sig = await w.sendTransaction(tx, conn);
+      await conn.confirmTransaction(sig, 'confirmed');
+      socketRef.current?.emit('wonder:join', { assetId: p.assetId, signature: sig });
+      setStatus('Card deposited — entering the Wonder Trade queue…');
+    } catch (e) {
+      setWonderBusy(false);
+      const m = e instanceof Error ? e.message : 'error';
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the deposit — Wonder Trade cancelled.' : 'Deposit failed: ' + m);
+    }
+  }, []);
+
   // Persistent socket: connect on sign-in so the lobby can receive challenges + matches.
   useEffect(() => {
     if (!signedIn || !battleWsUrl) return;
@@ -358,9 +387,20 @@ export default function BattlePage() {
       else if (p.youDeposited) setStatus('Stake confirmed — waiting for your opponent…');
     });
 
+    // ---- Wonder Trade ----
+    socket.on('wonder:tx', (p) => { void wonderDeposit(p); });
+    socket.on('wonder:update', (p) => {
+      setWonderBusy(false);
+      setWonderState(p);
+      if (p.status === 'error') setStatus('Wonder Trade: ' + (p.message ?? 'error'));
+      else if (p.status === 'queued') setStatus('Card in escrow — waiting for a trade partner…');
+      else if (p.status === 'matched') setStatus('Wonder Trade complete — you got a new card!');
+      else if (p.status === 'refunded') setStatus('Your card was returned to your wallet.');
+    });
+
     return () => { socket.disconnect(); socketRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, battleWsUrl, pubkey, pollPendingChallenges]);
+  }, [signedIn, battleWsUrl, pubkey, pollPendingChallenges, wonderDeposit]);
 
   // Poll for challenges missed while the socket was down or the tab was closed.
   useEffect(() => {
@@ -528,6 +568,16 @@ export default function BattlePage() {
           assets={assets}
           me={me}
           oppUser={oppUser}
+          wonderCard={wonderCard}
+          onWonderCard={setWonderCard}
+          onWonderJoin={() => {
+            if (!wonderCard) return;
+            setWonderBusy(true);
+            socketRef.current?.emit('wonder:intent', { assetId: wonderCard });
+          }}
+          onWonderLeave={() => socketRef.current?.emit('wonder:leave')}
+          wonderBusy={wonderBusy}
+          wonderState={wonderState}
         />
       </PageShell>
     );

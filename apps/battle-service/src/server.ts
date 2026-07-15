@@ -23,6 +23,7 @@ import { assets, challenges, matches as matchRepo, teams } from '@battler/reposi
 import { buildPackedTeam, reverifyTeam, getEffectiveDasSettings } from '@battler/ingest';
 import { verifySolTransfer, refundFromEscrow } from '@battler/settlement';
 import { NetworkAwareSettlement, escrowPubkey, loadEscrowKeypair } from './settlement.js';
+import { WonderTrade } from './wonder.js';
 import { PgEscrowStore } from './escrowStore.js';
 import { socketAuth } from './auth.js';
 import { RoomManager } from './room.js';
@@ -124,6 +125,7 @@ export async function createServer() {
 
   const rooms = new RoomManager(io, settlement);
   const matchmaker = new Matchmaker(io, rooms);
+  const wonder = new WonderTrade(io);
   // Random wager pairs reuse the exact challenge→lock→(escrow)→battle path.
   matchmaker.setWagerStarter(lockAndStart);
   matchmaker.start();
@@ -155,6 +157,12 @@ export async function createServer() {
       void matchmaker.joinWager(pubkey, p.wager);
     }));
     socket.on('queue:leaveWager', guard(() => void matchmaker.leaveWager(pubkey)));
+
+    // ---- Wonder Trade (random escrow-mediated card swap) ----
+    socket.on('wonder:intent', guard((p) => void wonder.intent(pubkey, p.assetId)));
+    socket.on('wonder:join', guard((p) => void wonder.join(pubkey, p.assetId, p.signature)));
+    socket.on('wonder:leave', guard(() => void wonder.leave(pubkey)));
+    void wonder.announce(pubkey);
 
     socket.on('battle:join', guard((p) => {
       if (!rooms.attach(p.roomId, pubkey, socket)) {
