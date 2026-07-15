@@ -16,7 +16,12 @@ import {
 } from '@solana/web3.js';
 import bs58 from 'bs58';
 import { computeFee, type SettlementProvider, type SettlementResult, type SettlementOutcome } from '@battler/core';
-import { type CnftEscrowConfig, transferCnftFromEscrow } from './bubblegum.js';
+import {
+  type CnftEscrowConfig,
+  buildBubblegumTransferIx,
+  getAssetWithProof,
+  transferCnftFromEscrow,
+} from './bubblegum.js';
 
 export { LAMPORTS_PER_SOL };
 
@@ -238,34 +243,57 @@ export class OnChainSettlementService implements SettlementProvider {
     private readonly card?: OnChainCardEscrow,
   ) {}
 
-  /** Transfer a staked cNFT escrow → winner, idempotently. Returns the move, if any. */
-  private async settleCard(
-    matchId: string,
-    winner: string,
-  ): Promise<{ assetId: string; from: string; to: string } | undefined> {
-    if (!this.card) return undefined;
-    const staked = await this.card.store.cardFor(matchId);
-    if (!staked) return undefined;
-    if (!(await this.card.store.claimCardSettlement(matchId))) return undefined;
-    const signature = await transferCnftFromEscrow(this.card.cnft, staked.assetId, winner);
-    await this.card.store.recordCardOutcome({ matchId, assetId: staked.assetId, to: winner, signature, voided: false });
-    return { assetId: staked.assetId, from: this.card.cnft.escrow.publicKey.toBase58(), to: winner };
-  }
-
   async settle(result: SettlementResult): Promise<SettlementOutcome> {
     const claimed = await this.store.claimSettlement(result.matchId);
     if (!claimed) {
       return { matchId: result.matchId, applied: false, alreadySettled: true, feeTaken: 0, ledgerEntries: [] };
     }
-    const cardTransferred = await this.settleCard(result.matchId, result.winner);
     const deposits = await this.store.depositsFor(result.matchId);
     const pot = deposits.reduce((s, d) => s + d.lamports, 0);
-    if (pot <= 0) {
-      // No SOL escrowed (card-only or no-stake match) — nothing to move on the SOL side.
+    const staked = this.card ? await this.card.store.cardFor(result.matchId) : null;
+
+    if (pot <= 0 && !staked) {
+      // Nothing escrowed — nothing to move on-chain.
       await this.store.recordSettlement({ matchId: result.matchId, payoutSig: null, winner: result.winner, payout: 0, fee: 0, voided: false });
-      return { matchId: result.matchId, applied: true, alreadySettled: false, feeTaken: 0, ledgerEntries: [], cardTransferred };
+      return { matchId: result.matchId, applied: true, alreadySettled: false, feeTaken: 0, ledgerEntries: [] };
     }
-    const { signature, payout, fee } = await payoutFromEscrow(this.cfg, result.winner, pot);
+
+    // ATOMIC settlement: the staked-card (cNFT) transfer, the winner payout and
+    // the treasury fee ride in ONE transaction — they land together or not at
+    // all, so a partial settle (card moved, pot stuck) is impossible.
+    // ponytail: deep Merkle proofs + 2 transfers can hit the 1232-byte tx limit
+    // on canopy-less trees; set CnftEscrowConfig.canopyDepth for such trees.
+    const tx = new Transaction();
+    if (staked && this.card) {
+      const data = await getAssetWithProof(this.card.cnft.rpcUrl, staked.assetId, this.card.cnft.fetchImpl ?? fetch);
+      const escrowKey = this.cfg.escrow.publicKey.toBase58();
+      if (data.owner !== escrowKey) {
+        throw new Error(`Escrow does not hold ${staked.assetId} (owner=${data.owner}) — cannot settle card`);
+      }
+      tx.add(buildBubblegumTransferIx(data, result.winner, this.card.cnft.canopyDepth ?? 0));
+    }
+    let payout = 0;
+    let fee = 0;
+    if (pot > 0) {
+      ({ fee, payout } = computeFee(pot, this.cfg.feeBps));
+      tx.add(SystemProgram.transfer({ fromPubkey: this.cfg.escrow.publicKey, toPubkey: new PublicKey(result.winner), lamports: payout }));
+      if (fee > 0) {
+        tx.add(SystemProgram.transfer({ fromPubkey: this.cfg.escrow.publicKey, toPubkey: this.cfg.treasury, lamports: fee }));
+      }
+    }
+    const { blockhash, lastValidBlockHeight } = await this.cfg.connection.getLatestBlockhash('confirmed');
+    tx.recentBlockhash = blockhash;
+    tx.feePayer = this.cfg.escrow.publicKey;
+    tx.sign(this.cfg.escrow);
+    const signature = await this.cfg.connection.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+    await this.cfg.connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed');
+
+    let cardTransferred: { assetId: string; from: string; to: string } | undefined;
+    if (staked && this.card) {
+      await this.card.store.claimCardSettlement(result.matchId); // keep the card ledger consistent
+      await this.card.store.recordCardOutcome({ matchId: result.matchId, assetId: staked.assetId, to: result.winner, signature, voided: false });
+      cardTransferred = { assetId: staked.assetId, from: this.cfg.escrow.publicKey.toBase58(), to: result.winner };
+    }
     await this.store.recordSettlement({ matchId: result.matchId, payoutSig: signature, winner: result.winner, payout, fee, voided: false });
     return {
       matchId: result.matchId,

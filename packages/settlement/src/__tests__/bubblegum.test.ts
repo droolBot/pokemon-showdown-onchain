@@ -237,6 +237,12 @@ describe('OnChainSettlementService — card (cNFT) escrow → winner', () => {
     const out = await svc.settle({ matchId: 'm2', winner, loser, reason: 'normal' });
     expect(out.feeTaken).toBe(25_000_000); // 2.5% of 1 SOL pot
     expect(out.cardTransferred?.assetId).toBe(assetId);
-    expect(sent.length).toBe(2); // cNFT transfer + SOL payout
+    // ATOMIC: card transfer + winner payout + treasury fee in ONE transaction.
+    expect(sent.length).toBe(1);
+    const ixs = sent[0]!.instructions;
+    expect(ixs.length).toBe(3);
+    expect(ixs[0]!.programId.equals(BUBBLEGUM_PROGRAM_ID)).toBe(true); // cNFT → winner
+    expect(ixs[1]!.programId.equals(SystemProgram.programId)).toBe(true); // payout
+    expect(ixs[2]!.programId.equals(SystemProgram.programId)).toBe(true); // fee
   });
 });
