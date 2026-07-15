@@ -447,8 +447,15 @@ code.kbd { background: var(--bg-2); border: 2px solid var(--ink); border-radius:
 }
 @media (max-width: 760px) { .sticker:nth-child(n+5) { display: none; } }
 
-/* page content sits above the sticker layer */
+/* page content sits above the sticker layer (fixed stickers beat unpositioned blocks) */
 .fx-content { position: relative; z-index: 1; }
+.page-shell,
+.login-page.fx-content { isolation: isolate; }
+.page-shell > :not(.sticker-layer),
+.login-page.fx-content > :not(.sticker-layer) {
+  position: relative;
+  z-index: 1;
+}
 
 /* ---- big hero ---- */
 .hero-xl {
@@ -2172,6 +2179,28 @@ html, body {
 .opp-friend-chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--ink); background: var(--panel-2); color: var(--ink); cursor: pointer; }
 .opp-friend-chip:hover { background: var(--accent); color: var(--accent-ink); }
 .btn.ghost.sm { padding: 4px 9px; font-size: 12px; }
+
+/* VS face-off strip (lobby: challenging + negotiating) */
+.vs-panel {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border: 2.5px solid var(--ink); border-radius: 14px;
+  background: var(--bg-2); box-shadow: var(--sh);
+}
+.vs-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vs-side.foe { flex-direction: row-reverse; text-align: right; }
+.vs-av {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 800; font-size: 18px; color: #fff; background: var(--accent-2);
+  border: 2.5px solid var(--ink); flex: 0 0 auto;
+}
+.vs-side.foe .vs-av { background: var(--red); }
+.vs-name { font-weight: 800; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-sub { font-size: 11px; color: var(--muted); display: block; }
+.vs-x {
+  font-weight: 900; font-size: 18px; color: #fff; background: var(--red);
+  border: 2.5px solid var(--ink); padding: 4px 10px; border-radius: 8px;
+  box-shadow: 2px 2px 0 0 var(--ink); flex: 0 0 auto;
+}
 
 /* friends page */
 .friend-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--bg-2); box-shadow: var(--shadow-sm); }

@@ -78,6 +78,17 @@ export async function searchByUsername(q: string, limit = 8): Promise<PublicUser
   return res.rows;
 }
 
+/** Discoverable trainer roster — named trainers, best rating first (lobby browse). */
+export async function listUsers(limit = 50): Promise<PublicUser[]> {
+  const res = await query<{ pubkey: string; username: string | null; rating: number }>(
+    `SELECT pubkey, username, rating FROM users
+       WHERE username IS NOT NULL
+       ORDER BY rating DESC, created_at DESC LIMIT $1`,
+    [Math.min(limit, 100)],
+  );
+  return res.rows;
+}
+
 /** Batch-fetch display names for a set of pubkeys (friends list, lobbies). */
 export async function getPublicUsers(pubkeys: string[]): Promise<PublicUser[]> {
   if (pubkeys.length === 0) return [];

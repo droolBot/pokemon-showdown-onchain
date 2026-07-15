@@ -73,6 +73,20 @@ export default function BattlePage() {
   const [busy, setBusy] = useState(false);
   const [battleWsUrl, setBattleWsUrl] = useState<string | null>(null);
 
+  // Trainer identities for the VS face-off panel (me + whoever I'm facing).
+  const [me, setMe] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
+  const [oppUser, setOppUser] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
+  useEffect(() => {
+    if (!signedIn) { setMe(null); return; }
+    apiClient.getProfile().then(setMe).catch(() => {});
+  }, [signedIn]);
+  useEffect(() => {
+    if (!oppKey) { setOppUser(null); return; }
+    let alive = true;
+    apiClient.getUser(oppKey).then((u) => { if (alive) setOppUser(u); }).catch(() => {});
+    return () => { alive = false; };
+  }, [oppKey]);
+
   // Resolve battle-service URL at runtime (server env BATTLE_WS_PUBLIC_URL — no rebuild needed).
   useEffect(() => {
     if (!signedIn) {
@@ -512,6 +526,8 @@ export default function BattlePage() {
           onCounter={counterOffer}
           onReject={rejectTerms}
           assets={assets}
+          me={me}
+          oppUser={oppUser}
         />
       </PageShell>
     );

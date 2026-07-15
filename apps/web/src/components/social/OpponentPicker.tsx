@@ -24,6 +24,7 @@ export function OpponentPicker({
 }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<PublicUser[]>([]);
+  const [roster, setRoster] = useState<PublicUser[]>([]);
   const [friends, setFriends] = useState<FriendItem[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,6 +32,8 @@ export function OpponentPicker({
 
   useEffect(() => {
     apiClient.listFriends().then((r) => setFriends(r.friends)).catch(() => {});
+    // Browsable roster (all named trainers, best first) shown while the box is empty.
+    apiClient.searchUsers('').then((r) => setRoster(r.users)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -64,26 +67,29 @@ export function OpponentPicker({
     );
   }
 
+  const shown = q.trim() ? results : roster;
+
   return (
     <div className="field" style={{ position: 'relative' }}>
-      <label htmlFor="oppsearch">Opponent — search by username</label>
+      <label htmlFor="oppsearch">Opponent — search or browse all trainers</label>
       <div className="opp-search">
         <Icon name="search" size={16} className="muted-ico" />
         <input
           id="oppsearch"
           className="input"
-          placeholder="Type a trainer's username…"
+          placeholder="Type a username, or click to browse every trainer…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          onFocus={() => results.length && setOpen(true)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
           autoComplete="off"
         />
         {loading && <span className="spinner" />}
       </div>
 
-      {open && results.length > 0 && (
+      {open && shown.length > 0 && (
         <ul className="opp-results" role="listbox">
-          {results.map((u) => (
+          {shown.map((u) => (
             <li key={u.pubkey}>
               <button
                 type="button"

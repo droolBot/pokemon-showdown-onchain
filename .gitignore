@@ -21,3 +21,10 @@ coverage/
 id_ed25519*
 id_rsa*
 escrow-*.json
+
+.vercel
+.env*
+
+# env files with any prefix (e.g. ..env.render.local)
+*.env.*.local
+..env*

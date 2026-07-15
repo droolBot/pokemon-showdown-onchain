@@ -38,18 +38,27 @@ export function BackendBanner() {
 
   if (!health || health.ok) return null;
 
+  const isLocal =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const message = !health.postgres
+    ? isLocal
+      ? 'Postgres is offline. Run pnpm dev:postgres, then refresh.'
+      : 'Database not connected. Set DATABASE_URL on Vercel to a hosted Postgres URL (e.g. Neon), run db/schema.sql once, then redeploy.'
+    : !health.redis && health.redisMode !== 'memory'
+      ? isLocal
+        ? 'Redis is offline. Run pnpm dev:redis (optional), then refresh.'
+        : 'Set REDIS_URL on Vercel (e.g. Upstash) for shared sessions, then redeploy.'
+      : null;
+
+  if (!message) return null;
+
   return (
     <div className="shine-banner warning" role="status">
       <div className="shine-banner-body">
         <span className="new-pulse" aria-hidden />
-        <span>
-          Backend services need attention —{' '}
-          {!health.postgres && 'Postgres is offline'}
-          {!health.postgres && !health.redis && ' · '}
-          {!health.redis && health.redisMode !== 'memory' && 'Redis is offline'}
-          {health.redisMode === 'memory' && ' (using in-memory cache)'}
-          . Run <code className="kbd">pnpm dev:postgres</code> and <code className="kbd">pnpm dev:redis</code> in separate terminals, then refresh.
-        </span>
+        <span>Backend services need attention — {message}</span>
       </div>
       <Link href="/settings" className="btn sm secondary">Settings</Link>
     </div>

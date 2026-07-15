@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { WagerTerms } from '@battler/core';
 import type { CollectionCard } from '@battler/das';
-import type { AssetsResponse } from '@/lib/api';
+import type { AssetsResponse, PublicUser } from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { PageHero } from '@/components/ui';
 import { OpponentPicker } from '@/components/social/OpponentPicker';
@@ -16,6 +16,39 @@ export interface NegoView {
   wager: WagerTerms;
   challengerAccepted: boolean;
   challengeeAccepted: boolean;
+}
+
+const shortKey = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+
+/** Face-off strip: you vs the opposing trainer — shown while challenging + negotiating. */
+function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
+  me: PublicUser | null;
+  opp: PublicUser | null;
+  oppFallbackKey: string;
+  oppFallbackName: string | null;
+}) {
+  const oppName = opp?.username ?? oppFallbackName;
+  const oppLabel = oppName ? `@${oppName}` : oppFallbackKey ? shortKey(oppFallbackKey) : 'Opponent';
+  const meLabel = me?.username ? `@${me.username}` : me ? shortKey(me.pubkey) : 'You';
+  return (
+    <div className="vs-panel">
+      <div className="vs-side">
+        <span className="vs-av">{(me?.username ?? 'Y').slice(0, 1).toUpperCase()}</span>
+        <span>
+          <span className="vs-name">{meLabel}</span>
+          <span className="vs-sub">You{me ? ` · ★ ${me.rating}` : ''}</span>
+        </span>
+      </div>
+      <span className="vs-x">VS</span>
+      <div className="vs-side foe">
+        <span className="vs-av">{(oppName ?? '?').slice(0, 1).toUpperCase()}</span>
+        <span>
+          <span className="vs-name">{oppLabel}</span>
+          <span className="vs-sub">Challenger{opp ? ` · ★ ${opp.rating}` : ''}</span>
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function BattleLobby({
@@ -48,6 +81,8 @@ export function BattleLobby({
   onCounter,
   onReject,
   assets,
+  me,
+  oppUser,
 }: {
   pubkey: string | null;
   status: string;
@@ -78,8 +113,10 @@ export function BattleLobby({
   onCounter: () => void;
   onReject: () => void;
   assets: AssetsResponse | null;
+  me: PublicUser | null;
+  oppUser: PublicUser | null;
 }) {
-  const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+  const short = shortKey;
 
   return (
     <div className="stack">
@@ -244,6 +281,10 @@ export function BattleLobby({
                 {busy ? 'Sending…' : 'Send challenge'}
               </button>
             )
+          )}
+
+          {(nego || (wmode === 'specific' && oppKey)) && (
+            <VsPanel me={me} opp={oppUser} oppFallbackKey={oppKey} oppFallbackName={oppName} />
           )}
 
           {nego && (

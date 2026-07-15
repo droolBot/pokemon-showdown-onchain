@@ -220,6 +220,9 @@ export const apiClient = {
     api<{ ok: boolean; username: string }>('/api/profile', { method: 'POST', body: JSON.stringify({ username }) }),
   searchUsers: (q: string) =>
     api<{ users: PublicUser[] }>(`/api/users/search?q=${encodeURIComponent(q)}`),
+  /** Resolve one trainer by pubkey (VS panel display). */
+  getUser: (pubkey: string) =>
+    api<{ users: PublicUser[] }>(`/api/users/search?pk=${encodeURIComponent(pubkey)}`).then((r) => r.users[0] ?? null),
   listFriends: () => api<{ friends: FriendItem[] }>('/api/friends'),
   addFriend: (input: { pubkey?: string; username?: string }) =>
     api<{ ok: boolean; friend: FriendItem }>('/api/friends', { method: 'POST', body: JSON.stringify(input) }),
