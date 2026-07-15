@@ -73,6 +73,10 @@ export default function BattlePage() {
   const [busy, setBusy] = useState(false);
   const [battleWsUrl, setBattleWsUrl] = useState<string | null>(null);
 
+  // True only after the client has mounted (see the signed-out gate below).
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+
   // ---- Wonder Trade ----
   const [wonderCard, setWonderCard] = useState<string | null>(null);
   const [wonderBusy, setWonderBusy] = useState(false);
@@ -502,7 +506,11 @@ export default function BattlePage() {
     choose(`team ${order.map((i) => i + 1).join('')}`);
   }
 
-  if (!signedIn) {
+  // `signedIn` comes from localStorage, so the server always renders the
+  // signed-out gate. Render the same thing on the client's first (hydration)
+  // pass — even a late-hydrating subtree — or React logs a mismatch and
+  // re-renders the whole page (slowest on mobile).
+  if (!signedIn || !hydrated) {
     return (
       <PageShell stickers={3}>
         <EmptyState

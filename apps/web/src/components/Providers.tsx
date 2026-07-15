@@ -57,9 +57,11 @@ export const useSession = () => useContext(SessionContext);
 
 function SessionProvider({ children }: { children: ReactNode }) {
   const { publicKey, signMessage, disconnect } = useWallet();
-  const [token, setTok] = useState<string | null>(() =>
-    typeof window !== 'undefined' ? getToken() : null,
-  );
+  // Start null on BOTH server and first client render, then hydrate from
+  // localStorage in the effect below — reading it in the initializer made the
+  // first client render differ from SSR (hydration error on every signed-in
+  // page load, full client re-render).
+  const [token, setTok] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

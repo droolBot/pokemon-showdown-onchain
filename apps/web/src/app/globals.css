@@ -2202,6 +2202,18 @@ html, body {
   box-shadow: 2px 2px 0 0 var(--ink); flex: 0 0 auto;
 }
 
+/* mobile / Seeker: lobby face-off, 3-tab segmented, card pickers */
+@media (max-width: 560px) {
+  .vs-panel { flex-direction: column; align-items: stretch; gap: 8px; }
+  .vs-side.foe { flex-direction: row; text-align: left; }
+  .vs-x { align-self: center; }
+  .segmented { display: flex; width: 100%; }
+  .segmented button { flex: 1; padding: 8px 8px; font-size: 12.5px; white-space: nowrap; }
+  .mini-cards { max-height: 42vh; overflow-y: auto; }
+  .nego-accept { flex-wrap: wrap; gap: 8px; }
+  .opp-results { max-height: 50vh; }
+}
+
 /* friends page */
 .friend-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--bg-2); box-shadow: var(--shadow-sm); }
 .friend-av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff; background: linear-gradient(180deg, #ff2b22, var(--red)); flex: 0 0 auto; }

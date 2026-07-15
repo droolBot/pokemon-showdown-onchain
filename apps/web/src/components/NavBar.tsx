@@ -60,6 +60,10 @@ export function NavBar() {
   const pathname = usePathname();
   const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // signedIn comes from localStorage — unknown during SSR. Render auth controls
+  // only after mount so server and client HTML match (fixes hydration error).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const links = LINKS;
 
@@ -132,7 +136,7 @@ export function NavBar() {
 
         <span className="spacer" />
         <WalletBalance />
-        {signedIn ? (
+        {mounted && (signedIn ? (
           <button className="btn secondary" onClick={signOut}>
             Sign out
           </button>
@@ -140,7 +144,7 @@ export function NavBar() {
           <Link href="/login" className="btn accent nav-login">
             Login
           </Link>
-        )}
+        ))}
 
         <button
           type="button"
