@@ -1,0 +1,16 @@
+# Production image for apps/battle-service (Socket.IO) — used by Railway via
+# RAILWAY_DOCKERFILE_PATH=Dockerfile.battle. Binds $PORT (server-kit config).
+FROM node:20-bookworm-slim
+
+RUN corepack enable && corepack prepare pnpm@11.1.3 --activate
+WORKDIR /app
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json tsconfig.json .npmrc* ./
+COPY packages ./packages
+COPY apps/battle-service ./apps/battle-service
+COPY db ./db
+
+RUN pnpm install --frozen-lockfile
+
+ENV NODE_ENV=production
+CMD ["pnpm", "--filter", "@battler/battle-service", "start"]

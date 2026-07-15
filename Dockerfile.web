@@ -1,0 +1,20 @@
+# Production image for apps/web (Next.js) — used by Railway via
+# RAILWAY_DOCKERFILE_PATH=Dockerfile.web. Root Dockerfile stays dev/compose.
+FROM node:20-bookworm-slim
+
+RUN corepack enable && corepack prepare pnpm@11.1.3 --activate
+WORKDIR /app
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json tsconfig.json .npmrc* ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+COPY db ./db
+
+RUN pnpm install --frozen-lockfile
+# NEXT_PUBLIC_* build-time vars come from Railway service variables (injected
+# into the build). Runtime-config (/api/config, /api/rpc) covers WS + RPC URLs.
+RUN pnpm --filter @battler/web build
+
+ENV NODE_ENV=production
+# next start respects $PORT (Railway injects it)
+CMD ["pnpm", "--filter", "@battler/web", "start"]
