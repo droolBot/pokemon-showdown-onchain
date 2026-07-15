@@ -248,13 +248,33 @@ export async function createServer() {
     const n = await challenges.getChallenge(challengeId);
     if (!n || n.status !== 'ACCEPTED') return;
 
+    // Every failure past this point MUST notify both players and clear the
+    // challenge — a silent return leaves both clients stuck on "waiting…"
+    // forever after they already accepted (prod bug, June 2026).
+    const abort = async (message: string) => {
+      for (const who of [n.challengerPubkey, n.challengeePubkey]) {
+        io.to(`user:${who}`).emit('battle:error', { message });
+      }
+      await challenges.setChallengeStatus(challengeId, 'REJECTED').catch(() => {});
+    };
+
+    try {
+      await lockAndStartInner(n, challengeId, abort);
+    } catch (e) {
+      logger.error({ err: e, challengeId }, 'lockAndStart failed');
+      await abort(`Battle failed to start: ${e instanceof Error ? e.message : 'server error'} — stakes were NOT collected.`);
+    }
+  }
+
+  async function lockAndStartInner(
+    n: NonNullable<Awaited<ReturnType<typeof challenges.getChallenge>>>,
+    challengeId: string,
+    abort: (message: string) => Promise<void>,
+  ) {
     // Re-validate terms server-side at the moment of commitment (defense in depth).
     const wErr = validateWagerTerms(n.wager);
     if (wErr) {
-      for (const who of [n.challengerPubkey, n.challengeePubkey]) {
-        io.to(`user:${who}`).emit('battle:error', { message: `Wager rejected: ${wErr}` });
-      }
-      await challenges.setChallengeStatus(challengeId, 'REJECTED');
+      await abort(`Wager rejected: ${wErr}`);
       return;
     }
 
@@ -265,8 +285,9 @@ export async function createServer() {
     const va = await reverifyTeam(provider, aAssets, n.challengerPubkey);
     const vb = await reverifyTeam(provider, bAssets, n.challengeePubkey);
     if (!va.ok || !vb.ok) {
-      io.to(`user:${n.challengerPubkey}`).emit('battle:error', { message: 'Ownership check failed' });
-      io.to(`user:${n.challengeePubkey}`).emit('battle:error', { message: 'Ownership check failed' });
+      await abort(
+        `Card ownership re-check failed for ${!va.ok ? 'the challenger' : 'the opponent'} — re-sync the collection and save the team again on the current network.`,
+      );
       return;
     }
 
@@ -277,16 +298,24 @@ export async function createServer() {
       const rec = await assets.getAsset(n.wager.assetId);
       const owner = rec?.ownerPubkey;
       if (!rec || !rec.playable || (owner !== n.challengerPubkey && owner !== n.challengeePubkey)) {
-        for (const who of [n.challengerPubkey, n.challengeePubkey]) {
-          io.to(`user:${who}`).emit('battle:error', { message: 'Staked card is not owned by a player or is not playable' });
-        }
-        await challenges.setChallengeStatus(challengeId, 'REJECTED');
+        await abort('Staked card is not owned by a player or is not playable');
         return;
       }
     }
     const aTeam = await buildPackedTeam(aAssets);
     const bTeam = await buildPackedTeam(bAssets);
-    if (!aTeam.length || !bTeam.length) return;
+    if (!aTeam.length || !bTeam.length) {
+      // Tell each player which side is missing — was a silent `return` that left
+      // both clients stuck on "waiting…" after accepting.
+      const msgFor = (mineEmpty: boolean) =>
+        mineEmpty
+          ? 'You have no playable saved team — build and save a team on the Team page, then challenge again.'
+          : 'Your opponent has no playable saved team yet — ask them to save a team first.';
+      io.to(`user:${n.challengerPubkey}`).emit('battle:error', { message: msgFor(!aTeam.length) });
+      io.to(`user:${n.challengeePubkey}`).emit('battle:error', { message: msgFor(!bTeam.length) });
+      await challenges.setChallengeStatus(challengeId, 'REJECTED').catch(() => {});
+      return;
+    }
 
     const matchId = await matchRepo.createMatch({
       p1: n.challengerPubkey,
@@ -299,17 +328,23 @@ export async function createServer() {
 
     // Decide whether this match needs an on-chain escrow deposit phase first.
     const eff = await getEffectiveDasSettings().catch(() => null);
-    const cluster = eff ? clusterForNetwork(eff.mode) : 'devnet';
-    const rpcUrl = (cluster === 'mainnet-beta' ? eff?.heliusRpcUrl : eff?.heliusDevnetRpcUrl) ?? '';
-    const wantsOnChainCrypto =
-      n.wager.type === 'crypto' && (n.wager.amount ?? 0) > 0 && !!eff?.activeRpcUrl;
+    if (!eff) {
+      // Settings live in Redis; if unreadable we cannot know mock vs on-chain.
+      // Never guess on a money path — abort loudly instead of a free battle.
+      await abort('Battle server cannot read network settings (Redis unavailable) — try again in a minute.');
+      logger.error({ challengeId }, 'lockAndStart: settings unreadable');
+      return;
+    }
+    const cluster = clusterForNetwork(eff.mode);
+    const rpcUrl = (cluster === 'mainnet-beta' ? eff.heliusRpcUrl : eff.heliusDevnetRpcUrl) ?? '';
+    // Any positive crypto wager REQUIRES the on-chain escrow phase — previously
+    // this keyed off "is an RPC configured", so a config gap silently started a
+    // real-SOL match with no money moving.
+    const wantsOnChainCrypto = n.wager.type === 'crypto' && (n.wager.amount ?? 0) > 0;
     if (wantsOnChainCrypto && (!escrowPubkey || !rpcUrl)) {
-      const msg =
-        'On-chain SOL escrow is not configured on the battle server — SOL wagers are unavailable until escrow is enabled.';
-      for (const who of [n.challengerPubkey, n.challengeePubkey]) {
-        io.to(`user:${who}`).emit('battle:error', { message: msg });
-      }
-      await challenges.setChallengeStatus(challengeId, 'REJECTED');
+      await abort(
+        'On-chain SOL escrow is not configured on the battle server — SOL wagers are unavailable until escrow is enabled.',
+      );
       logger.error({ challengeId, escrowConfigured: !!escrowPubkey, rpcUrl: !!rpcUrl }, 'crypto wager blocked — no escrow');
       return;
     }
@@ -348,8 +383,23 @@ export async function createServer() {
     logger.info({ challengeId, roomId, matchId }, 'negotiation locked → battle starting');
   }
 
-  /** A player submitted a stake-deposit signature; verify + record; start when both in. */
+  /** A player submitted a stake-deposit signature; verify + record; start when both in.
+   *  The player has already PAID at this point — any throw must surface, never vanish. */
   async function onWagerDeposit(pubkey: string, roomId: string, signature: string) {
+    try {
+      await onWagerDepositInner(pubkey, roomId, signature);
+    } catch (e) {
+      logger.error({ err: e, roomId, pubkey }, 'wager deposit handling failed');
+      io.to(`user:${pubkey}`).emit('wager:deposit-update', {
+        roomId,
+        youDeposited: false,
+        bothDeposited: false,
+        message: `Server error while verifying your stake — it will be refunded if the battle does not start. (${e instanceof Error ? e.message : 'error'})`,
+      });
+    }
+  }
+
+  async function onWagerDepositInner(pubkey: string, roomId: string, signature: string) {
     const p = pendingEscrow.get(roomId);
     if (!p || (pubkey !== p.p1 && pubkey !== p.p2)) return;
     if (p.deposited.has(pubkey)) return;
