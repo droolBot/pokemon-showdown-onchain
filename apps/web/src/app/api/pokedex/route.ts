@@ -20,5 +20,11 @@ export async function GET(req: NextRequest) {
     page: Number(sp.get('page') ?? '1') || 1,
     pageSize: Number(sp.get('pageSize') ?? '24') || 24,
   });
-  return NextResponse.json(result);
+  return NextResponse.json(result, {
+    headers: {
+      // Card data is public and changes rarely — let the browser skip the
+      // round trip entirely on repeat visits (server keeps its Redis cache).
+      'Cache-Control': 'public, max-age=1800, stale-while-revalidate=86400',
+    },
+  });
 }

@@ -5,7 +5,7 @@ import { profiles as profileRepo } from '@battler/repositories';
 import { syncOwnerCollection } from '@battler/ingest';
 import { getDasProvider } from '@/lib/server/dasProvider';
 import { requireAuth } from '@/lib/server/session';
-import { resolveCardImage } from '@/lib/server/tcg';
+import { proxiedCardImage, resolveCardImage } from '@/lib/server/tcg';
 import { getCachedAssets, setCachedAssets } from '@/lib/server/assetsCache';
 import { loadOwnerCollectionFromDb } from '@/lib/server/collectionFast';
 
@@ -26,6 +26,8 @@ async function attachProfiles(cards: CollectionCard[], unsupported: unknown[]) {
       if (img) c.cardImageUrl = img;
     }),
   );
+  // Slow NFT-gateway art (irys/arweave) → serve via the Redis-cached proxy.
+  for (const c of cards) c.cardImageUrl = proxiedCardImage(c.cardImageUrl) ?? c.cardImageUrl;
 
   const playableIds = cards.filter((c) => c.playable).map((c) => c.assetId);
   const list = await profileRepo.getProfiles(playableIds);

@@ -7,6 +7,7 @@ import { getRedis, clusterForNetwork } from '@battler/server-kit';
 import { getEffectiveDasSettings } from '@battler/ingest';
 import { devnetMarket } from '@battler/repositories';
 import { loadOwnerCollectionFromDb } from './collectionFast';
+import { proxiedCardImage } from './tcg';
 import { changePct, getCollectionStats, trendSeries, type CollectionStats } from './marketStats';
 
 export type { CollectionStats };
@@ -78,7 +79,7 @@ async function getDevnetMarketRoster(): Promise<{ cards: RosterCard[]; cluster: 
       mint: item.listingId,
       listingId: item.listingId,
       name: item.name,
-      image: item.image,
+      image: proxiedCardImage(item.image),
       speciesId: item.speciesId,
       owner: null,
       spark,

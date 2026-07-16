@@ -29,10 +29,17 @@ const TTL = 1000 * 60 * 60; // 1h
 const searchCache = new Map<string, { at: number; cards: TcgCard[] }>();
 const imageCache = new Map<string, string | null>();
 
-// Official TCG card-image CDNs (the API migrated scans to images.scrydex.com).
-const IMAGE_HOSTS = new Set(['images.scrydex.com', 'images.pokemontcg.io']);
+// Official TCG card-image CDNs (the API migrated scans to images.scrydex.com)
+// plus the immutable NFT-art gateways our cNFT metadata points at (slow to
+// fetch directly — the /api/cardimg proxy Redis-caches their bodies).
+const IMAGE_HOSTS = new Set([
+  'images.scrydex.com',
+  'images.pokemontcg.io',
+  'gateway.irys.xyz',
+  'arweave.net',
+]);
 
-/** Only allow storing card images that come from an official TCG image CDN. */
+/** Only allow storing/proxying card images from a known card-art CDN. */
 export function isAllowedCardImage(url: unknown): url is string {
   if (typeof url !== 'string') return false;
   try {
@@ -40,6 +47,22 @@ export function isAllowedCardImage(url: unknown): url is string {
   } catch {
     return false;
   }
+}
+
+/**
+ * Rewrite a card-image URL to go through our same-origin `/api/cardimg` proxy
+ * (Redis-cached body) when the host is a slow NFT gateway. Official TCG CDNs
+ * are fast + browser-cached — leave those direct.
+ */
+const SLOW_IMAGE_HOSTS = new Set(['gateway.irys.xyz', 'arweave.net']);
+export function proxiedCardImage<T extends string | null | undefined>(url: T): T | string {
+  if (!url) return url;
+  try {
+    if (SLOW_IMAGE_HOSTS.has(new URL(url).hostname)) return `/api/cardimg?u=${encodeURIComponent(url)}`;
+  } catch {
+    /* not a URL — leave as-is */
+  }
+  return url;
 }
 
 const yearOf = (releaseDate?: string): string | null => releaseDate?.match(/^(\d{4})/)?.[1] ?? null;
