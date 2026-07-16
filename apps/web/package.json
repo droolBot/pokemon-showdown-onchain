@@ -17,6 +17,7 @@
     "@battler/ingest": "workspace:*",
     "@battler/repositories": "workspace:*",
     "@battler/server-kit": "workspace:*",
+    "@battler/settlement": "workspace:*",
     "@pkmn/img": "0.3.4",
     "@solana/wallet-adapter-base": "^0.9.27",
     "@solana/wallet-adapter-phantom": "^0.9.29",
@@ -35,11 +36,11 @@
     "ogl": "^1.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "sharp": "^0.35.3",
     "socket.io-client": "^4.8.3",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "^11.0.0",
-    "@battler/settlement": "workspace:*"
+    "uuid": "^11.0.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
