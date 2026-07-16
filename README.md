@@ -15,7 +15,7 @@ Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your card
 [![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Solana](https://img.shields.io/badge/Solana-devnet%20%7C%20mainnet-9945FF?logo=solana&logoColor=white)](https://solana.com/)
 
-[Live demo](https://pokemon-showdown-onchain.vercel.app) · [GitHub](https://github.com/itskika-78/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
+[**Play live**](https://web-production-c3ed5.up.railway.app) · [GitHub](https://github.com/itskika-78/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
 
 </div>
 
@@ -44,11 +44,31 @@ Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your card
 - **On-chain collection sync** — Helius `getAssetsByOwner` with Postgres cache and stale-metadata refresh
 - **Deterministic derivation** — same `assetId` → same species, level, IVs, moves, forever (`Prando` + `derivation_version`)
 - **Devnet & mainnet** — switch networks in **Settings** (persisted in Postgres across serverless instances)
-- **Devnet marketplace** — limited-stock trending cards purchasable with devnet SOL
-- **Mainnet mode** — shows cards you already own; buy links to Phygitals / Magic Eden
-- **Real-time PvP** — Socket.IO battle rooms, turn timers, reconnect window, signed battle logs
+- **Real devnet cNFT economy** — the mainnet Phygitals collection is *cloned onto devnet* (365+ Bubblegum cNFTs across 120 cards, held by a vault wallet), so devnet play uses real on-chain assets, not database rows
+- **Atomic marketplace** — buying a card is **one Solana transaction**: `SOL buyer→treasury` + `cNFT vault→buyer` execute together or revert together; a raced double-sell physically cannot charge you
+- **Escrowed SOL wagers** — both stakes held by escrow during the battle; the winner payout, the 2.5 % treasury fee, *and* any staked-card cNFT transfer settle in **one atomic transaction**
+- **Random matchmaking + trainer challenges** — queue by equal stake for a random opponent, or search/browse every trainer by username and negotiate terms; friends list with battle shortcuts
+- **Wonder Trade** — deposit a card into escrow, get paired with a random trainer, and the escrow **swaps both cNFTs in one transaction**
+- **Full-screen VS experience** — matchmaking shows a Poké-Ball radar screen (your trainer vs a blinking `?` silhouette); when a match locks, a trainer-clash splash slams in with pixel trainer sprites, a giant red **VS**, and the stake on the line
+- **Real-time PvP** — Socket.IO battle rooms, turn timers, reconnect window, signed battle logs; every battle-start failure is reported to *both* players (no silent stalls)
+- **Usernames & friends** — claim an @handle tied to your wallet; challenge by name, never by base58
+- **Mobile + Seeker ready** — responsive lobby and Solana Mobile Wallet Adapter support out of the box
 - **Secure RPC** — browser wallet talks to `/api/rpc`; Helius API keys never reach the client bundle
+- **Fast media** — NFT card scans resized to 480 px WebP and Redis-cached by the image proxy (1.4 MB → ~15 KB)
 - **16-bit editorial UI** — Next.js 14, Tailwind, Framer Motion, hand-tuned `globals.css`
+
+---
+
+## How the money moves (all on-chain, all atomic)
+
+| Action | What happens in ONE transaction |
+|--------|--------------------------------|
+| **Buy a card** | Your SOL → treasury **and** the cNFT vault → you. Approve in the wallet, ~2 s later the card is yours. If anything fails, nothing is charged. |
+| **Win a SOL wager** | Escrow → winner (pot − fee) **and** escrow → treasury (fee). |
+| **Win a card wager** | The staked cNFT rides in the *same* settlement transaction as the SOL payout. |
+| **Wonder Trade match** | Card A → trainer B **and** card B → trainer A, both signed by escrow. |
+
+Deposits (stakes into escrow) are separate wallet-signed transactions by design — you approve exactly what leaves your wallet.
 
 ---
 
@@ -283,18 +303,21 @@ Details: [PHASE_COMPLETE.md](PHASE_COMPLETE.md) · [docs/PHYGITALS-DISCOVERY.md]
 
 ## Production deployment
 
-The app is **two processes**:
+Production runs as **one Railway project** (`pokemon-showdown`) with four services sharing one Postgres and one Redis — a single brain, no split-state bugs:
 
-| Component | Host | Why |
-|-----------|------|-----|
-| `apps/web` | **Vercel** (or any Node host) | Next.js + API routes |
-| `apps/battle-service` | **Render / Railway / Fly / VPS** | Long-lived WebSockets + matchmaker |
+| Service | URL / image | Role |
+|---------|-------------|------|
+| `web` | [web-production-c3ed5.up.railway.app](https://web-production-c3ed5.up.railway.app) · `Dockerfile.web` | Next.js 14 + API routes (RPC proxy, market, auth) |
+| `battle` | battle-production-9067.up.railway.app · `Dockerfile.battle` | Socket.IO battles, matchmaking, escrow settlement |
+| `Postgres` | Railway plugin | Users, teams, matches, market, escrow ledger |
+| `Redis` | Railway plugin | Sessions/nonces, settings, queues, rate limits, image cache |
 
-Plus **managed Postgres** (Neon) and **Redis** (Upstash) for sessions, settings, matchmaking, and rate limits.
+Deploy code with `railway up --service web|battle` (each service selects its Dockerfile via the `RAILWAY_DOCKERFILE_PATH` variable; base image **node:22** — pnpm 11 requires it). Seed the devnet economy with:
 
 ```bash
-# Live frontend (example)
-https://pokemon-showdown-onchain.vercel.app
+# clone the mainnet collection onto devnet: mints vault-held cNFT copies +
+# seeds one market listing per card (reuse the tree on reruns)
+pnpm exec tsx scripts/devnet-clone-collection.mts --cards 120 --copies 3
 ```
 
 Full checklist: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** · **[docs/FINISH-DEPLOY.md](docs/FINISH-DEPLOY.md)**

@@ -7,6 +7,7 @@ import type { AssetsResponse, PublicUser } from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { PageHero } from '@/components/ui';
 import { OpponentPicker } from '@/components/social/OpponentPicker';
+import { trainerSprite } from '@/components/battle/VsOverlay';
 import { iconSprite } from '@/lib/battle';
 import { WagerChip, formatCryptoWager } from './shared';
 import { WagerBanner } from './WagerBanner';
@@ -30,10 +31,17 @@ function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
   const oppName = opp?.username ?? oppFallbackName;
   const oppLabel = oppName ? `@${oppName}` : oppFallbackKey ? shortKey(oppFallbackKey) : 'Opponent';
   const meLabel = me?.username ? `@${me.username}` : me ? shortKey(me.pubkey) : 'You';
+  const meSprite = trainerSprite(me?.pubkey);
+  const oppSprite = trainerSprite(opp?.pubkey ?? oppFallbackKey);
   return (
     <div className="vs-panel">
       <div className="vs-side">
-        <span className="vs-av">{(me?.username ?? 'Y').slice(0, 1).toUpperCase()}</span>
+        {meSprite ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="vs-av-sprite" src={meSprite} alt="" />
+        ) : (
+          <span className="vs-av">{(me?.username ?? 'Y').slice(0, 1).toUpperCase()}</span>
+        )}
         <span>
           <span className="vs-name">{meLabel}</span>
           <span className="vs-sub">You{me ? ` · ★ ${me.rating}` : ''}</span>
@@ -41,7 +49,12 @@ function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
       </div>
       <span className="vs-x">VS</span>
       <div className="vs-side foe">
-        <span className="vs-av">{(oppName ?? '?').slice(0, 1).toUpperCase()}</span>
+        {oppSprite ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="vs-av-sprite" src={oppSprite} alt="" />
+        ) : (
+          <span className="vs-av">{(oppName ?? '?').slice(0, 1).toUpperCase()}</span>
+        )}
         <span>
           <span className="vs-name">{oppLabel}</span>
           <span className="vs-sub">Challenger{opp ? ` · ★ ${opp.rating}` : ''}</span>

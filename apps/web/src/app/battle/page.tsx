@@ -16,6 +16,7 @@ import {
   interpret, emptyField, cloneField, type Field, type SideId,
 } from '@/lib/battlePlayer';
 import { BattleLobby } from '@/components/battle/BattleLobby';
+import { VsOverlay } from '@/components/battle/VsOverlay';
 import { BattleField } from '@/components/battle/BattleField';
 import { MovePanel } from '@/components/battle/MovePanel';
 import { short, WagerChip } from '@/components/battle/shared';
@@ -76,6 +77,16 @@ export default function BattlePage() {
   // True only after the client has mounted (see the signed-out gate below).
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
+
+  // Full-screen VS clash splash shown for a few seconds when a match locks.
+  const [vsLocked, setVsLocked] = useState(false);
+  const vsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashVs = useCallback(() => {
+    setVsLocked(true);
+    if (vsTimer.current) clearTimeout(vsTimer.current);
+    vsTimer.current = setTimeout(() => setVsLocked(false), 3200);
+  }, []);
+  useEffect(() => () => { if (vsTimer.current) clearTimeout(vsTimer.current); }, []);
 
   // ---- Wonder Trade ----
   const [wonderCard, setWonderCard] = useState<string | null>(null);
@@ -324,9 +335,11 @@ export default function BattlePage() {
       setSearching(false);
       setActiveWager(p.wager);
       setOppName(p.opponent);
+      setOppKey(p.opponent);
       setRoomId(p.roomId);
       resetBattleState();
       setStatus(`Matched vs ${short(p.opponent)}`);
+      flashVs();
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
     });
@@ -376,6 +389,7 @@ export default function BattlePage() {
       setNego(null); setChallengeId(null);
       resetBattleState();
       setStatus('Terms locked — battle starting…');
+      flashVs();
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
     });
@@ -404,7 +418,7 @@ export default function BattlePage() {
 
     return () => { socket.disconnect(); socketRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, battleWsUrl, pubkey, pollPendingChallenges, wonderDeposit]);
+  }, [signedIn, battleWsUrl, pubkey, pollPendingChallenges, wonderDeposit, flashVs]);
 
   // Poll for challenges missed while the socket was down or the tab was closed.
   useEffect(() => {
@@ -540,10 +554,45 @@ export default function BattlePage() {
   const oppAccepted = nego ? (iAmChallenger.current ? nego.challengeeAccepted : nego.challengerAccepted) : false;
   const incomingChallenge = !!nego && !iAmChallenger.current;
 
+  // Full-screen VS visuals: matchmaking radar while searching, clash splash on lock.
+  const stakeLabel =
+    activeWager.type === 'crypto' && (activeWager.amount ?? 0) > 0
+      ? `◎ ${((activeWager.amount ?? 0) / 1_000_000_000).toFixed(3)} SOL ON THE LINE`
+      : activeWager.type === 'card'
+        ? 'CARD ON THE LINE'
+        : 'FRIENDLY MATCH';
+  const searchStake = wkind === 'crypto' ? `◎ ${wamount} SOL STAKE` : 'CARD STAKE';
+  const vsOverlay = (
+    <>
+      {searching && !playing && (
+        <VsOverlay
+          mode="searching"
+          meName={me?.username ?? null}
+          mePubkey={pubkey}
+          oppName={null}
+          oppPubkey={null}
+          stake={searchStake}
+          onCancel={cancelSearch}
+        />
+      )}
+      {vsLocked && (
+        <VsOverlay
+          mode="locked"
+          meName={me?.username ?? null}
+          mePubkey={pubkey}
+          oppName={oppUser?.username ?? oppDisplayName}
+          oppPubkey={oppKey || oppName}
+          stake={stakeLabel}
+        />
+      )}
+    </>
+  );
+
   // ---------- LOBBY ----------
   if (!playing && !ended) {
     return (
       <PageShell stickers={5} interactiveStickers>
+        {vsOverlay}
         <BattleLobby
           pubkey={pubkey}
           status={status}
@@ -594,6 +643,7 @@ export default function BattlePage() {
   // ---------- BATTLE ----------
   return (
     <PageShell stickers={3}>
+    {vsOverlay}
     <div className="stack">
       <div className="row between">
         <div className="row">

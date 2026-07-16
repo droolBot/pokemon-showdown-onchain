@@ -2202,6 +2202,77 @@ html, body {
   box-shadow: 2px 2px 0 0 var(--ink); flex: 0 0 auto;
 }
 
+/* ======================================================================
+   VS OVERLAY — full-screen matchmaking radar + trainer clash splash
+   ====================================================================== */
+.vsov {
+  position: fixed; inset: 0; z-index: 240; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 26px; overflow: hidden;
+  background: var(--bg, #e9e3d1); animation: vsovIn 0.25s steps(4) both;
+}
+@keyframes vsovIn { from { opacity: 0; } to { opacity: 1; } }
+/* diagonal red/ink split behind the stage */
+.vsov-split { position: absolute; inset: 0; pointer-events: none; }
+.vsov-split::before, .vsov-split::after {
+  content: ''; position: absolute; top: -20%; bottom: -20%; width: 58%;
+  border: 4px solid var(--ink); transform: skewX(-12deg);
+}
+.vsov-split::before { left: -12%; background: rgba(232, 71, 43, 0.12); }
+.vsov-split::after { right: -12%; background: rgba(28, 24, 19, 0.08); }
+.vsov.locked .vsov-split::before { background: rgba(232, 71, 43, 0.22); }
+
+.vsov-stage { position: relative; display: flex; align-items: center; gap: clamp(18px, 6vw, 70px); }
+.vsov-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: var(--panel, #f3eee0); border: 3px solid var(--ink); border-radius: 8px;
+  padding: 22px 26px; box-shadow: 8px 8px 0 0 var(--ink); min-width: 180px;
+}
+.vsov-card.left { animation: vsovSlideL 0.35s steps(5) both; }
+.vsov-card.right { animation: vsovSlideR 0.35s steps(5) both; }
+@keyframes vsovSlideL { from { transform: translateX(-60vw); } to { transform: none; } }
+@keyframes vsovSlideR { from { transform: translateX(60vw); } to { transform: none; } }
+.vsov-portrait {
+  width: 110px; height: 110px; display: grid; place-items: center;
+  border: 3px solid var(--ink); border-radius: 6px; background: var(--bg-2, #efeada);
+}
+.vsov-portrait img { width: 96px; height: 96px; image-rendering: pixelated; object-fit: contain; }
+.vsov-silhouette { font-size: 56px; font-weight: 900; color: var(--muted, #6b6253); }
+.vsov-card.unknown .vsov-portrait { background: #1c1813; }
+.vsov-card.unknown .vsov-silhouette { color: #efeada; animation: vsovBlink 1s steps(2) infinite; }
+@keyframes vsovBlink { 50% { opacity: 0.25; } }
+.vsov-name { font-weight: 800; font-size: 18px; }
+.vsov-sub { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #6b6253); }
+
+.vsov-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.vsov-vs {
+  font-size: clamp(48px, 9vw, 92px); font-weight: 900; line-height: 1; color: #fff;
+  background: var(--red, #e8472b); border: 4px solid var(--ink); border-radius: 10px;
+  padding: 6px 18px; box-shadow: 6px 6px 0 0 var(--ink);
+  animation: vsovStamp 0.4s steps(4) 0.25s both;
+}
+@keyframes vsovStamp { from { transform: scale(3); opacity: 0; } to { transform: none; opacity: 1; } }
+.vsov-vs-label { font-weight: 800; letter-spacing: 0.14em; font-size: 13px; }
+.vsov-stake {
+  font-size: 13px; font-weight: 800; padding: 5px 12px; border: 2.5px solid var(--ink);
+  border-radius: 6px; background: var(--panel, #f3eee0); box-shadow: 3px 3px 0 0 var(--ink);
+}
+.vsov-ball { filter: drop-shadow(4px 4px 0 rgba(28,24,19,0.3)); }
+
+.vsov-footer { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.vsov-marquee { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; animation: vsovBlink 1.4s steps(2) infinite; }
+.vsov-marquee.hot { color: var(--red, #e8472b); }
+
+@media (max-width: 640px) {
+  .vsov-stage { flex-direction: column; gap: 14px; }
+  .vsov-card.left, .vsov-card.right { animation: vsovIn 0.3s steps(4) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vsov, .vsov-card.left, .vsov-card.right, .vsov-vs { animation: none; }
+}
+
+/* lobby VS panel trainer sprites */
+.vs-av-sprite { height: 52px; width: 52px; image-rendering: pixelated; object-fit: contain; flex: 0 0 auto; }
+
 /* mobile / Seeker: lobby face-off, 3-tab segmented, card pickers */
 @media (max-width: 560px) {
   .vs-panel { flex-direction: column; align-items: stretch; gap: 8px; }
