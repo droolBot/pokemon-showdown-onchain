@@ -159,15 +159,20 @@ export async function confirmDevnetPurchase(input: {
   }
 
   const connection = new Connection(eff.activeRpcUrl!, 'confirmed');
+  // The operator buying from their OWN treasury pays themselves — the net
+  // balance change is -fee, not +price. Still require a confirmed tx signed
+  // by the buyer (dedupe/audit), but skip the amount check.
+  const selfPurchase = input.buyer === cfg.treasuryWallet;
   const verified = await verifySolTransfer(connection, {
     signature: input.signature,
     from: input.buyer,
     to: cfg.treasuryWallet,
-    minLamports: listing.priceLamports,
+    minLamports: selfPurchase ? Number.MIN_SAFE_INTEGER : listing.priceLamports,
   });
   if (!verified.ok) {
     throw Object.assign(new Error(verified.reason ?? 'Payment verification failed'), { code: 'bad_payment' });
   }
+  if (selfPurchase) verified.lamports = listing.priceLamports;
 
   // Deliver a REAL devnet cNFT: vault → buyer (Bubblegum transfer).
   const { vault, copies } = await vaultCopiesOf(eff.activeRpcUrl!, listing.name);
