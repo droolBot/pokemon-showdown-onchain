@@ -71,6 +71,20 @@ export function summarizeUnsupported(asset: DasAsset, reason: UnsupportedReason)
 const FUNGIBLE_INTERFACES = new Set(['FungibleToken', 'FungibleAsset']);
 
 /**
+ * True when an asset belongs to a supported collection. A supported id may be
+ * a collection mint (mainnet grouping) OR a Merkle tree id — our devnet clone
+ * mints without a collection NFT, so the tree is the collection identity.
+ * The single source of truth for BOTH partitionWalletAssets and
+ * filterSupportedCollections (they diverged once; a bought devnet card showed
+ * as "UNSUPPORTED COLLECTION" in the owner's collection).
+ */
+function inSupportedCollection(a: DasAsset, supported: ReadonlySet<string>): boolean {
+  if (supported.size === 0) return true;
+  if (a.compression?.tree && supported.has(a.compression.tree)) return true;
+  return a.grouping?.some((g) => g.group_key === 'collection' && supported.has(g.group_value)) ?? false;
+}
+
+/**
  * Split a wallet's raw DAS assets into the Pokémon-card cNFTs we support and the
  * "everything else" the wallet holds (other cNFTs, regular NFTs). Burnt assets
  * and fungible tokens are dropped entirely. An empty `supported` set treats any
@@ -86,9 +100,7 @@ export function partitionWalletAssets(
     if (a.burnt === true) continue;
     if (FUNGIBLE_INTERFACES.has(a.interface)) continue;
     const compressed = a.compression?.compressed === true;
-    const collectionOk =
-      supported.size === 0 ||
-      (a.grouping?.some((g) => g.group_key === 'collection' && supported.has(g.group_value)) ?? false);
+    const collectionOk = inSupportedCollection(a, supported);
     if (compressed && collectionOk) {
       inCollection.push(a);
     } else {
@@ -131,11 +143,7 @@ export function filterSupportedCollections(
   return assets.filter((a) => {
     if (a.compression?.compressed !== true) return false; // must be a cNFT
     if (a.burnt === true) return false;
-    if (supported.size === 0) return true;
-    // A supported id may be a collection mint (mainnet) OR a Merkle tree id
-    // (our devnet clone mints without a collection NFT — the tree is identity).
-    if (a.compression.tree && supported.has(a.compression.tree)) return true;
-    return a.grouping?.some((g) => g.group_key === 'collection' && supported.has(g.group_value)) ?? false;
+    return inSupportedCollection(a, supported);
   });
 }
 
