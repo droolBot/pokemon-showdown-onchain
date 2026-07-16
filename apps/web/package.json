@@ -38,7 +38,8 @@
     "socket.io-client": "^4.8.3",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "^11.0.0"
+    "uuid": "^11.0.0",
+    "@battler/settlement": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

@@ -132,6 +132,9 @@ export function filterSupportedCollections(
     if (a.compression?.compressed !== true) return false; // must be a cNFT
     if (a.burnt === true) return false;
     if (supported.size === 0) return true;
+    // A supported id may be a collection mint (mainnet) OR a Merkle tree id
+    // (our devnet clone mints without a collection NFT — the tree is identity).
+    if (a.compression.tree && supported.has(a.compression.tree)) return true;
     return a.grouping?.some((g) => g.group_key === 'collection' && supported.has(g.group_value)) ?? false;
   });
 }

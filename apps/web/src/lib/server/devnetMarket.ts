@@ -5,8 +5,11 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import { loadServerConfig } from '@battler/server-kit';
-import { devnetMarket, mockCards } from '@battler/repositories';
+import { devnetMarket } from '@battler/repositories';
 import { getEffectiveDasSettings } from '@battler/ingest';
+import { HeliusDasProvider, filterSupportedCollections } from '@battler/das';
+import { transferCnftFromEscrow } from '@battler/settlement';
+import { loadVaultKeypair } from './vault';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -64,6 +67,22 @@ export async function verifySolTransfer(
   return { ok: true, lamports: received };
 }
 
+/**
+ * The vault's on-chain devnet cNFT copies of a listing (matched by card name).
+ * These are REAL devnet cNFTs minted by scripts/devnet-clone-collection.mts;
+ * buying transfers one to the buyer's wallet.
+ */
+async function vaultCopiesOf(rpcUrl: string, listingName: string) {
+  const vault = loadVaultKeypair();
+  if (!vault) return { vault: null, copies: [] };
+  const das = new HeliusDasProvider(rpcUrl);
+  const cfg = loadServerConfig();
+  const owned = await das.getAssetsByOwner(vault.publicKey.toBase58());
+  const supported = filterSupportedCollections(owned, cfg.supportedCollections);
+  const copies = supported.filter((a) => (a.content?.metadata?.name ?? '') === listingName);
+  return { vault, copies };
+}
+
 export async function buildDevnetBuyTx(listingId: string, buyer: string) {
   const eff = await getEffectiveDasSettings();
   if (eff.mode !== 'devnet') {
@@ -81,6 +100,13 @@ export async function buildDevnetBuyTx(listingId: string, buyer: string) {
   if (!listing) throw Object.assign(new Error('Listing not found'), { code: 'not_found' });
   if (listing.stockRemaining <= 0) {
     throw Object.assign(new Error('This card is sold out'), { code: 'sold_out' });
+  }
+
+  // Never take payment for a card the vault can't deliver on-chain.
+  const { vault, copies } = await vaultCopiesOf(eff.activeRpcUrl!, listing.name);
+  if (!vault) throw Object.assign(new Error('Vault wallet not configured on the server'), { code: 'no_vault' });
+  if (copies.length === 0) {
+    throw Object.assign(new Error('No on-chain copies of this card left in the vault'), { code: 'no_inventory' });
   }
 
   const connection = new Connection(eff.activeRpcUrl!, 'confirmed');
@@ -143,25 +169,35 @@ export async function confirmDevnetPurchase(input: {
     throw Object.assign(new Error(verified.reason ?? 'Payment verification failed'), { code: 'bad_payment' });
   }
 
-  const assetId = `devnet_${input.listingId}_${input.buyer.slice(0, 8)}_${Date.now()}`;
+  // Deliver a REAL devnet cNFT: vault → buyer (Bubblegum transfer).
+  const { vault, copies } = await vaultCopiesOf(eff.activeRpcUrl!, listing.name);
+  if (!vault || copies.length === 0) {
+    // Payment landed but no copy is left (raced with another buyer). Don't burn
+    // the purchase record — surface loudly so the treasury owner refunds.
+    throw Object.assign(
+      new Error('Payment received but the vault has no on-chain copy left — contact support for a refund'),
+      { code: 'no_inventory' },
+    );
+  }
+  const asset = copies[0]!;
+  const transferSig = await transferCnftFromEscrow(
+    { connection, escrow: vault, rpcUrl: eff.activeRpcUrl! },
+    asset.id,
+    input.buyer,
+  );
+
   const purchased = await devnetMarket.recordPurchase({
     listingId: input.listingId,
     buyerPubkey: input.buyer,
-    assetId,
+    assetId: asset.id,
     txSignature: input.signature,
     lamports: verified.lamports,
   });
-  if (!purchased) {
-    throw Object.assign(new Error('Sold out — stock was claimed by another buyer'), { code: 'sold_out' });
-  }
 
-  await mockCards.add({
-    ownerPubkey: input.buyer,
+  return {
+    assetId: asset.id,
+    transferSig,
     name: listing.name,
-    attributes: listing.attributes,
-    image: listing.image,
-    assetId,
-  });
-
-  return { assetId, name: listing.name, stockRemaining: purchased.stockRemaining };
+    stockRemaining: purchased?.stockRemaining ?? listing.stockRemaining - 1,
+  };
 }
