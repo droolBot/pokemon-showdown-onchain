@@ -8,7 +8,7 @@ import { loadServerConfig } from '@battler/server-kit';
 import { devnetMarket } from '@battler/repositories';
 import { getEffectiveDasSettings } from '@battler/ingest';
 import { HeliusDasProvider, filterSupportedCollections } from '@battler/das';
-import { transferCnftFromEscrow } from '@battler/settlement';
+import { buildBubblegumTransferIx, confirmCnftOwner, getAssetWithProof } from '@battler/settlement';
 import { loadVaultKeypair } from './vault';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -109,6 +109,16 @@ export async function buildDevnetBuyTx(listingId: string, buyer: string) {
     throw Object.assign(new Error('No on-chain copies of this card left in the vault'), { code: 'no_inventory' });
   }
 
+  // ATOMIC purchase: ONE transaction carries the SOL payment (buyer → treasury)
+  // AND the cNFT transfer (vault → buyer). The vault pre-signs here; the buyer's
+  // wallet co-signs and submits. Money and card move together or not at all —
+  // a raced double-sell fails on-chain (stale leaf proof) and reverts the payment.
+  const asset = copies[0]!;
+  const proof = await getAssetWithProof(eff.activeRpcUrl!, asset.id);
+  if (proof.owner !== vault.publicKey.toBase58()) {
+    throw Object.assign(new Error('Vault copy was just claimed — try again'), { code: 'no_inventory' });
+  }
+
   const connection = new Connection(eff.activeRpcUrl!, 'confirmed');
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
   const tx = new Transaction({
@@ -121,7 +131,9 @@ export async function buildDevnetBuyTx(listingId: string, buyer: string) {
       toPubkey: new PublicKey(cfg.treasuryWallet),
       lamports: listing.priceLamports,
     }),
+    buildBubblegumTransferIx(proof, buyer),
   );
+  tx.partialSign(vault);
 
   const serialized = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
   return {
@@ -131,6 +143,7 @@ export async function buildDevnetBuyTx(listingId: string, buyer: string) {
     priceSol: Math.round((listing.priceLamports / LAMPORTS_PER_SOL) * 1000) / 1000,
     listingId,
     listingName: listing.name,
+    assetId: asset.id,
   };
 }
 
@@ -138,6 +151,7 @@ export async function confirmDevnetPurchase(input: {
   listingId: string;
   buyer: string;
   signature: string;
+  assetId: string;
 }) {
   const eff = await getEffectiveDasSettings();
   if (eff.mode !== 'devnet') {
@@ -174,34 +188,33 @@ export async function confirmDevnetPurchase(input: {
   }
   if (selfPurchase) verified.lamports = listing.priceLamports;
 
-  // Deliver a REAL devnet cNFT: vault → buyer (Bubblegum transfer).
-  const { vault, copies } = await vaultCopiesOf(eff.activeRpcUrl!, listing.name);
-  if (!vault || copies.length === 0) {
-    // Payment landed but no copy is left (raced with another buyer). Don't burn
-    // the purchase record — surface loudly so the treasury owner refunds.
+  // The cNFT moved in the SAME transaction as the payment (atomic buy) — the
+  // payment verifying above means delivery happened too. Wait for DAS to index
+  // the new owner before recording, so the collection reflects it.
+  let delivered = false;
+  for (let i = 0; i < 8 && !delivered; i++) {
+    delivered = await confirmCnftOwner(eff.activeRpcUrl!, input.assetId, input.buyer);
+    if (!delivered) await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (!delivered) {
+    // DAS lag — the card IS the buyer's on-chain; let the client retry confirm.
     throw Object.assign(
-      new Error('Payment received but the vault has no on-chain copy left — contact support for a refund'),
-      { code: 'no_inventory' },
+      new Error('Card delivered — indexer still catching up, retrying…'),
+      { code: 'bad_payment' },
     );
   }
-  const asset = copies[0]!;
-  const transferSig = await transferCnftFromEscrow(
-    { connection, escrow: vault, rpcUrl: eff.activeRpcUrl! },
-    asset.id,
-    input.buyer,
-  );
 
   const purchased = await devnetMarket.recordPurchase({
     listingId: input.listingId,
     buyerPubkey: input.buyer,
-    assetId: asset.id,
+    assetId: input.assetId,
     txSignature: input.signature,
     lamports: verified.lamports,
   });
 
   return {
-    assetId: asset.id,
-    transferSig,
+    assetId: input.assetId,
+    transferSig: input.signature,
     name: listing.name,
     stockRemaining: purchased?.stockRemaining ?? listing.stockRemaining - 1,
   };

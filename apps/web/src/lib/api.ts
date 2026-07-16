@@ -200,14 +200,14 @@ export const apiClient = {
     ),
   marketStats: () => api<CollectionStats>('/api/market/stats'),
   devnetBuyTx: (listingId: string) =>
-    api<{ txBase64: string; versioned: boolean; priceLamports: number; priceSol: number; listingId: string; listingName: string }>(
+    api<{ txBase64: string; versioned: boolean; priceLamports: number; priceSol: number; listingId: string; listingName: string; assetId: string }>(
       '/api/market/devnet-buy',
       { method: 'POST', body: JSON.stringify({ listingId }) },
     ),
-  devnetBuyConfirm: (listingId: string, signature: string) =>
+  devnetBuyConfirm: (listingId: string, signature: string, assetId: string) =>
     api<{ assetId: string; name: string; stockRemaining: number }>(
       '/api/market/devnet-confirm',
-      { method: 'POST', body: JSON.stringify({ listingId, signature }) },
+      { method: 'POST', body: JSON.stringify({ listingId, signature, assetId }) },
     ),
   marketBuyTx: (mint: string) =>
     api<{ txBase64: string; versioned: boolean; price: number }>('/api/market/buy-tx', {

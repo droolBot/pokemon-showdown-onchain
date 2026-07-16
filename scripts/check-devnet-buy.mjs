@@ -58,16 +58,19 @@ console.log('buying:', listing.name, '@', listing.priceSol, 'SOL');
 
 const buyTx = await api('/api/market/devnet-buy', { method: 'POST', body: JSON.stringify({ listingId: listing.listingId }) });
 const tx = Transaction.from(Buffer.from(buyTx.txBase64, 'base64'));
-tx.sign(buyer);
+// ATOMIC: payment + Bubblegum transfer in ONE tx; vault already signed its half.
+if (tx.instructions.length < 2) { console.error('FAIL: buy tx is not atomic —', tx.instructions.length, 'instruction(s)'); process.exit(1); }
+tx.partialSign(buyer); // keep the vault's signature
 const paySig = await conn.sendRawTransaction(tx.serialize());
 await conn.confirmTransaction(paySig, 'confirmed');
-console.log('paid:', paySig);
+console.log('paid + received in one tx:', paySig);
 
 const confirmed = await api('/api/market/devnet-confirm', {
   method: 'POST',
-  body: JSON.stringify({ listingId: listing.listingId, signature: paySig }),
+  body: JSON.stringify({ listingId: listing.listingId, signature: paySig, assetId: buyTx.assetId }),
 });
-console.log('server delivered:', confirmed.assetId, 'transferSig:', confirmed.transferSig);
+console.log('server recorded:', confirmed.assetId);
+if (confirmed.assetId !== buyTx.assetId) { console.error('FAIL: assetId mismatch'); process.exit(1); }
 
 // the money assertion: DAS owner of the delivered cNFT == buyer
 let owner = null;

@@ -16,11 +16,13 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     listingId?: unknown;
     signature?: unknown;
+    assetId?: unknown;
   } | null;
   const listingId = typeof body?.listingId === 'string' ? body.listingId.trim() : '';
   const signature = typeof body?.signature === 'string' ? body.signature.trim() : '';
-  if (!listingId || !signature) {
-    return NextResponse.json({ error: 'listingId and signature are required' }, { status: 400 });
+  const assetId = typeof body?.assetId === 'string' ? body.assetId.trim() : '';
+  if (!listingId || !signature || !assetId) {
+    return NextResponse.json({ error: 'listingId, signature and assetId are required' }, { status: 400 });
   }
 
   try {
@@ -28,6 +30,7 @@ export async function POST(req: NextRequest) {
       listingId,
       buyer: auth.pubkey,
       signature,
+      assetId,
     });
     await invalidateOwnerAssets(auth.pubkey);
     return NextResponse.json(result);

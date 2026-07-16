@@ -36,11 +36,11 @@ async function waitForConfirmation(connection: Connection, signature: string, ti
 }
 
 /** Credit the purchase via the server (authoritative — it re-verifies on-chain), retrying through devnet lag. */
-async function confirmPurchaseWithRetry(listingId: string, signature: string): Promise<void> {
+async function confirmPurchaseWithRetry(listingId: string, signature: string, assetId: string): Promise<void> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await apiClient.devnetBuyConfirm(listingId, signature);
+      await apiClient.devnetBuyConfirm(listingId, signature, assetId);
       return;
     } catch (e) {
       lastErr = e;
@@ -133,21 +133,18 @@ export default function MarketPage() {
     }
     setBuyingId(card.listingId);
     try {
-      const { txBase64, versioned } = await apiClient.devnetBuyTx(card.listingId);
+      const { txBase64, versioned, assetId } = await apiClient.devnetBuyTx(card.listingId);
       const raw = Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0));
       const tx = versioned ? VersionedTransaction.deserialize(raw) : Transaction.from(raw);
-      if (tx instanceof Transaction) {
-        // The server baked its blockhash when building the tx; if the user sits
-        // on the wallet popup it goes stale and the wallet hangs simulating.
-        // Only the buyer signs, so refreshing it client-side is safe.
-        tx.recentBlockhash = (await connection.getLatestBlockhash('confirmed')).blockhash;
-      }
+      // ATOMIC buy: this one transaction carries the SOL payment AND the cNFT
+      // transfer (the vault already signed its half — do NOT touch the blockhash
+      // or the vault signature dies). Approve within ~1 min or just retry.
       const sig = await sendTransaction(tx, connection);
-      setToast({ kind: 'good', text: `Payment sent — delivering your card…` });
+      setToast({ kind: 'good', text: `Approved — payment + card land in one transaction…` });
       // Devnet confirmation can exceed the wallet's 30s window; poll tolerantly
       // and let the server re-verify on-chain so a paid purchase always credits.
       await waitForConfirmation(connection, sig);
-      await confirmPurchaseWithRetry(card.listingId, sig);
+      await confirmPurchaseWithRetry(card.listingId, sig, assetId);
       window.dispatchEvent(new Event('balance-refresh'));
       window.dispatchEvent(new Event('das-settings-changed'));
       setToast({ kind: 'good', text: `Bought ${card.name}! Stock updated — card added to your collection.` });
