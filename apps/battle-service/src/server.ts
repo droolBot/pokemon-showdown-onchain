@@ -197,6 +197,10 @@ export async function createServer() {
     socket.on('disconnect', () => {
       rooms.detach(pubkey, socket);
       void matchmaker.leave(pubkey);
+      // Also drop them from the WAGER queue — otherwise a player who queues a
+      // stake then closes the tab lingers as a ghost, and the next player gets
+      // paired with a socket-less pubkey so the battle never locks for one side.
+      void matchmaker.leaveWager(pubkey);
       logger.info({ pubkey }, 'socket disconnected');
     });
   });
