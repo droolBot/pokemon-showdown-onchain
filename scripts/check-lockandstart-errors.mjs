@@ -12,8 +12,9 @@ const WS = process.env.WS_URL ?? 'http://localhost:3001';
 const SECRET = process.env.JWT_SECRET ?? 'pokechain-dev-jwt-secret-2026-do-not-use-in-prod';
 
 const mkKey = () => bs58.encode(randomBytes(32));
+const TRANSPORT = process.env.TRANSPORT ?? 'websocket'; // 'polling' to test edge proxies
 const mkSock = (pubkey) =>
-  io(WS, { auth: { token: jwt.sign({ pubkey }, SECRET, { algorithm: 'HS256' }) }, transports: ['websocket'] });
+  io(WS, { auth: { token: jwt.sign({ pubkey }, SECRET, { algorithm: 'HS256' }) }, transports: [TRANSPORT] });
 
 const p1 = mkKey();
 const p2 = mkKey();

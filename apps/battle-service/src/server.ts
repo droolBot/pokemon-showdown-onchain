@@ -113,7 +113,15 @@ export async function createServer() {
 
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(
     httpServer,
-    { cors: { origin: cfg.webOrigin, credentials: true } },
+    {
+      cors: { origin: cfg.webOrigin, credentials: true },
+      // Long-polling clients behind the vercel.app edge proxy (ISP-safe front
+      // door) lose held-open polls to the proxy's upstream timeout — the
+      // session resets and queued packets (negotiation:locked, battle:error)
+      // vanish for one player. Cycle polls well under any proxy timeout.
+      pingInterval: 10_000,
+      pingTimeout: 20_000,
+    },
   );
   const redisConfigured = !!process.env.REDIS_URL?.trim();
   if (redisConfigured && (await pingRedis(3_000))) {
