@@ -312,7 +312,10 @@ export default function BattlePage() {
     if (!token) return;
     const socket: BattleSocket = io(battleWsUrl, {
       auth: { token },
-      transports: ['websocket', 'polling'],
+      // Polling first: the vercel.app edge proxy (ISP-safe front door) can't
+      // carry a WebSocket upgrade; engine.io stays on long-polling behind it
+      // and still upgrades to a real WebSocket when connected directly.
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionAttempts: 8,
     });
