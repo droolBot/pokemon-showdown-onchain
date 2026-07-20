@@ -121,6 +121,12 @@ export async function createServer() {
       // vanish for one player. Cycle polls well under any proxy timeout.
       pingInterval: 10_000,
       pingTimeout: 20_000,
+      // Gzipped multi-packet poll responses (>1KB) get mangled crossing the
+      // edge proxy and the client silently drops the whole batch — observed as
+      // "one player never sees negotiation:locked/battle:error". Payloads are
+      // tiny; compression buys nothing here.
+      httpCompression: false,
+      perMessageDeflate: false,
     },
   );
   const redisConfigured = !!process.env.REDIS_URL?.trim();
