@@ -87,7 +87,7 @@ async function api(path, opts = {}) {
 }
 
 const SERVICE_NAME = 'showdown-onchain-battle';
-const REPO = 'https://github.com/itskika-78/pokemon-showdown-onchain';
+const REPO = 'https://github.com/SendArcade/pokemon-showdown-onchain';
 
 async function main() {
   const owners = await api('/owners?limit=20');

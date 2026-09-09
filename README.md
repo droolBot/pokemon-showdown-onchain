@@ -15,7 +15,7 @@ Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your card
 [![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Solana](https://img.shields.io/badge/Solana-devnet%20%7C%20mainnet-9945FF?logo=solana&logoColor=white)](https://solana.com/)
 
-[**Play live**](https://web-production-c3ed5.up.railway.app) · [GitHub](https://github.com/itskika-78/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
+[**Play live**](https://web-production-c3ed5.up.railway.app) · [GitHub](https://github.com/SendArcade/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
 
 </div>
 
@@ -165,7 +165,7 @@ pokemon-cnft-battler/
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/itskika-78/pokemon-showdown-onchain.git
+git clone https://github.com/SendArcade/pokemon-showdown-onchain.git
 cd pokemon-showdown-onchain
 pnpm install
 ```
