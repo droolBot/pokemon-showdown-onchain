@@ -13,6 +13,7 @@ import { NAV_FEATURES, markFeatureVisited } from '@/lib/featureFlags';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const LINKS = [
+  { href: '/launch', label: 'Launch', featureId: 'launch', mockOnly: false },
   { href: '/pokedex', label: 'Pokédex', featureId: 'pokedex', mockOnly: false },
   { href: '/collection', label: 'Collection', featureId: null, mockOnly: false },
   { href: '/market', label: 'Market', featureId: 'market', mockOnly: false },

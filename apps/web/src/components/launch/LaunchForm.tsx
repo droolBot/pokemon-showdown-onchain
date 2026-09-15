@@ -1,0 +1,152 @@
+'use client';
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { Icon } from '@/components/Icon';
+import { useNetwork } from '@/components/Providers';
+import { buildLaunchCurve } from '@/lib/meteora/curve';
+import {
+  getDbcClient,
+  getQuoteMint,
+  buildLaunchTransaction,
+  derivePoolAddress,
+  type LaunchTokenResult,
+} from '@/lib/meteora/dbc';
+
+/**
+ * The launch form — name / symbol / metadata URI + curve defaults. Builds the
+ * Meteora DBC `createConfigAndPool` transaction client-side, partial-signs
+ * the in-browser config + base-mint Keypairs, and submits via the wallet
+ * adapter. Quote mint is locked to SV151 (or a devnet substitute).
+ */
+export function LaunchForm() {
+  const { connection } = useConnection();
+  const { publicKey, sendTransaction } = useWallet();
+  const network = useNetwork();
+  const cluster = network?.cluster ?? 'mainnet-beta';
+
+  const [name, setName] = useState('');
+  const [symbol, setSymbol] = useState('');
+  const [uri, setUri] = useState('https://arweave.net/your-metadata.json');
+  const [supply, setSupply] = useState(1_000_000_000);
+  const [initMcap, setInitMcap] = useState(5_000);
+  const [gradMcap, setGradMcap] = useState(100_000);
+  const [feeBps, setFeeBps] = useState(100);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<LaunchTokenResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const quoteMint = getQuoteMint(cluster);
+
+  const launch = async () => {
+    setError(null);
+    setResult(null);
+    if (!publicKey || !sendTransaction) {
+      setError('Connect a wallet first');
+      return;
+    }
+    if (!name.trim() || !symbol.trim()) {
+      setError('Name and symbol are required');
+      return;
+    }
+    setBusy(true);
+    try {
+      const client = getDbcClient(connection);
+      const configParameters = buildLaunchCurve({
+        totalTokenSupply: supply,
+        tokenBaseDecimal: 6,
+        tokenQuoteDecimal: 6,
+        initialMarketCap: initMcap,
+        migrationMarketCap: gradMcap,
+        baseFeeBps: feeBps,
+        creatorTradingFeePercentage: 50, // half of the trading fee to the creator → funds mechanics
+      });
+      const { transaction, config, baseMint, pool } = await buildLaunchTransaction(client, {
+        name,
+        symbol,
+        uri,
+        configParameters,
+        payer: publicKey,
+        quoteMint,
+      });
+      const sig = await sendTransaction(transaction, connection);
+      await connection.confirmTransaction(sig, 'confirmed');
+      setResult({ signature: sig, config, baseMint, pool });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'launch failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section id="form" className="ow-sec">
+      <div className="ow-sec-head">
+        <span className="ow-sec-kicker">■ LAUNCH</span>
+        <h2 className="ow-h2">Launch a token · paired vs SV151</h2>
+        <span className="ow-rule" />
+      </div>
+
+      <div className="ow-form">
+        <label className="ow-field">
+          <span>Name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ember Fox" />
+        </label>
+        <label className="ow-field">
+          <span>Symbol</span>
+          <input value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder="e.g. FOX" maxLength={10} />
+        </label>
+        <label className="ow-field">
+          <span>Metadata URI</span>
+          <input value={uri} onChange={(e) => setUri(e.target.value)} />
+        </label>
+
+        <div className="ow-form-row">
+          <label className="ow-field">
+            <span>Total supply</span>
+            <input type="number" value={supply} min={1} step={1_000_000} onChange={(e) => setSupply(Number(e.target.value))} />
+          </label>
+          <label className="ow-field">
+            <span>Initial mcap (SV151)</span>
+            <input type="number" value={initMcap} min={1} step={500} onChange={(e) => setInitMcap(Number(e.target.value))} />
+          </label>
+          <label className="ow-field">
+            <span>Graduation mcap (SV151)</span>
+            <input type="number" value={gradMcap} min={1} step={5000} onChange={(e) => setGradMcap(Number(e.target.value))} />
+          </label>
+        </div>
+
+        <label className="ow-field">
+          <span>Trading fee</span>
+          <input type="range" min={25} max={9900} step={25} value={feeBps} onChange={(e) => setFeeBps(Number(e.target.value))} />
+          <small>{feeBps / 100}% per swap (50% to creator → funds mechanics)</small>
+        </label>
+
+        <div className="ow-mech-actions">
+          <button className="ow-btn ow-btn-red" onClick={launch} disabled={busy || !publicKey}>
+            {busy ? 'Launching…' : <><Icon name="bolt" size={16} /> Launch on DBC</>}
+          </button>
+        </div>
+
+        {error && <p className="ow-mech-status">{error}</p>}
+
+        {result && (
+          <motion.div className="ow-prize" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+            <span className="ow-prize-tier">✓ Pool live</span>
+            <div className="ow-launch-addrs">
+              <span><b>signature:</b> {result.signature}</span>
+              <span><b>config:</b> {result.config.toBase58()}</span>
+              <span><b>baseMint:</b> {result.baseMint.toBase58()}</span>
+              <span><b>pool:</b> {result.pool.toBase58()}</span>
+            </div>
+          </motion.div>
+        )}
+
+        <p className="ow-mech-net">
+          cluster: {cluster} · quote mint: {quoteMint.toBase58()}
+        </p>
+      </div>
+    </section>
+  );
+}

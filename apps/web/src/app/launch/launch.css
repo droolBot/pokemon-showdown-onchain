@@ -1,0 +1,145 @@
+/* ============================================================================
+   SV151 LAUNCHPAD  ·  overworld-styled (/launch). Reuses the `.ow` design
+   language from overworld.css and adds the launchpad-specific surfaces:
+   launch form, mechanic tabs + stage, prize reveals, pool cards, raid raffle.
+   Namespaced under `.ow-launch` so it never leaks into the rest of the app.
+   ========================================================================== */
+
+.ow-launch { padding-top: 0; }
+
+/* ---- launch form ---- */
+.ow-form {
+  display: grid; gap: 16px; max-width: 720px;
+  border: 3px solid var(--ow-ink); background: var(--ow-card);
+  padding: 26px 24px; box-shadow: var(--ow-shadow-lg);
+}
+.ow-form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ow-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--ow-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-ink-2); }
+.ow-field span { color: var(--ow-mut); }
+.ow-field input, .ow-field select {
+  font-family: var(--ow-pixel); font-size: 15px; text-transform: none; letter-spacing: 0;
+  color: var(--ow-ink); background: var(--ow-parch-2); border: 3px solid var(--ow-ink); padding: 9px 11px; outline: none;
+}
+.ow-field input:focus, .ow-field select:focus { background: #fff; }
+.ow-field small { color: var(--ow-mut); text-transform: none; letter-spacing: 0; font-family: 'Inter', sans-serif; font-size: 11px; }
+.ow-field input[type='range'] { padding: 0; background: transparent; border: 0; }
+
+.ow-launch-addrs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); word-break: break-all; }
+.ow-launch-addrs b { color: var(--ow-red); }
+
+/* ---- mechanic tabs + stage ---- */
+.ow-mech-tabs {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow); background: var(--ow-card);
+}
+.ow-mech-tab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 12px 12px; cursor: pointer; background: var(--ow-card); border: 0; border-right: 3px solid var(--ow-ink);
+  border-bottom: 3px solid var(--ow-ink); text-align: left; transition: background 0.08s steps(2);
+}
+.ow-mech-tab:nth-child(5n) { border-right: 0; }
+.ow-mech-tab:nth-child(n+6) { border-bottom: 0; }
+.ow-mech-tab:hover { background: var(--ow-parch-2); }
+.ow-mech-tab.active { background: var(--ow-red); color: #fff; }
+.ow-mech-tab.active .ow-mech-tab-cat { color: rgba(255,255,255,0.8); }
+.ow-mech-tab-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-mech-tab.active .ow-mech-tab-n { color: rgba(255,255,255,0.85); }
+.ow-mech-tab-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
+.ow-mech-tab-cat { font-family: var(--ow-mono); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ow-mut); }
+
+.ow-mech-stage {
+  margin-top: 18px; border: 3px solid var(--ow-ink); background: var(--ow-card);
+  box-shadow: var(--ow-shadow-lg); padding: 24px 22px; min-height: 240px;
+}
+
+/* ---- mechanic card (shared by all mechanic demos) ---- */
+.ow-mech { display: grid; gap: 16px; }
+.ow-mech-head { display: flex; flex-direction: column; gap: 6px; }
+.ow-mech-tag { font-family: var(--ow-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--ow-red); text-transform: uppercase; }
+.ow-mech-head h3 { font-family: var(--ow-pixel); font-weight: 700; font-size: 26px; margin: 0; color: var(--ow-ink); }
+.ow-mech-head p { font-size: 13.5px; line-height: 1.6; color: var(--ow-ink-2); margin: 0; max-width: 620px; }
+.ow-mech-head code { font-family: var(--ow-mono); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 1px 5px; font-size: 11px; }
+.ow-mech-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ow-mech-status { font-family: var(--ow-mono); font-size: 11px; color: var(--ow-ink-2); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 8px 10px; word-break: break-word; }
+.ow-mech-net { font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.08em; color: var(--ow-mut); text-transform: uppercase; }
+
+/* segmented control */
+.ow-seg { display: flex; gap: 0; border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); width: fit-content; }
+.ow-seg .ow-btn { box-shadow: none; border-right: 3px solid var(--ow-ink); }
+.ow-seg .ow-btn:last-child { border-right: 0; }
+
+/* accumulator / progress bars */
+.ow-acc, .ow-grad { display: flex; flex-direction: column; gap: 8px; }
+.ow-acc-bar, .ow-grad-bar, .ow-pool-bar { height: 18px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); overflow: hidden; }
+.ow-acc-fill, .ow-grad-fill, .ow-pool-fill { height: 100%; background: var(--ow-red); }
+.ow-acc-meta, .ow-grad-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); text-transform: uppercase; }
+.ow-acc-ready { color: var(--ow-green); font-weight: 700; }
+
+/* prize reveal */
+.ow-prize { display: flex; flex-direction: column; gap: 8px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-prize img { max-width: 160px; border: 3px solid var(--ow-ink); }
+.ow-prize-tier { font-family: var(--ow-pixel); font-weight: 700; font-size: 18px; color: var(--ow-ink); }
+.ow-prize-mint { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); word-break: break-all; }
+
+/* ember wheel */
+.ow-wheel-wrap { position: relative; width: 220px; height: 220px; margin: 8px auto; border: 4px solid var(--ow-ink); border-radius: 50%; box-shadow: var(--ow-shadow); overflow: hidden; background: var(--ow-card); }
+.ow-wheel { position: absolute; inset: 0; }
+.ow-wheel-slice { position: absolute; top: 50%; left: 50%; width: 50%; height: 2px; transform-origin: left center; }
+.ow-wheel-slice span { position: absolute; left: 14px; top: -8px; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-ink); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 2px 4px; white-space: nowrap; }
+.ow-wheel-pivot { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); background: var(--ow-ink); border-radius: 50%; z-index: 5; }
+
+/* steps flow (collector crypt direct) */
+.ow-steps-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; list-style: none; padding: 0; margin: 0; }
+.ow-steps-flow li { display: flex; align-items: center; justify-content: center; opacity: 0.5; }
+.ow-steps-flow li.on { opacity: 1; }
+.ow-steps-flow .ow-btn { width: 100%; justify-content: center; font-size: 13px; padding: 10px 8px; }
+
+/* log */
+.ow-log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px; }
+.ow-log li { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); border-bottom: 1px dashed var(--ow-mut); padding-bottom: 3px; }
+.ow-log li:last-child { border-bottom: 0; }
+
+/* tiers (opengacha pool) */
+.ow-tiers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.ow-tier { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px 10px; }
+.ow-tier-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
+.ow-tier-w { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-red); }
+.ow-tier-std { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-tier-bb { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-green); }
+
+/* card picker */
+.ow-cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ow-card-pick { display: flex; flex-direction: column; gap: 4px; align-items: center; width: 96px; padding: 6px; cursor: pointer; background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); transition: transform 0.08s steps(2); }
+.ow-card-pick:hover { transform: translate(2px, 2px); }
+.ow-card-pick.sel { background: var(--ow-blue); color: #fff; }
+.ow-card-pick img { width: 100%; border: 2px solid var(--ow-ink); }
+.ow-card-pick span { font-family: var(--ow-mono); font-size: 9px; }
+.ow-card-mini { font-family: var(--ow-mono); font-size: 10px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 4px 6px; }
+
+/* raid raffle */
+.ow-raid { display: flex; gap: 18px; align-items: center; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 14px 18px; box-shadow: var(--ow-shadow); }
+.ow-raid-tickets { display: flex; flex-direction: column; align-items: center; }
+.ow-raid-tickets span { font-family: var(--ow-pixel); font-weight: 700; font-size: 40px; color: var(--ow-red); line-height: 1; }
+.ow-raid-tickets small { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-raid-cd { display: flex; flex-direction: column; gap: 2px; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); text-transform: uppercase; }
+.ow-raid-cd b { font-family: var(--ow-pixel); font-size: 20px; color: var(--ow-ink); text-transform: none; }
+
+/* pool list */
+.ow-pools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.ow-pool { border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-pool.graduated { background: var(--ow-parch-2); }
+.ow-pool-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ow-pool-sym { font-family: var(--ow-pixel); font-weight: 700; font-size: 16px; color: #fff; background: var(--ow-ink); padding: 3px 8px; }
+.ow-pool-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 15px; margin: 0; }
+.ow-pool-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); margin: 8px 0; text-transform: uppercase; }
+.ow-pool-actions { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .ow-mech-tabs { grid-template-columns: repeat(2, 1fr); }
+  .ow-mech-tab:nth-child(5n) { border-right: 3px solid var(--ow-ink); }
+  .ow-mech-tab:nth-child(2n) { border-right: 0; }
+  .ow-form-row { grid-template-columns: 1fr; }
+  .ow-steps-flow { grid-template-columns: repeat(2, 1fr); }
+  .ow-tiers { grid-template-columns: 1fr; }
+  .ow-pools { grid-template-columns: 1fr; }
+}

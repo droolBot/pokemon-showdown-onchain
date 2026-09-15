@@ -1,0 +1,40 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Icon } from '@/components/Icon';
+import { useNetwork } from '@/components/Providers';
+
+/**
+ * Overworld-styled hero for the /launch page. Same `.ow` language as the home
+ * page: parchment, pixel display type, hard ink borders, offset shadows.
+ */
+export function LaunchHero() {
+  const network = useNetwork();
+  const net = network?.mode === 'mainnet' ? 'MAINNET' : 'DEVNET';
+
+  return (
+    <section className="ow-hero">
+      <p className="ow-eyebrow">
+        <span className="sq" /> SV151 LAUNCHPAD <span className="sep">//</span> METEORA DBC <span className="sep">//</span> <b>{net}</b> <span className="sep">//</span> REAL CARD NFT REWARDS
+      </p>
+      <h1 className="ow-title">
+        LAUNCH<span className="dot" />PAD<span className="period">.</span>
+      </h1>
+      <p className="ow-lede">
+        Spin up a memecoin paired against <strong>$SV151</strong> on Meteora’s Dynamic Bonding Curve. Every
+        launch is wired to <strong>real Pokémon card NFTs</strong> — Collector Crypt redeemable graded cards
+        and Phygitals cNFTs — as gacha prizes, graduation drops, and raffle rewards.
+      </p>
+      <motion.div
+        className="ow-cta"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+      >
+        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch a token</a>
+        <a href="#mechanics" className="ow-btn ow-btn-ghost"><Icon name="cards" size={16} /> Browse mechanics</a>
+        <a href="#pools" className="ow-btn ow-btn-blue"><Icon name="swap" size={16} /> Live SV151 pools</a>
+      </motion.div>
+    </section>
+  );
+}
