@@ -29,7 +29,7 @@ export function LaunchForm() {
   const [name, setName] = useState('');
   const [symbol, setSymbol] = useState('');
   const [uri, setUri] = useState('https://arweave.net/your-metadata.json');
-  const [supply, setSupply] = useState(1_000_000_000);
+  const [supply, setSupply] = useState(1_000_000_000_000);
   const [initMcap, setInitMcap] = useState(5_000);
   const [gradMcap, setGradMcap] = useState(100_000);
   const [feeBps, setFeeBps] = useState(100);

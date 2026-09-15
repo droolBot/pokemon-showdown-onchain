@@ -89,7 +89,6 @@ async function sendOrSimulate(
     tx.lastValidBlockHeight = lastValidBlockHeight;
   }
   if (!tx.feePayer) tx.feePayer = extraSigners[0]?.publicKey;
-  console.log(`  [dbg] ${label}: sigs=${tx.signatures.length} signed=${tx.signatures.filter((s) => s.signature).length} bh=${!!tx.recentBlockhash}`);
   // Use partialSign + sendRawTransaction (NOT connection.sendTransaction, which re-fetches a
   // blockhash and recompiles, dropping in-browser partial signatures like config/baseMint).
   for (const s of extraSigners) tx.partialSign(s);
@@ -131,13 +130,14 @@ async function main(): Promise<void> {
   // 3. launchToken — createConfigAndPool.
   console.log('\n[3] launchToken (Meteora DBC createConfigAndPool, quote=SV151)…');
   const configParameters = buildLaunchCurve({
-    totalTokenSupply: 1_000_000_000,
+    totalTokenSupply: 1_000_000_000_000,
     tokenBaseDecimal: 6,
     tokenQuoteDecimal: 6,
     initialMarketCap: 5_000,
     migrationMarketCap: 100_000,
     baseFeeBps: 100,
     creatorTradingFeePercentage: 50,
+    migrationFeePercentage: 0,
   });
   const { transaction: launchTx, config, baseMint, pool } = await buildLaunchTransaction(client, {
     name: 'Devnet Test Coin',

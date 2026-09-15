@@ -99,7 +99,7 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
       migrationOption: MigrationOption.MET_DAMM_V2,
       migrationFeeOption: MigrationFeeOption.Customizable,
       migrationFee: {
-        feePercentage: input.migrationFeePercentage ?? 25,
+        feePercentage: input.migrationFeePercentage ?? 0,
         creatorFeePercentage: input.migrationCreatorFeePercentage ?? 0,
       },
     },
