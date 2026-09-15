@@ -3,96 +3,73 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
-import { collectorCryptBrowser, type PackType, type OpenPackResponse } from '../gacha/collectorcrypt.js';
+import { useTreasury } from '../launch/useTreasury.js';
+import type { SpinResult } from '../launch/treasury.js';
 
 /**
- * Mechanic 3 — Collector Crypt direct integration.
+ * Mechanic 3 — Collector Crypt direct (treasury-funded gacha spin).
  *
- * Full server-side flow: generatePack → player signs USDC transfer → submit →
- * openPack (server VRF roll) → real NFT transfer to player → optional buyback.
- * The `x-api-key` is held server-side by `/api/gacha/*`; the browser only talks
- * to the same-origin proxy.
+ * The launch's trading fees buy gacha spins (Collector Crypt packs) in the
+ * treasury. This mechanic credits a spin to a user and fulfills it: openPack
+ * (server VRF roll) → one randomized real graded-card NFT is transferred to
+ * the winner's wallet. Value flows tokens → cards: the treasury's fees buy
+ * the spin; the winner receives a random real card via provable VRF.
  */
 const meta = {
   id: 'collector-crypt-direct',
   name: 'Collector Crypt direct',
-  description: 'Full generatePack→openPack→VRF→real NFT transfer flow, server holds x-api-key.',
+  description: 'Treasury buys a gacha spin with fees; openPack (VRF) delivers a random real card to the winner.',
   category: 'gacha' as const,
   requiresWallet: true,
 };
 
-type Step = 'idle' | 'generated' | 'signed' | 'opened' | 'bought-back';
-
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
-  const [packType, setPackType] = useState<PackType>('pokemon_50');
-  const [step, setStep] = useState<Step>('idle');
-  const [memo, setMemo] = useState<string | null>(null);
-  const [prize, setPrize] = useState<OpenPackResponse | null>(null);
+  const t = useTreasury(cluster);
+  const [packType, setPackType] = useState<'pokemon_50' | 'pokemon_100' | 'pokemon_250'>('pokemon_50');
   const [busy, setBusy] = useState(false);
+  const [won, setWon] = useState<SpinResult | null>(null);
   const [log, setLog] = useState<string[]>([]);
 
   const push = (s: string) => setLog((l) => [...l, s]);
 
-  const generate = async () => {
+  const buySpins = async () => {
     if (!publicKey) return push('Connect a wallet first');
     setBusy(true);
     try {
-      const res = await collectorCryptBrowser.generatePack(publicKey, packType);
-      setMemo(res.memo);
-      setStep('generated');
-      push(`generatePack → memo ${res.memo}, USDC tx ready for player signature (${res.encoding ?? 'base64'}).`);
+      await t.buySpins(packType, 1);
+      push(`Treasury bought 1 ${packType} gacha spin (funded by trading fees).`);
     } catch (e) {
-      push(e instanceof Error ? e.message : 'generatePack failed');
+      push(e instanceof Error ? `${e.message} — accrue revenue + swap first.` : 'buy failed');
     } finally {
       setBusy(false);
     }
   };
 
-  const sign = async () => {
-    if (!memo) return;
-    setBusy(true);
-    // In production: wallet.signTransaction(base64Tx) → POST /api/gacha/submit.
-    await new Promise((r) => setTimeout(r, 400));
-    setStep('signed');
-    push('Player signed the USDC transfer; submitted to Collector Crypt.');
-    setBusy(false);
-  };
-
-  const open = async () => {
-    if (!memo) return;
+  const creditSpin = async () => {
+    if (!publicKey) return push('Connect a wallet first');
     setBusy(true);
     try {
-      const res = await collectorCryptBrowser.openPack(memo);
-      setPrize(res);
-      setStep('opened');
-      push(`openPack → VRF roll → tier "${res.tier}"${res.nftMint ? `, NFT ${res.nftMint}` : ''} transferred to player.`);
+      const res = await t.creditSpin(publicKey!);
+      setWon(res);
+      push(`openPack → VRF roll → "${res.cardName}" (${res.tier}) delivered to your wallet${res.nftMint ? ` · ${res.nftMint}` : ''}.`);
     } catch (e) {
-      push(e instanceof Error ? e.message : 'openPack failed');
+      push(e instanceof Error ? `${e.message} — buy a spin first.` : 'credit failed');
     } finally {
       setBusy(false);
     }
-  };
-
-  const buyback = async () => {
-    if (!memo) return;
-    setBusy(true);
-    await new Promise((r) => setTimeout(r, 400));
-    setStep('bought-back');
-    push(`buyback → sold the won NFT back for USDC${prize?.buybackUsdc ? ` ($${prize.buybackUsdc})` : ''}.`);
-    setBusy(false);
   };
 
   return (
     <div className="ow-mech">
       <header className="ow-mech-head">
         <span className="ow-mech-tag">GACHA · DIRECT</span>
-        <h3>Collector Crypt — full flow</h3>
-        <p>Server-side client crediting real-card pulls. The <code>x-api-key</code> never reaches the browser.</p>
+        <h3>Collector Crypt — treasury-funded spin</h3>
+        <p>The treasury buys gacha spins with the launch's fees; crediting a spin fulfills it via openPack (VRF) → a random real card to the winner. The <code>x-api-key</code> is server-side.</p>
       </header>
 
       <label className="ow-field">
-        <span>Pack type</span>
-        <select value={packType} onChange={(e) => setPackType(e.target.value as PackType)} disabled={step !== 'idle'}>
+        <span>Pack tier</span>
+        <select value={packType} onChange={(e) => setPackType(e.target.value as typeof packType)}>
           <option value="pokemon_50">$50 pack</option>
           <option value="pokemon_100">$100 pack</option>
           <option value="pokemon_250">$250 pack</option>
@@ -100,24 +77,18 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       </label>
 
       <ol className="ow-steps-flow">
-        <li className={step === 'generated' || step === 'signed' || step === 'opened' || step === 'bought-back' ? 'on' : ''}>
-          <button className="ow-btn ow-btn-ghost" onClick={generate} disabled={busy || step !== 'idle' || !publicKey}>1. generatePack</button>
+        <li className={won ? 'on' : ''}>
+          <button className="ow-btn ow-btn-ghost" onClick={buySpins} disabled={busy || !publicKey}>1. Treasury buys a spin</button>
         </li>
-        <li className={step === 'signed' || step === 'opened' || step === 'bought-back' ? 'on' : ''}>
-          <button className="ow-btn ow-btn-ghost" onClick={sign} disabled={busy || step !== 'generated'}>2. sign USDC</button>
-        </li>
-        <li className={step === 'opened' || step === 'bought-back' ? 'on' : ''}>
-          <button className="ow-btn ow-btn-ghost" onClick={open} disabled={busy || step !== 'signed'}>3. openPack (VRF)</button>
-        </li>
-        <li className={step === 'bought-back' ? 'on' : ''}>
-          <button className="ow-btn ow-btn-ghost" onClick={buyback} disabled={busy || step !== 'opened' || !prize?.buybackUsdc}>4. buyback</button>
+        <li className={won ? 'on' : ''}>
+          <button className="ow-btn ow-btn-ghost" onClick={creditSpin} disabled={busy || !publicKey}>2. openPack (VRF) → real card</button>
         </li>
       </ol>
 
-      {prize && (
+      {won && (
         <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <span className="ow-prize-tier">{prize.tier}</span>
-          {prize.nftMint && <span className="ow-prize-mint">NFT: {prize.nftMint}</span>}
+          <span className="ow-prize-tier">{won.tier}</span>
+          <span className="ow-prize-mint">{won.cardName}{won.nftMint ? ` · ${won.nftMint}` : ''}</span>
         </motion.div>
       )}
 
@@ -126,7 +97,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           {log.map((l, i) => <li key={i}>{l}</li>)}
         </ul>
       )}
-      <p className="ow-mech-net">cluster: {cluster}</p>
+      <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0} · treasury USDC: ${t.state?.balanceUsd.toFixed(2) ?? '0.00'}</p>
     </div>
   );
 }

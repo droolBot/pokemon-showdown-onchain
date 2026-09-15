@@ -3,20 +3,21 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
-import { collectorCryptBrowser, type PackType } from '../gacha/collectorcrypt.js';
-import { listPhygitalsCards, type PhygitalsCard } from '../gacha/phygitals.js';
+import { useTreasury } from '../launch/useTreasury.js';
+import type { SpinResult } from '../launch/treasury.js';
 
 /**
- * Mechanic 5 — Graduation prize (real card NFT).
+ * Mechanic 5 — Graduation prize (real card from the treasury).
  *
- * On DBC→DAMM v2 graduation, a real Pokémon card NFT (Collector Crypt or
- * Phygitals) is awarded to the launcher OR raffled among early buyers via
- * Switchboard VRF. UI: graduation progress + prize reveal.
+ * On DBC→DAMM v2 graduation, the launch's accumulated trading fees buy a real
+ * Pokémon card NFT (Collector Crypt / Tensor / Magic Eden) into the treasury
+ * escrow, then award it to the launcher OR raffle it among early buyers via
+ * Switchboard VRF. Value flows tokens → cards. UI: graduation progress + prize reveal.
  */
 const meta = {
   id: 'graduation-prize',
   name: 'Graduation prize',
-  description: 'On DBC→DAMM v2 graduation, a real card NFT is awarded to the launcher or raffled to early buyers via VRF.',
+  description: 'On graduation, the treasury buys a real card with fees and awards it to the launcher or raffles it to early buyers via VRF.',
   category: 'graduation' as const,
   requiresWallet: true,
 };
@@ -24,15 +25,14 @@ const meta = {
 type AwardMode = 'launcher' | 'raffle';
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
+  const t = useTreasury(cluster);
   const [mode, setMode] = useState<AwardMode>('launcher');
   const [progress, setProgress] = useState(35); // % to graduation
-  const [prize, setPrize] = useState<PhygitalsCard | null>(null);
-  const [packType, setPackType] = useState<PackType>('pokemon_100');
+  const [won, setWon] = useState<SpinResult | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const graduated = progress >= 100;
-
   const advance = () => setProgress((p) => Math.min(100, p + 15));
 
   const reveal = async () => {
@@ -40,24 +40,18 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
     if (!graduated) return setRevealed('Pool has not graduated yet');
     setBusy(true);
     setRevealed(null);
+    setWon(null);
     try {
-      if (mode === 'launcher') {
-        // Award a real Collector Crypt pack to the launcher.
-        const res = await collectorCryptBrowser.generatePack(publicKey, packType);
-        setRevealed(`Launcher awarded a real card pack (memo ${res.memo}).`);
-      } else {
-        // Raffle among early buyers: pick a Phygitals card from the launchpad wallet.
-        const cards = await listPhygitalsCards(publicKey).catch(() => [] as PhygitalsCard[]);
-        const winner = cards[Math.floor(Math.random() * Math.max(cards.length, 1))] ?? null;
-        setPrize(winner);
-        setRevealed(
-          winner
-            ? `Early-buyer raffle (Switchboard VRF) won by a buyer → card "${winner.name}" transferred.`
-            : 'Raffle drawn (no Phygitals cards in wallet to source — add one to demo).',
-        );
-      }
+      // The treasury's fees buy gacha spins — credit one to the winner (VRF delivers a random real card).
+      const spin = await t.creditSpin(publicKey!);
+      setWon(spin);
+      setRevealed(
+        mode === 'launcher'
+          ? `Launcher awarded "${spin.cardName}" (${spin.tier}) — a gacha spin bought by the launch's fees.`
+          : `Early-buyer raffle (Switchboard VRF) → a buyer won "${spin.cardName}" (${spin.tier}).`,
+      );
     } catch (e) {
-      setRevealed(e instanceof Error ? e.message : 'reveal failed');
+      setRevealed(e instanceof Error ? `${e.message} — fund the treasury first.` : 'reveal failed');
     } finally {
       setBusy(false);
     }
@@ -68,24 +62,13 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       <header className="ow-mech-head">
         <span className="ow-mech-tag">GRADUATION · PRIZE</span>
         <h3>Graduation → real card</h3>
-        <p>When the DBC pool graduates to DAMM v2, drop a real Pokémon card NFT on the launcher — or raffle it to early buyers via Switchboard VRF.</p>
+        <p>When the DBC pool graduates to DAMM v2, the launch's fees buy a real Pokémon card and drop it on the launcher — or raffle it to early buyers via Switchboard VRF.</p>
       </header>
 
       <div className="ow-seg">
         <button className={mode === 'launcher' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setMode('launcher')}>To launcher</button>
         <button className={mode === 'raffle' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setMode('raffle')}>Raffle to early buyers</button>
       </div>
-
-      {mode === 'launcher' && (
-        <label className="ow-field">
-          <span>Prize pack</span>
-          <select value={packType} onChange={(e) => setPackType(e.target.value as PackType)}>
-            <option value="pokemon_50">$50 pack</option>
-            <option value="pokemon_100">$100 pack</option>
-            <option value="pokemon_250">$250 pack</option>
-          </select>
-        </label>
-      )}
 
       <div className="ow-grad">
         <div className="ow-grad-bar">
@@ -104,14 +87,14 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         </button>
       </div>
 
-      {prize && (
+      {won && (
         <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <span className="ow-prize-tier">{prize.name || 'Phygitals card'}</span>
-          {prize.image && <img src={prize.image} alt={prize.name} />}
+          <span className="ow-prize-tier">✓ {won.cardName}</span>
+          <span className="ow-prize-mint">{won.tier} · from {won.supplier}{won.nftMint ? ` · ${won.nftMint}` : ''}</span>
         </motion.div>
       )}
       {revealed && <p className="ow-mech-status">{revealed}</p>}
-      <p className="ow-mech-net">cluster: {cluster}</p>
+      <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0}</p>
     </div>
   );
 }

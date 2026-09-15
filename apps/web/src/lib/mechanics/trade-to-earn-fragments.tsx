@@ -3,38 +3,36 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
-import { collectorCryptBrowser, type PackType } from '../gacha/collectorcrypt.js';
+import { useTreasury } from '../launch/useTreasury.js';
+import type { SpinResult } from '../launch/treasury.js';
 
 /**
- * Mechanic 8 — Trade-to-earn card fragments.
+ * Mechanic 8 — Trade-to-earn card fragments → real card from the treasury.
  *
  * Trading volume on the launched DBC pool accrues "card fragments" (off-chain,
- * indexed per wallet). Combine enough fragments to claim a real Collector Crypt
- * Pokémon card NFT. UI: fragment progress bar + claim.
+ * indexed per wallet). Combine enough fragments to claim a real Pokémon card NFT
+ * the treasury purchased with the launch's trading fees (tokens → cards).
+ * UI: fragment progress bar + claim.
  */
 const meta = {
   id: 'trade-to-earn-fragments',
   name: 'Trade-to-earn fragments',
-  description: 'Trading volume accrues card fragments; combine enough to claim a real Collector Crypt Pokémon card NFT.',
+  description: 'Trading volume accrues card fragments; combine enough to claim a real card the treasury bought with fees.',
   category: 'gacha' as const,
   requiresWallet: true,
 };
 
-const FRAGMENTS_PER_PACK: Record<PackType, number> = {
-  pokemon_50: 100,
-  pokemon_100: 200,
-  pokemon_250: 500,
-};
+const FRAGMENTS_PER_CARD = 100;
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
+  const t = useTreasury(cluster);
   const [fragments, setFragments] = useState(0);
-  const [packType, setPackType] = useState<PackType>('pokemon_50');
   const [claiming, setClaiming] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [won, setWon] = useState<SpinResult | null>(null);
 
-  const needed = FRAGMENTS_PER_PACK[packType];
-  const pct = Math.min(100, (fragments / needed) * 100);
-  const ready = fragments >= needed;
+  const pct = Math.min(100, (fragments / FRAGMENTS_PER_CARD) * 100);
+  const ready = fragments >= FRAGMENTS_PER_CARD;
 
   const trade = () => setFragments((f) => f + 15); // demo: each "swap" = 15 fragments
 
@@ -44,11 +42,13 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
     setClaiming(true);
     setStatus(null);
     try {
-      const res = await collectorCryptBrowser.generatePack(publicKey, packType);
-      setStatus(`Claimed a real card pack (memo ${res.memo}). openPack reveals the card.`);
-      setFragments((f) => f - needed);
+      // Claim a gacha spin (VRF delivers a random real card bought by the launch's fees).
+      const spin = await t.creditSpin(publicKey!);
+      setWon(spin);
+      setStatus(`Claimed "${spin.cardName}" (${spin.tier}) — a gacha spin credited to you.`);
+      setFragments((f) => f - FRAGMENTS_PER_CARD);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'claim failed');
+      setStatus(e instanceof Error ? `${e.message} — fund the treasury first.` : 'claim failed');
     } finally {
       setClaiming(false);
     }
@@ -59,24 +59,15 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       <header className="ow-mech-head">
         <span className="ow-mech-tag">TRADE · FRAGMENTS</span>
         <h3>Trade-to-earn card fragments</h3>
-        <p>Each swap on the launched pool earns card fragments. Combine enough to claim a real Collector Crypt Pokémon card NFT.</p>
+        <p>Each swap on the launched pool earns card fragments. Combine {FRAGMENTS_PER_CARD} to claim a real Pokémon card the treasury bought with the launch's fees.</p>
       </header>
-
-      <label className="ow-field">
-        <span>Claim target</span>
-        <select value={packType} onChange={(e) => setPackType(e.target.value as PackType)}>
-          <option value="pokemon_50">$50 pack ({FRAGMENTS_PER_PACK.pokemon_50} fragments)</option>
-          <option value="pokemon_100">$100 pack ({FRAGMENTS_PER_PACK.pokemon_100} fragments)</option>
-          <option value="pokemon_250">$250 pack ({FRAGMENTS_PER_PACK.pokemon_250} fragments)</option>
-        </select>
-      </label>
 
       <div className="ow-acc">
         <div className="ow-acc-bar">
           <motion.div className="ow-acc-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
         </div>
         <div className="ow-acc-meta">
-          <span> Fragments: {fragments} / {needed}</span>
+          <span> Fragments: {fragments} / {FRAGMENTS_PER_CARD}</span>
           {ready && <span className="ow-acc-ready">▲ CLAIM READY</span>}
         </div>
       </div>
@@ -87,8 +78,14 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           {claiming ? 'Claiming…' : 'Claim a real card'}
         </button>
       </div>
+      {won && (
+        <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <span className="ow-prize-tier">✓ {won.cardName}</span>
+          <span className="ow-prize-mint">{won.tier} · from {won.supplier}{won.nftMint ? ` · ${won.nftMint}` : ''}</span>
+        </motion.div>
+      )}
       {status && <p className="ow-mech-status">{status}</p>}
-      <p className="ow-mech-net">cluster: {cluster}</p>
+      <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0}</p>
     </div>
   );
 }

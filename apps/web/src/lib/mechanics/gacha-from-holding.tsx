@@ -3,36 +3,39 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
-import { collectorCryptBrowser, type PackType } from '../gacha/collectorcrypt.js';
+import { useTreasury } from '../launch/useTreasury.js';
+import type { SpinResult } from '../launch/treasury.js';
 
 /**
- * Mechanic 2 — Gacha-from-holding → REAL Collector Crypt card (Ember Wheel).
+ * Mechanic 2 — Gacha-from-holding → real card from the treasury (Ember Wheel).
  *
- * Holding >= N of the launched token (or SV151) grants a daily spin on the
- * "Ember Wheel". A Switchboard VRF commit/reveal picks the prize tier; the prize
- * is a real Collector Crypt Pokémon-card pack, SV151, or (sourced) original-art
- * reward. UI: a framer-motion spin wheel + eligibility gate.
+ * Holding >= N of the launched token grants a daily spin on the "Ember Wheel".
+ * A Switchboard VRF commit/reveal picks the winner; the prize is a real
+ * Pokémon card NFT the treasury purchased with the launch's trading fees
+ * (tokens → cards). UI: framer-motion spin wheel + eligibility gate.
  */
 const meta = {
   id: 'gacha-from-holding',
   name: 'Gacha from holding',
-  description: 'Holding >= N of the launched token grants a daily spin for a real Collector Crypt card.',
+  description: 'Hold >= N tokens for a daily spin; prize is a real card the treasury bought with trading fees.',
   category: 'gacha' as const,
   requiresWallet: true,
 };
 
-const PRIZES = [
-  { label: 'Common pack', weight: 50, kind: 'collector-crypt' as const, packType: 'pokemon_50' as PackType },
-  { label: 'Rare pack', weight: 25, kind: 'collector-crypt' as const, packType: 'pokemon_100' as PackType },
-  { label: 'Holo pack', weight: 8, kind: 'collector-crypt' as const, packType: 'pokemon_250' as PackType },
-  { label: '50k SV151', weight: 17, kind: 'sv151' as const, packType: 'pokemon_50' as PackType },
+const TIERS = [
+  { label: 'Common card', weight: 50 },
+  { label: 'Rare card', weight: 25 },
+  { label: 'Holo card', weight: 8 },
+  { label: 'Charizard', weight: 17 },
 ];
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
+  const t = useTreasury(cluster);
   const [holdThreshold, setHoldThreshold] = useState(50_000);
   const [holding, setHolding] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [won, setWon] = useState<SpinResult | null>(null);
   const [angle, setAngle] = useState(0);
 
   const eligible = holding >= holdThreshold;
@@ -42,27 +45,25 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
     if (!eligible) return setResult(`Hold >= ${holdThreshold} tokens to spin`);
     setSpinning(true);
     setResult(null);
-    // Demo: pick a weighted prize (production uses Switchboard commit/reveal).
-    const total = PRIZES.reduce((a, p) => a + p.weight, 0);
+    setWon(null);
+    // Demo: pick a weighted tier (production uses Switchboard commit/reveal).
+    const total = TIERS.reduce((a, p) => a + p.weight, 0);
     let r = Math.random() * total;
     let idx = 0;
-    for (let i = 0; i < PRIZES.length; i++) {
-      r -= PRIZES[i]!.weight;
+    for (let i = 0; i < TIERS.length; i++) {
+      r -= TIERS[i]!.weight;
       if (r <= 0) { idx = i; break; }
     }
-    const prize = PRIZES[idx]!;
-    setAngle((a) => a + 360 * 6 + (360 / PRIZES.length) * idx);
+    setAngle((a) => a + 360 * 6 + (360 / TIERS.length) * idx);
     setTimeout(async () => {
       setSpinning(false);
-      if (prize.kind === 'collector-crypt') {
-        try {
-          const res = await collectorCryptBrowser.generatePack(publicKey, prize.packType);
-          setResult(`${prize.label} won! Pack memo ${res.memo} — openPack reveals a real card.`);
-        } catch (e) {
-          setResult(e instanceof Error ? e.message : 'gacha failed');
-        }
-      } else {
-        setResult(`${prize.label} won (SV151 transfer).`);
+      try {
+        // Credit a gacha spin → Collector Crypt delivers a random real card via VRF.
+        const spinRes = await t.creditSpin(publicKey!);
+        setWon(spinRes);
+        setResult(`${TIERS[idx]!.label} — Collector Crypt delivered "${spinRes.cardName}" (${spinRes.tier}) to your wallet.`);
+      } catch (e) {
+        setResult(e instanceof Error ? `${e.message} — buy spins in the treasury first.` : 'draw failed');
       }
     }, 1400);
   };
@@ -72,7 +73,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       <header className="ow-mech-head">
         <span className="ow-mech-tag">GACHA · HOLD</span>
         <h3>Ember Wheel → real card</h3>
-        <p>Hold ≥ N of the launched token for a daily spin. Switchboard VRF picks the tier; prizes are real Collector Crypt cards or SV151.</p>
+        <p>Hold ≥ N tokens for a daily spin. Switchboard VRF picks the winner; the prize is a real card the treasury bought with the launch's trading fees.</p>
       </header>
 
       <label className="ow-field">
@@ -85,17 +86,9 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       </label>
 
       <div className="ow-wheel-wrap">
-        <motion.div
-          className="ow-wheel"
-          animate={{ rotate: angle }}
-          transition={{ duration: 1.4, ease: 'easeOut' }}
-        >
-          {PRIZES.map((p, i) => (
-            <div
-              key={p.label}
-              className="ow-wheel-slice"
-              style={{ transform: `rotate(${(360 / PRIZES.length) * i}deg)` }}
-            >
+        <motion.div className="ow-wheel" animate={{ rotate: angle }} transition={{ duration: 1.4, ease: 'easeOut' }}>
+          {TIERS.map((p, i) => (
+            <div key={p.label} className="ow-wheel-slice" style={{ transform: `rotate(${(360 / TIERS.length) * i}deg)` }}>
               <span>{p.label}</span>
             </div>
           ))}
@@ -108,8 +101,14 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           {spinning ? 'Spinning…' : eligible ? 'Spin the wheel' : 'Not eligible'}
         </button>
       </div>
+      {won && (
+        <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <span className="ow-prize-tier">✓ {won.cardName}</span>
+          <span className="ow-prize-mint">{won.tier} · from {won.supplier}{won.nftMint ? ` · ${won.nftMint}` : ''}</span>
+        </motion.div>
+      )}
       {result && <p className="ow-mech-status">{result}</p>}
-      <p className="ow-mech-net">cluster: {cluster} · eligible: {eligible ? 'yes' : 'no'}</p>
+      <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0}</p>
     </div>
   );
 }
