@@ -84,16 +84,24 @@ async function sendOrSimulate(
   label: string,
 ): Promise<string> {
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  tx.recentBlockhash = blockhash;
-  tx.lastValidBlockHeight = lastValidBlockHeight;
+  if (!tx.recentBlockhash) {
+    tx.recentBlockhash = blockhash;
+    tx.lastValidBlockHeight = lastValidBlockHeight;
+  }
   if (!tx.feePayer) tx.feePayer = extraSigners[0]?.publicKey;
+  console.log(`  [dbg] ${label}: sigs=${tx.signatures.length} signed=${tx.signatures.filter((s) => s.signature).length} bh=${!!tx.recentBlockhash}`);
+  // Use partialSign + sendRawTransaction (NOT connection.sendTransaction, which re-fetches a
+  // blockhash and recompiles, dropping in-browser partial signatures like config/baseMint).
+  for (const s of extraSigners) tx.partialSign(s);
+  const raw = tx.serialize();
   if (dryRun) {
-    const sim = await connection.simulateTransaction(tx, extraSigners);
+    const sim = await connection.simulateTransaction(raw);
     console.log(`  [sim] ${label}: logs=${sim.value.logs?.length ?? 0} unitsConsumed=${sim.value.unitsConsumed ?? '?'}`);
     if (sim.value.err) console.log(`  [sim] ${label} ERROR: ${JSON.stringify(sim.value.err)}`);
     return 'SIMULATED';
   }
-  const sig = await sendAndConfirmTransaction(connection, tx, extraSigners);
+  const sig = await connection.sendRawTransaction(raw, { skipPreflight: false });
+  await connection.confirmTransaction({ signature: sig, blockhash: tx.recentBlockhash!, lastValidBlockHeight: tx.lastValidBlockHeight! }, 'confirmed');
   console.log(`  ${label} sig=${sig}`);
   return sig;
 }
@@ -138,6 +146,7 @@ async function main(): Promise<void> {
     configParameters,
     payer: payer.publicKey,
     quoteMint,
+    connection,
   });
   console.log(`  config:   ${config.toBase58()}`);
   console.log(`  baseMint: ${baseMint.toBase58()}`);

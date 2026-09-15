@@ -60,6 +60,8 @@ export interface LaunchTokenInput {
   payer: PublicKey;
   /** Quote mint (SV151, or a devnet substitute). */
   quoteMint: PublicKey;
+  /** Connection used to fetch the recent blockhash for partial signing. */
+  connection: Connection;
 }
 
 /** Result of a successful launch. */
@@ -102,6 +104,10 @@ export async function buildLaunchTransaction(
 
   transaction.feePayer = input.payer;
   // config + base mint sign in-browser; the wallet signs via the adapter.
+  // partialSign needs a compiled message, so set a recent blockhash first.
+  const { blockhash, lastValidBlockHeight } = await input.connection.getLatestBlockhash('confirmed');
+  transaction.recentBlockhash = blockhash;
+  transaction.lastValidBlockHeight = lastValidBlockHeight;
   transaction.partialSign(configKp, baseMintKp);
 
   return { transaction, config: configKp.publicKey, baseMint: baseMintKp.publicKey, pool };

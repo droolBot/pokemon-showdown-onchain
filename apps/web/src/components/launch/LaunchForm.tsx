@@ -69,6 +69,7 @@ export function LaunchForm() {
         configParameters,
         payer: publicKey,
         quoteMint,
+        connection,
       });
       const sig = await sendTransaction(transaction, connection);
       await connection.confirmTransaction(sig, 'confirmed');

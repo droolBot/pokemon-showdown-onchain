@@ -60,9 +60,9 @@ export interface BuildLaunchCurveInput {
  * `client.partner.createConfigAndPool(...)`.
  */
 export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters {
-  const partnerLiquidityPercentage = input.partnerLiquidityPercentage ?? 100;
+  const partnerLiquidityPercentage = input.partnerLiquidityPercentage ?? 0;
   const partnerPermanentLockedLiquidityPercentage =
-    input.partnerPermanentLockedLiquidityPercentage ?? 0;
+    input.partnerPermanentLockedLiquidityPercentage ?? 100;
   const creatorLiquidityPercentage = input.creatorLiquidityPercentage ?? 0;
   const creatorPermanentLockedLiquidityPercentage =
     input.creatorPermanentLockedLiquidityPercentage ?? 0;
@@ -85,7 +85,7 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
         feeSchedulerParam: {
           startingFeeBps: baseFeeBps,
           endingFeeBps,
-          numberOfPeriod: 1,
+          numberOfPeriod: 0,
           totalDuration: 0,
         },
       },
@@ -121,5 +121,15 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
     migrationMarketCap: input.migrationMarketCap,
   };
 
-  return buildCurveWithMarketCap(buildParams);
+  const config = buildCurveWithMarketCap(buildParams);
+  // The on-chain DBC program rejects an all-zero migrated pool fee when the
+  // migration fee option is Customizable (it expects explicit DAMM v2 fees).
+  // Set a valid flat 1% pool fee (range [10, 1000] bps).
+  config.migratedPoolFee = {
+    collectFeeMode: CollectFeeMode.QuoteToken,
+    dynamicFee: 0, // Disabled
+    poolFeeBps: 100, // 1%
+  };
+  config.compoundingFeeBps = 0;
+  return config;
 }
