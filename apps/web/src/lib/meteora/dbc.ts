@@ -22,7 +22,7 @@ import {
 export const SV151_MINT = new PublicKey('SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g');
 
 /** DBC program ID (identical on mainnet + devnet). */
-export const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqqWq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
+export const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
 
 /** Pool authority PDA (deployed). */
 export const DBC_POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
