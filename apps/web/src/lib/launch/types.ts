@@ -8,7 +8,7 @@
  */
 import type { ComponentType } from 'react';
 
-export type MechanicCategory = 'gacha' | 'graduation' | 'gate' | 'paired' | 'raffle';
+export type MechanicCategory = 'gacha' | 'graduation' | 'gate' | 'paired' | 'raffle' | 'pairing';
 
 export interface MechanicMeta {
   /** Stable id used in the registry + URL state. */

@@ -143,3 +143,117 @@
   .ow-tiers { grid-template-columns: 1fr; }
   .ow-pools { grid-template-columns: 1fr; }
 }
+
+/* ============================================================================
+   SV151 LAUNCHPAD — recentered additions: launch↔card pairing core, treasury
+   (gacha spins), multi-source revenue, arena loop (downstream), fractionalize flow.
+   ========================================================================== */
+
+/* ---- launch↔card pairing mechanic surfaces ---- */
+.ow-type-pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ow-type-pool { display: flex; flex-direction: column; gap: 4px; padding: 10px; cursor: pointer; background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); transition: transform 0.08s steps(2); }
+.ow-type-pool:hover { transform: translate(2px, 2px); }
+.ow-type-pool.sel { background: var(--ow-parch-2); }
+.ow-type-chip { font-family: var(--ow-pixel); font-weight: 700; font-size: 11px; color: #fff; padding: 2px 6px; border: 2px solid var(--ow-ink); display: inline-block; width: fit-content; }
+.ow-type-label { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
+.ow-type-filter { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
+
+.ow-pair-link { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ow-pair-node { display: flex; flex-direction: column; gap: 2px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 10px 12px; min-width: 150px; }
+.ow-pair-node .ow-pair-label { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); text-transform: uppercase; letter-spacing: 0.1em; }
+.ow-pair-node code { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink); word-break: break-all; }
+.ow-pair-node small { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-pair-arrow { font-family: var(--ow-pixel); font-size: 26px; color: var(--ow-red); }
+
+.ow-vault-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ow-vault-stat { display: flex; flex-direction: column; gap: 2px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 12px; box-shadow: var(--ow-shadow); }
+.ow-vault-stat span { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-vault-stat b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
+.ow-vault-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- treasury (gacha spins) ---- */
+.ow-treasury { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.ow-treasury-balance, .ow-treasury-buy { border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 18px; box-shadow: var(--ow-shadow); }
+.ow-tbal-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 2px dashed var(--ow-mut); }
+.ow-tbal-row:last-child { border-bottom: 0; }
+.ow-tbal-row span { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-tbal-row b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
+.ow-treasury-feed { margin-top: 14px; }
+.ow-feed-card { display: flex; align-items: center; gap: 10px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px 10px; margin-bottom: 6px; }
+.ow-feed-card.claimed { opacity: 0.55; }
+.ow-feed-supplier { font-family: var(--ow-mono); font-size: 8px; color: #fff; background: var(--ow-ink); padding: 2px 5px; text-transform: uppercase; }
+.ow-feed-name { font-family: var(--ow-pixel); font-size: 13px; flex: 1; }
+.ow-feed-price { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-green); }
+.ow-feed-claimed { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); }
+
+.ow-treasury-flow { display: grid; grid-template-columns: repeat(9, auto); align-items: center; gap: 8px; margin-bottom: 18px; }
+.ow-flow-step { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--ow-ink); background: var(--ow-card); padding: 8px 10px; }
+.ow-flow-step strong { font-family: var(--ow-pixel); font-size: 13px; }
+.ow-flow-step small { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); }
+.ow-flow-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); }
+.ow-flow-arrow { font-family: var(--ow-pixel); font-size: 18px; color: var(--ow-ink); }
+
+/* ---- revenue engine ---- */
+.ow-revenue-total { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 12px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); margin-bottom: 16px; }
+.ow-rev-stat { display: flex; flex-direction: column; gap: 2px; }
+.ow-rev-stat span { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-rev-stat b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
+.ow-revenue-streams { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.ow-rev-stream { border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 12px; }
+.ow-rev-stream.off { opacity: 0.5; }
+.ow-rev-head { display: flex; align-items: center; gap: 8px; }
+.ow-rev-toggle { cursor: pointer; background: none; border: 2px solid var(--ow-ink); width: 22px; height: 22px; font-family: var(--ow-pixel); }
+.ow-rev-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; flex: 1; }
+.ow-rev-short { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-rev-desc { font-size: 12px; color: var(--ow-ink-2); margin: 6px 0; line-height: 1.5; }
+.ow-rev-acc { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+
+/* ---- arena loop (downstream, small) ---- */
+.ow-arena-loop .ow-arena-lede { max-width: 640px; font-size: 14px; color: var(--ow-ink-2); line-height: 1.6; margin-bottom: 18px; }
+.ow-arena-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ow-arena-card { display: flex; flex-direction: column; gap: 10px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-arena-card h3 { font-family: var(--ow-pixel); font-weight: 700; font-size: 18px; margin: 0; }
+.ow-arena-meta { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-cp-meter { height: 14px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); overflow: hidden; }
+.ow-cp-fill { height: 100%; background: var(--ow-blue); }
+
+/* ---- fractionalize flow (primary) ---- */
+.ow-frac-steps { display: flex; flex-wrap: wrap; gap: 0; list-style: none; padding: 0; margin: 0 0 18px; border: 3px solid var(--ow-ink); background: var(--ow-card); box-shadow: var(--ow-shadow); }
+.ow-frac-steps li { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-right: 3px solid var(--ow-ink); font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); text-transform: uppercase; flex: 1; }
+.ow-frac-steps li:last-child { border-right: 0; }
+.ow-frac-steps li span { font-family: var(--ow-pixel); font-size: 14px; color: var(--ow-red); }
+.ow-frac-steps li.on { background: var(--ow-blue); color: #fff; }
+.ow-frac-steps li.on span { color: #fff; }
+.ow-frac-steps li.done { color: var(--ow-green); }
+.ow-frac { max-width: 760px; }
+
+@media (max-width: 900px) {
+  .ow-treasury { grid-template-columns: 1fr; }
+  .ow-revenue-total { grid-template-columns: 1fr 1fr; }
+  .ow-revenue-streams { grid-template-columns: 1fr; }
+  .ow-vault-stats { grid-template-columns: repeat(2, 1fr); }
+  .ow-arena-grid { grid-template-columns: 1fr; }
+  .ow-treasury-flow { grid-template-columns: 1fr; }
+  .ow-treasury-flow .ow-flow-arrow { display: none; }
+}
+
+/* ---- hub + per-mechanic page (no selector) ---- */
+.ow-launch-lede { max-width: 640px; font-size: 14px; color: var(--ow-ink-2); line-height: 1.6; margin: 0 0 20px; }
+.ow-hub-group { margin-bottom: 26px; }
+.ow-hub-cat { font-family: var(--ow-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ow-red); text-transform: uppercase; margin: 0 0 12px; }
+.ow-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ow-hub-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-decoration: none; color: var(--ow-ink); background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow); transition: transform 0.1s steps(2), box-shadow 0.1s steps(2); }
+.ow-hub-card:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 0 var(--ow-ink); }
+.ow-hub-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-hub-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 16px; }
+.ow-hub-desc { font-size: 12px; color: var(--ow-ink-2); line-height: 1.5; flex: 1; }
+.ow-hub-go { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-red); text-transform: uppercase; }
+
+.ow-mechanic-page .ow-mechanic-hero { text-align: center; padding: clamp(28px, 5vw, 56px) 0 clamp(20px, 4vw, 40px); }
+.ow-title-sm { font-size: clamp(34px, 7vw, 80px) !important; }
+.ow-back { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink); text-transform: uppercase; text-decoration: none; }
+.ow-back:hover { color: var(--ow-red); }
+.ow-back-row { justify-content: center; margin: 30px 0; }
+.ow-mini { font-size: 12px; padding: 7px 12px; }
+
+@media (max-width: 700px) { .ow-hub-grid { grid-template-columns: 1fr; } }

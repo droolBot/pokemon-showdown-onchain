@@ -31,8 +31,8 @@ export function LaunchHero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch a token</a>
-        <a href="#mechanics" className="ow-btn ow-btn-ghost"><Icon name="cards" size={16} /> Browse mechanics</a>
+        <a href="#mechanics" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Pick a mechanic</a>
+        <a href="#arena-loop" className="ow-btn ow-btn-ghost"><Icon name="sword" size={16} /> Arena loop</a>
         <a href="#pools" className="ow-btn ow-btn-blue"><Icon name="swap" size={16} /> Live SV151 pools</a>
       </motion.div>
     </section>

@@ -3,20 +3,21 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
-import { collectorCryptBrowser, type PackType } from '../gacha/collectorcrypt.js';
-import { listPhygitalsCards, type PhygitalsCard } from '../gacha/phygitals.js';
+import { useTreasury } from '../launch/useTreasury.js';
+import type { SpinResult } from '../launch/treasury.js';
 
 /**
- * Mechanic 10 — Card-raid raffle.
+ * Mechanic 10 — Card-raid raffle (real card from the treasury).
  *
  * Every buy on the launched DBC pool is a raffle ticket. A periodic Switchboard
- * VRF draw awards a real Pokémon card NFT (Collector Crypt or Phygitals) to one
- * buyer. UI: live raffle ticket count + draw countdown.
+ * VRF draw awards a real Pokémon card NFT — bought by the launch's trading
+ * fees and held in the treasury escrow — to one buyer. Value flows tokens →
+ * cards. UI: live raffle ticket count + draw countdown.
  */
 const meta = {
   id: 'card-raid-raffle',
   name: 'Card-raid raffle',
-  description: 'Every buy is a raffle ticket; periodic Switchboard VRF draw awards a real card NFT to one buyer.',
+  description: 'Every buy is a raffle ticket; periodic Switchboard VRF draw awards a real card the treasury bought with fees.',
   category: 'raffle' as const,
   requiresWallet: true,
 };
@@ -24,16 +25,16 @@ const meta = {
 const DRAW_WINDOW_S = 600; // 10 min draw window (demo)
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
+  const t = useTreasury(cluster);
   const [tickets, setTickets] = useState(0);
   const [countdown, setCountdown] = useState(DRAW_WINDOW_S);
   const [drawing, setDrawing] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
-  const [prizeMode, setPrizeMode] = useState<'collector-crypt' | 'phygitals'>('collector-crypt');
-  const [packType, setPackType] = useState<PackType>('pokemon_100');
+  const [won, setWon] = useState<SpinResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const buy = () => {
-    setTickets((t) => t + 1);
+    setTickets((n) => n + 1);
     setCountdown((c) => Math.max(0, c - 30));
   };
 
@@ -42,23 +43,20 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
     if (tickets === 0) return setErr('No tickets — buy first');
     setDrawing(true);
     setWinner(null);
+    setWon(null);
     setErr(null);
     try {
       // Demo: weighted pick. Production: Switchboard commit/reveal over the ticket set.
       const random = new Uint8Array(32);
       crypto.getRandomValues(random);
-      if (prizeMode === 'collector-crypt') {
-        const res = await collectorCryptBrowser.generatePack(publicKey, packType);
-        setWinner(`Buyer won a real Collector Crypt pack (memo ${res.memo}).`);
-      } else {
-        const cards = await listPhygitalsCards(publicKey).catch(() => [] as PhygitalsCard[]);
-        const card = cards[Math.floor(Math.random() * Math.max(cards.length, 1))] ?? null;
-        setWinner(card ? `Buyer won "${card.name}" (Phygitals cNFT).` : 'Drawn — add a Phygitals card to source a prize.');
-      }
+      // Credit a gacha spin to the winner (VRF delivers a random real card bought by the launch's fees).
+      const spin = await t.creditSpin(publicKey!);
+      setWon(spin);
+      setWinner(`A buyer won "${spin.cardName}" (${spin.tier}) — a real card via gacha spin.`);
       setTickets(0);
       setCountdown(DRAW_WINDOW_S);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'draw failed');
+      setErr(e instanceof Error ? `${e.message} — fund the treasury first.` : 'draw failed');
     } finally {
       setDrawing(false);
     }
@@ -69,24 +67,8 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       <header className="ow-mech-head">
         <span className="ow-mech-tag">RAFFLE · RAID</span>
         <h3>Card-raid raffle</h3>
-        <p>Every buy is a raffle ticket. A periodic Switchboard VRF draw drops a real Pokémon card NFT on one buyer.</p>
+        <p>Every buy is a raffle ticket. A periodic Switchboard VRF draw drops a real Pokémon card — bought by the launch's fees — on one buyer.</p>
       </header>
-
-      <div className="ow-seg">
-        <button className={prizeMode === 'collector-crypt' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setPrizeMode('collector-crypt')}>Collector Crypt</button>
-        <button className={prizeMode === 'phygitals' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setPrizeMode('phygitals')}>Phygitals cNFT</button>
-      </div>
-
-      {prizeMode === 'collector-crypt' && (
-        <label className="ow-field">
-          <span>Prize pack</span>
-          <select value={packType} onChange={(e) => setPackType(e.target.value as PackType)}>
-            <option value="pokemon_50">$50 pack</option>
-            <option value="pokemon_100">$100 pack</option>
-            <option value="pokemon_250">$250 pack</option>
-          </select>
-        </label>
-      )}
 
       <div className="ow-raid">
         <div className="ow-raid-tickets">
@@ -107,9 +89,15 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           {drawing ? 'Drawing (VRF)…' : 'Draw now'}
         </button>
       </div>
+      {won && (
+        <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <span className="ow-prize-tier">✓ {won.cardName}</span>
+          <span className="ow-prize-mint">{won.tier} · from {won.supplier}{won.nftMint ? ` · ${won.nftMint}` : ''}</span>
+        </motion.div>
+      )}
       {winner && <p className="ow-mech-status">{winner}</p>}
       {err && <p className="ow-mech-status">{err}</p>}
-      <p className="ow-mech-net">cluster: {cluster}</p>
+      <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0}</p>
     </div>
   );
 }
