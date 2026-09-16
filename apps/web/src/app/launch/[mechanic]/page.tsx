@@ -1,14 +1,12 @@
 import { notFound } from 'next/navigation';
 import { MechanicPage } from '@/components/launch/MechanicPage';
-import { MECHANIC_ROUTES } from '@/lib/launch/registry';
+import { MECHANIC_ROUTES } from '@/lib/launch/routes';
 import '../launch.css';
 
 /**
- * /launch/<slug> — one full page per mechanic. Slugs come from MECHANIC_ROUTES;
- * unknown slugs 404. No selector, no in-page switching.
- *
- * Pass only the slug into the client page so Demo functions are never
- * serialized across the server/client boundary.
+ * /launch/<slug> — one full page per mechanic. Slugs come from MECHANIC_ROUTES
+ * (data-only, safe on the server). Unknown slugs 404. Demo components load
+ * only inside the client MechanicPage.
  */
 export function generateStaticParams() {
   return MECHANIC_ROUTES.map((r) => ({ mechanic: r.slug }));

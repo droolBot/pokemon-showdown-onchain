@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, SystemProgram } from '@solana/web3.js';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import { useTreasury } from '../launch/useTreasury.js';
 import {
@@ -48,7 +48,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
   const [keep, setKeep] = useState<boolean | null>(null);
 
   const config: GachaPoolConfig = {
-    authority: publicKey ? new PublicKey(publicKey) : new PublicKey('11111111111111111111111111111111111'),
+    authority: publicKey ? new PublicKey(publicKey) : SystemProgram.programId,
     pullPrice: Math.round(pullPrice * 1e9),
     tiers,
     feeSplit: { launcherBps: 4000, treasuryBps: 2000, buybackReserveBps: 4000 },

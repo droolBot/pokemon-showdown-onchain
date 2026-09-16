@@ -14,7 +14,7 @@
  * escrow). Pool launch cost target: ~0.2 SOL.
  */
 import { PublicKey } from '@solana/web3.js';
-import { pickWeightedIndex } from './switchboard-vrf.js';
+import { pickWeightedIndex } from './weighted-draw.js';
 
 /** Prize tier for an OpenGacha pool. */
 export interface GachaPrizeTier {
