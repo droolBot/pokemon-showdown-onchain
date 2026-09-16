@@ -4,13 +4,10 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import { useTreasury } from '../launch/useTreasury.js';
-import { redemptionBondTokens, type PairedCard } from '../launch/launchCard.js';
+import { redemptionBondTokens, type PairedCard, DEMO_GRADED_CARDS } from '../launch/launchCard.js';
 
 /**
- * CORE 5 — Token redeemable for card.
- *
- * Holding N of the token redeems for the real card NFT (a redemption bond); the
- * token is a claim on a specific card. UI: redemption meter.
+ * Token redeemable for card — holding N tokens is a claim on a specific card.
  */
 const meta = {
   id: 'token-redeemable-for-card',
@@ -20,10 +17,7 @@ const meta = {
   requiresWallet: true,
 };
 
-const CARD: PairedCard = {
-  mint: 'CC-CHARIZARD-PSA10', name: 'Charizard', grade: 'PSA 10', psaGrade: 10,
-  rarity: 'Ultra Rare', valueUsd: 12000, supplier: 'collector-crypt',
-};
+const CARD: PairedCard = DEMO_GRADED_CARDS[0]!;
 const SUPPLY = 1_000_000_000;
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
@@ -33,15 +27,17 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
   const pct = Math.min(100, (holding / needed) * 100);
   const ready = holding >= needed;
   const [redeemed, setRedeemed] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const redeem = async () => {
-    if (!publicKey) return;
-    // Redeem: burn N tokens → treasury credits a gacha spin → real card to the redeemer.
+    if (!publicKey) return setErr('Connect a wallet first');
+    setErr(null);
     try {
       await t.creditSpin(publicKey!);
       setRedeemed(true);
-    } catch {
+    } catch (e) {
       setRedeemed(false);
+      setErr(e instanceof Error ? `${e.message} — buy spins in the treasury below first.` : 'redeem failed');
     }
   };
 
@@ -52,6 +48,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <h3>Token redeemable for card</h3>
         <p>Holding {needed.toLocaleString()} tokens redeems for the real {CARD.name} ({CARD.grade}). The token is a claim on a specific card.</p>
       </header>
+
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet, accrue holding, then redeem. Failed redeems usually mean the treasury has no gacha spins yet.</p>
+      )}
 
       <label className="ow-field">
         <span>Your token balance (demo)</span>
@@ -78,6 +78,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           <span className="ow-mech-status">Burned {needed.toLocaleString()} tokens → real {CARD.name} NFT transferred to your wallet.</span>
         </motion.div>
       )}
+      {err && <p className="ow-mech-status ow-status-err">{err}</p>}
       <p className="ow-mech-net">cluster: {cluster} · spins available: {t.state?.spinCredits ?? 0}</p>
     </div>
   );

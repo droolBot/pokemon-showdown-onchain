@@ -64,6 +64,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>The launch’s fees buy a real card and escrow it in a PDA backing the fungible token (NOT a pool leg — DBC is fungible↔fungible). Holders win it on graduation or earn a fee share.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to escrow a card as collateral (not a DBC pool leg). Buy one into the treasury if none are listed.</p>
+      )}
+
       <div className="ow-seg">
         <button className={rewardMode === 'fee-share' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setRewardMode('fee-share')}>Fee share to holders</button>
         <button className={rewardMode === 'winner-takes-card' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setRewardMode('winner-takes-card')}>Winner takes card</button>
@@ -75,6 +79,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           <input type="range" min={500} max={5000} step={100} value={feeShareBps} onChange={(e) => setFeeShareBps(Number(e.target.value))} />
           <small>{feeShareBps / 100}% of creator fee buys & escrows a real card</small>
         </label>
+      )}
+
+      {available.length === 0 && (
+        <p className="ow-empty">No treasury manual prizes yet. Use the button below to buy a demo card into escrow, or fund the treasury first.</p>
       )}
 
       {available.length > 0 && (

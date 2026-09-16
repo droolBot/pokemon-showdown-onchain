@@ -67,6 +67,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>The treasury buys gacha spins with the launch's fees; crediting a spin fulfills it via openPack (VRF) → a random real card to the winner. The <code>x-api-key</code> is server-side.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet. Buying a spin needs COLLECTORCRYPT_API_KEY on the server (or the in-memory treasury demo). Empty key → 503 from /api/gacha.</p>
+      )}
+
       <label className="ow-field">
         <span>Pack tier</span>
         <select value={packType} onChange={(e) => setPackType(e.target.value as typeof packType)}>
@@ -77,13 +81,17 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
       </label>
 
       <ol className="ow-steps-flow">
-        <li className={won ? 'on' : ''}>
+        <li className={(t.state?.spinCredits ?? 0) > 0 || won ? 'on' : ''}>
           <button className="ow-btn ow-btn-ghost" onClick={buySpins} disabled={busy || !publicKey}>1. Treasury buys a spin</button>
         </li>
         <li className={won ? 'on' : ''}>
           <button className="ow-btn ow-btn-ghost" onClick={creditSpin} disabled={busy || !publicKey}>2. openPack (VRF) → real card</button>
         </li>
       </ol>
+
+      {log.length === 0 && (
+        <p className="ow-empty">No pack activity yet. Buy a spin, then open it. If the API key is missing, the treasury demo still tracks spin credits.</p>
+      )}
 
       {won && (
         <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

@@ -1,7 +1,7 @@
 /**
- * Mechanic registry — the single source of truth for the 10 switchable
- * card-NFT mechanics on the `/launch` page. `MechanicSelector` reads this;
- * each mechanic is self-contained in its own file and independently demoable.
+ * Mechanic registry — one equal-weight page per launch↔card mechanic.
+ * There is no selector and no headline mechanic: the hub lists every route,
+ * and `/launch/<slug>` renders that mechanic's full demo.
  */
 import type { MechanicModule } from './types.js';
 import {
@@ -25,10 +25,9 @@ import {
 } from '../mechanics/index.js';
 
 /**
- * The registry is ordered: CORE launch↔card pairing mechanics first
- * (the headline innovation), then the reward mechanics that draw from the
- * treasury's gacha spins. The arena loop is a small downstream section on
- * the page (see BattleLoopPanel), not a mechanic here.
+ * Display order on the hub (grouped by `meta.category`, numbered globally
+ * from MECHANIC_ROUTES). Pairing and reward mechanics are equal weight.
+ * The arena loop lives on the hub as a downstream section, not a mechanic.
  */
 export const MECHANICS: MechanicModule[] = [
   cardCollateralizedLaunch,
@@ -86,6 +85,34 @@ export const MECHANIC_ROUTES: MechanicRoute[] = [
 export function getMechanicBySlug(slug: string): MechanicModule | undefined {
   const route = MECHANIC_ROUTES.find((r) => r.slug === slug);
   return route ? getMechanic(route.id) : undefined;
+}
+
+for (const r of MECHANIC_ROUTES) {
+  if (!getMechanic(r.id)) {
+    throw new Error(`MECHANIC_ROUTES points at missing mechanic id: ${r.id}`);
+  }
+}
+
+export function getMechanicRoute(slug: string): MechanicRoute | undefined {
+  return MECHANIC_ROUTES.find((r) => r.slug === slug);
+}
+
+/** 1-based index in MECHANIC_ROUTES (globally unique hub numbering). */
+export function mechanicNumber(slug: string): number {
+  const i = MECHANIC_ROUTES.findIndex((r) => r.slug === slug);
+  return i >= 0 ? i + 1 : 0;
+}
+
+export function adjacentMechanicRoutes(slug: string): {
+  prev: MechanicRoute | null;
+  next: MechanicRoute | null;
+} {
+  const i = MECHANIC_ROUTES.findIndex((r) => r.slug === slug);
+  if (i < 0) return { prev: null, next: null };
+  return {
+    prev: i > 0 ? MECHANIC_ROUTES[i - 1]! : null,
+    next: i < MECHANIC_ROUTES.length - 1 ? MECHANIC_ROUTES[i + 1]! : null,
+  };
 }
 
 export * from './types.js';

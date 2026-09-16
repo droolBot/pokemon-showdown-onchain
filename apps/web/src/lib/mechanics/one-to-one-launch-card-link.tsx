@@ -4,13 +4,10 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import type { PairedCard } from '../launch/launchCard.js';
+import { DEMO_GRADED_CARDS } from '../launch/launchCard.js';
 
 /**
- * CORE 2 — 1:1 launch↔card link.
- *
- * The launched token's metadata references the card NFT mint, and the card NFT
- * references the token mint (on-chain link). The card is the token's soulbound
- * mascot. UI: the paired card shown beside the token.
+ * 1:1 launch↔card link — token metadata references the card mint and vice versa.
  */
 const meta = {
   id: 'one-to-one-launch-card-link',
@@ -20,19 +17,18 @@ const meta = {
   requiresWallet: true,
 };
 
-const SAMPLE: PairedCard = {
-  mint: 'CC-CHARIZARD-PSA10', name: 'Charizard', grade: 'PSA 10', psaGrade: 10,
-  rarity: 'Ultra Rare', valueUsd: 12000, supplier: 'collector-crypt',
-};
+const SAMPLE: PairedCard = DEMO_GRADED_CARDS[0]!;
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
   const [tokenMint, setTokenMint] = useState('');
   const [linked, setLinked] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
 
   const link = () => {
-    if (!publicKey) return;
-    if (!tokenMint.trim()) return;
+    if (!publicKey) return setStatus('Connect a wallet first');
+    if (!tokenMint.trim()) return setStatus('Paste the launched token mint first');
     setLinked(true);
+    setStatus(null);
   };
 
   return (
@@ -43,9 +39,13 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>The token’s metadata references the card NFT mint and the card references the token mint — a soulbound on-chain link. The card is the token’s mascot.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet, then paste a base mint to write the 1:1 metadata link.</p>
+      )}
+
       <label className="ow-field">
         <span>Token mint (launched)</span>
-        <input value={tokenMint} onChange={(e) => { setTokenMint(e.target.value); setLinked(false); }} placeholder="Base mint of the launched token" />
+        <input value={tokenMint} onChange={(e) => { setTokenMint(e.target.value); setLinked(false); setStatus(null); }} placeholder="Base mint of the launched token" />
       </label>
 
       <div className="ow-pair-link">
@@ -56,6 +56,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <motion.span className="ow-pair-arrow" animate={{ x: linked ? [0, 6, 0] : 0 }} transition={{ repeat: Infinity, duration: 1.6 }}>⇄</motion.span>
         <div className="ow-pair-node">
           <span className="ow-pair-label">CARD</span>
+          {SAMPLE.image && <img src={SAMPLE.image} alt={SAMPLE.name} style={{ width: 72, border: '2px solid var(--ow-ink)' }} />}
           <code>{SAMPLE.mint}</code>
           <small>{SAMPLE.name} · {SAMPLE.grade}</small>
         </div>
@@ -72,6 +73,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           <span className="ow-mech-status">Token metadata → card mint {SAMPLE.mint}; card metadata → token mint. The paired card is shown beside the token everywhere.</span>
         </motion.div>
       )}
+      {status && <p className="ow-mech-status ow-status-err">{status}</p>}
       <p className="ow-mech-net">cluster: {cluster}</p>
     </div>
   );

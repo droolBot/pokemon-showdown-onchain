@@ -62,6 +62,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>Each swap on the launched pool earns card fragments. Combine {FRAGMENTS_PER_CARD} to claim a real Pokémon card the treasury bought with the launch's fees.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet, then simulate swaps to earn fragments. Claim spends a treasury gacha spin.</p>
+      )}
+
       <div className="ow-acc">
         <div className="ow-acc-bar">
           <motion.div className="ow-acc-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />

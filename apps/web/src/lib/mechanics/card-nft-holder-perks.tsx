@@ -61,6 +61,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>Gate launches by REAL card-NFT ownership (DAS read), not SV151 token balance. Holders get whitelist, bonus allocation, or reduced fees.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to check DAS eligibility. No matching Charizard/Blastoise/Phygitals card → base fees apply.</p>
+      )}
+
       <div className="ow-mech-actions">
         <button className="ow-btn ow-btn-blue" onClick={check} disabled={loading || !publicKey}>
           {loading ? 'Reading DAS…' : 'Check my card-NFT eligibility'}
@@ -71,7 +75,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <div className="ow-cards">
           <span>Phygitals cards found: {cards.length}</span>
           {matched.length === 0 ? (
-            <p className="ow-mech-status">No perk-granting card NFTs in this wallet — base fees apply.</p>
+            <p className="ow-empty">No perk-granting card NFTs in this wallet — base fees apply.</p>
           ) : (
             best && (
               <motion.div className="ow-prize" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

@@ -86,6 +86,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>The treasury's fees buy real cards that stock this pool. VRF draws distribute them; winner keeps the card or takes the USDC buyback. Launch ≈ {GACHA_POOL_LAUNCH_COST_LAMPORTS / 1e9} SOL.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to pull. Empty treasury spins show a keep/buyback prompt only after a successful credit.</p>
+      )}
+
       <label className="ow-field">
         <span>Pull price (SOL)</span>
         <input type="number" value={pullPrice} min={0.05} step={0.05} onChange={(e) => setPullPrice(Number(e.target.value))} />

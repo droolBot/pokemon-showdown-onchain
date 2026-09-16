@@ -13,13 +13,11 @@ import {
 } from '@/lib/launch/battle-loop';
 
 /**
- * BattleLoopPanel — a SMALL downstream section on /launch.
+ * BattleLoopPanel — a small downstream section on the /launch hub.
  *
- * The core innovation is the launch↔card pairing (the mechanics above). This
- * panel explains the downstream arena loop: the real cards won from a launch
- * become usable fighters in the existing Pokémon Showdown arena (via setTeam),
- * driving more activity → more fees → more cards. It also surfaces a live
- * raid/gym state between launched tokens. It is intentionally compact.
+ * Real cards won from any mechanic become usable fighters in the existing
+ * Pokémon Showdown arena (via setTeam), driving more activity → more fees →
+ * more cards. It also surfaces a live raid/gym state between launched tokens.
  */
 const SAMPLE_RAID: Raid = {
   id: 'raid-001',
@@ -67,7 +65,7 @@ export function BattleLoopPanel() {
       <p className="ow-arena-lede">
         Every real card won from a launch becomes a usable fighter in the existing Pokémon Showdown arena
         (the card NFT joins your team). Win battles → earn more gacha spins → win more cards. More
-        activity → more fees → more real cards. The launch↔card pairing is the core; the arena is the flywheel.
+        activity → more fees → more real cards. The arena is a flywheel for every mechanic above.
       </p>
 
       <div className="ow-arena-grid">

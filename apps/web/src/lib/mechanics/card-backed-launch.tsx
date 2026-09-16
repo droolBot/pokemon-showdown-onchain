@@ -61,6 +61,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>Escrow a real card NFT from your wallet as the launch’s backing. Top buyer at graduation wins it, or it’s fractionalized into the LP.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to load Phygitals cNFTs via DAS. Empty wallets show this empty state — no placeholder cards.</p>
+      )}
+
       <div className="ow-mech-actions">
         <button className="ow-btn ow-btn-ghost" onClick={load} disabled={loading || !publicKey}>
           {loading ? 'Loading…' : 'Load my Phygitals cards'}
@@ -69,7 +73,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
 
       {cards && (
         <div className="ow-cards">
-          {cards.length === 0 && <p className="ow-mech-status">No Phygitals cards found in this wallet.</p>}
+          {cards.length === 0 && <p className="ow-empty">No Phygitals cards found in this wallet.</p>}
           {cards.map((c) => (
             <button
               key={c.assetId}

@@ -22,8 +22,8 @@ export function LaunchHero() {
       </h1>
       <p className="ow-lede">
         Spin up a memecoin paired against <strong>$SV151</strong> on Meteora’s Dynamic Bonding Curve. Every
-        launch is wired to <strong>real Pokémon card NFTs</strong> — Collector Crypt redeemable graded cards
-        and Phygitals cNFTs — as gacha prizes, graduation drops, and raffle rewards.
+        mechanic is its own page — collateral, gacha, raffles, fractionalization, graduation prizes — all
+        equal weight, all wired to <strong>real Pokémon card NFTs</strong> (Collector Crypt + Phygitals).
       </p>
       <motion.div
         className="ow-cta"

@@ -1,11 +1,9 @@
 /**
- * launchCard — the launch↔card pairing core.
+ * launchCard — shared glue for launch↔card pairing mechanics.
  *
- * The CORE innovation of the /launch page is the mechanical connection between a
- * memecoin launch (against SV151) and a REAL Pokémon card: a launch is
- * collateralized by / linked to / pegged to / fractionalizes a real graded
- * card NFT. This module is the shared glue the 8 core pairing mechanics use:
- *   - paired-card shape (grade, rarity, value),
+ * Every mechanic on `/launch` is equal weight. This module holds the shared
+ * card shape and helpers used by several pairing pages:
+ *   - paired-card shape (grade, rarity, value, optional TCG image),
  *   - rarity-scaled curve parameters (a PSA 10 Charizard launch has different
  *     economics than a PSA 5),
  *   - card-pegged graduation (the migration threshold is denominated in
@@ -31,6 +29,8 @@ export interface PairedCard {
   supplier: 'collector-crypt' | 'phygitals' | 'tensor' | 'magic-eden';
   /** DAS assetId (for cNFTs) when in the launcher's wallet. */
   assetId?: string;
+  /** Official Pokémon TCG image (images.pokemontcg.io) when showing a picker. */
+  image?: string;
 }
 
 export type PairingMode =
@@ -142,3 +142,44 @@ export function fractionalizeCard(card: PairedCard, fractions = 1_000_000_000): 
 export function canRedeem(heldFractions: number, frac: FractionalizedCard): boolean {
   return heldFractions >= frac.redeemThreshold;
 }
+
+/** Official Pokémon TCG images (not placeholders) for demo card pickers. */
+export const TCG_IMG = {
+  charizard: 'https://images.pokemontcg.io/base1/4_hires.png',
+  blastoise: 'https://images.pokemontcg.io/base1/2_hires.png',
+  pikachu: 'https://images.pokemontcg.io/base1/58_hires.png',
+} as const;
+
+/** Demo graded cards used across pairing mechanic UIs. */
+export const DEMO_GRADED_CARDS: PairedCard[] = [
+  {
+    mint: 'CC-CHARIZARD-PSA10',
+    name: 'Charizard',
+    grade: 'PSA 10',
+    psaGrade: 10,
+    rarity: 'Ultra Rare',
+    valueUsd: 12000,
+    supplier: 'collector-crypt',
+    image: TCG_IMG.charizard,
+  },
+  {
+    mint: 'PHY-BLASTOISE-PSA8',
+    name: 'Blastoise',
+    grade: 'PSA 8',
+    psaGrade: 8,
+    rarity: 'Rare',
+    valueUsd: 1800,
+    supplier: 'phygitals',
+    image: TCG_IMG.blastoise,
+  },
+  {
+    mint: 'CC-PIKACHU-PSA9',
+    name: 'Pikachu',
+    grade: 'PSA 9',
+    psaGrade: 9,
+    rarity: 'Holo Rare',
+    valueUsd: 3500,
+    supplier: 'collector-crypt',
+    image: TCG_IMG.pikachu,
+  },
+];

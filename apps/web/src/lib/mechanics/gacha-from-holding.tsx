@@ -76,6 +76,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>Hold ≥ N tokens for a daily spin. Switchboard VRF picks the winner; the prize is a real card the treasury bought with the launch's trading fees.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet, set a demo holding ≥ the threshold, then spin. The wheel is a demo; production uses Switchboard VRF.</p>
+      )}
+
       <label className="ow-field">
         <span>Hold threshold (tokens)</span>
         <input type="number" value={holdThreshold} min={0} step={1000} onChange={(e) => setHoldThreshold(Number(e.target.value))} />

@@ -2,9 +2,9 @@
  * Shared launch types — what every mechanic module exports and consumes.
  *
  * Each mechanic is a self-contained TSX module under `lib/mechanics/` that
- * exports a `MechanicModule` (metadata + a React `Demo` component). The registry
- * imports them all; `MechanicSelector` lets the user switch between them on the
- * `/launch` page; each is independently demoable.
+ * exports a `MechanicModule` (metadata + a React `Demo` component). The hub
+ * lists every mechanic at equal weight; `/launch/<slug>` renders one Demo.
+ * There is no in-page MechanicSelector.
  */
 import type { ComponentType } from 'react';
 
@@ -37,6 +37,3 @@ export interface MechanicModule {
   /** Self-contained, independently-demoable UI for this mechanic. */
   Demo: ComponentType<MechanicDemoProps>;
 }
-
-/** The id of the default mechanic shown on first load. */
-export const DEFAULT_MECHANIC_ID = 'gacha-from-fees';

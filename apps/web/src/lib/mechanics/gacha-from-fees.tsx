@@ -73,6 +73,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         </p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to accrue simulated fees and pull. Pulls spend treasury gacha spins — buy spins below if this fails.</p>
+      )}
+
       <label className="ow-field">
         <span>Creator-fee share → treasury</span>
         <input type="range" min={100} max={5000} step={100} value={feeBps} onChange={(e) => setFeeBps(Number(e.target.value))} />

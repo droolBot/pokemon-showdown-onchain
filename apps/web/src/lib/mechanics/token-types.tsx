@@ -10,13 +10,7 @@ import {
 } from '../launch/tokenType.js';
 
 /**
- * CORE — Token types as a gacha-pool selector (launch↔card bridge).
- *
- * A token's Pokémon type chooses which card-type gacha pool the treasury buys
- * spins from for that launch's rewards: Fire token → Fire Pokémon cards,
- * Water → Water cards, etc. So picking a token type = picking the TYPE of real
- * card you can win. In the arena, only the CARD's own type matters — token
- * type is purely a launchpad/gacha mechanic.
+ * Token types as a gacha-pool selector (launch↔card bridge). Fire token → Fire cards.
  */
 const meta = {
   id: 'token-types',
@@ -41,6 +35,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           Picking a token type = picking the TYPE of real card you can win. (In the arena, only the card’s own type matters.)
         </p>
       </header>
+
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet if you want this type to ride with a live DBC launch below. Type selection works without a wallet.</p>
+      )}
 
       <label className="ow-field">
         <span>Token symbol</span>

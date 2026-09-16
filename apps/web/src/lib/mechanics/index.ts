@@ -1,4 +1,4 @@
-/** Mechanics barrel — reward mechanics + core launch↔card pairing mechanics. */
+/** Mechanics barrel — every launch↔card mechanic, equal weight. */
 
 /* Reward mechanics (draw from the treasury's gacha spins). */
 export { gachaFromFees } from './gacha-from-fees.js';
@@ -10,7 +10,7 @@ export { tradeToEarnFragments } from './trade-to-earn-fragments.js';
 export { nftPairedMemecoin } from './nft-paired-memecoin.js';
 export { cardRaidRaffle } from './card-raid-raffle.js';
 
-/* CORE launch↔card pairing mechanics. */
+/* Launch ↔ card pairing mechanics. */
 export { cardCollateralizedLaunch } from './card-collateralized-launch.js';
 export { oneToOneLaunchCardLink } from './one-to-one-launch-card-link.js';
 export { cardPeggedGraduation } from './card-pegged-graduation.js';

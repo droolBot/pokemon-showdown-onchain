@@ -70,6 +70,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>Every buy is a raffle ticket. A periodic Switchboard VRF draw drops a real Pokémon card — bought by the launch's fees — on one buyer.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet, buy tickets, then draw. Production draws use Switchboard VRF over the ticket set.</p>
+      )}
+
       <div className="ow-raid">
         <div className="ow-raid-tickets">
           <motion.span key={tickets} initial={{ scale: 1.4 }} animate={{ scale: 1 }}>

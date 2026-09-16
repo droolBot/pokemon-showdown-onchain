@@ -5,14 +5,10 @@ import { motion } from 'framer-motion';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import { useTreasury } from '../launch/useTreasury.js';
 import type { PairedCard } from '../launch/launchCard.js';
+import { DEMO_GRADED_CARDS } from '../launch/launchCard.js';
 
 /**
- * CORE 1 — Card-collateralized launch.
- *
- * A launch is collateralized by a real graded Pokémon card NFT escrowed at
- * launch time. The token is literally backed by that card. UI: pick a real
- * card (from wallet or buy via treasury) → it backs the launch; show
- * "backed by PSA X <card>".
+ * Card-collateralized launch — a graded card NFT escrowed at launch backs the token.
  */
 const meta = {
   id: 'card-collateralized-launch',
@@ -22,11 +18,7 @@ const meta = {
   requiresWallet: true,
 };
 
-const SAMPLE_CARDS: PairedCard[] = [
-  { mint: 'CC-CHARIZARD-PSA10', name: 'Charizard', grade: 'PSA 10', psaGrade: 10, rarity: 'Ultra Rare', valueUsd: 12000, supplier: 'collector-crypt' },
-  { mint: 'PHY-BLASTOISE-PSA8', name: 'Blastoise', grade: 'PSA 8', psaGrade: 8, rarity: 'Rare', valueUsd: 1800, supplier: 'phygitals' },
-  { mint: 'CC-PIKACHU-PSA9', name: 'Pikachu', grade: 'PSA 9', psaGrade: 9, rarity: 'Holo Rare', valueUsd: 3500, supplier: 'collector-crypt' },
-];
+const SAMPLE_CARDS: PairedCard[] = DEMO_GRADED_CARDS;
 
 function Demo({ publicKey, cluster }: MechanicDemoProps) {
   const t = useTreasury(cluster);
@@ -59,6 +51,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>A launch is collateralized by a real graded card NFT escrowed at launch time. The token is literally backed by that card — pick one to back your launch.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to escrow a card as collateral. Sample graded cards are shown so you can preview the flow.</p>
+      )}
+
       <div className="ow-cards">
         {SAMPLE_CARDS.map((c) => (
           <button
@@ -66,6 +62,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
             className={`ow-card-pick ${card?.mint === c.mint ? 'sel' : ''}`}
             onClick={() => { setCard(c); setBacked(false); }}
           >
+            {c.image && <img src={c.image} alt={c.name} />}
             <span className="ow-tier-name">{c.name}</span>
             <span className="ow-tier-std">{c.grade} · {c.rarity}</span>
             <span className="ow-tier-bb">${c.valueUsd.toLocaleString()}</span>
@@ -87,7 +84,7 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
           </span>
         </motion.div>
       )}
-      {err && <p className="ow-mech-status">{err}</p>}
+      {err && <p className="ow-mech-status ow-status-err">{err}</p>}
       <p className="ow-mech-net">cluster: {cluster} · treasury USDC: ${t.state?.balanceUsd.toFixed(2) ?? '0.00'}</p>
     </div>
   );

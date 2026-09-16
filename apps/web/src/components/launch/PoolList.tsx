@@ -41,7 +41,7 @@ export function PoolList() {
       {pools === null && <p className="ow-mech-status">Loading pools…</p>}
       {pools !== null && pools.length === 0 && (
         <p className="ow-mech-status">
-          No SV151-quoted DBC pools indexed yet{error ? ` (${error})` : ''}. Launch one above.
+          No SV151-quoted DBC pools indexed yet{error ? ` (${error})` : ''}. Open any mechanic page and use its DBC launch form.
         </p>
       )}
       {pools && pools.length > 0 && (

@@ -13,31 +13,19 @@ import {
   type PairedCard,
   type FractionalLaunchPlan,
 } from '@/lib/launch/fractionalize';
+import { DEMO_GRADED_CARDS } from '@/lib/launch/launchCard';
 import { useTreasury } from '@/lib/launch/useTreasury';
+import { buildLaunchTransaction, getDbcClient, getQuoteMint } from '@/lib/meteora/dbc';
 
 /**
- * FractionalizeFlow — the PRIMARY launch flow on /launch.
- *
- * The launchpad is a real-card fractionalization engine. The form leads with:
- *   1. Pick a real graded Pokémon card NFT (from wallet, or treasury buys one).
- *   2. Vault it — escrow the card NFT in a vault PDA (1:1 bound to this launch).
- *   3. Fractionalize — mint N fungible SPL tokens (the "fractional tokens").
- *   4. Launch the fractional token on Meteora DBC paired against SV151
- *      (fractional token = base, SV151 = quote). This is "pair a card vs SV151".
- *   5. Buy the fraction on the curve = buy a piece of the card.
- *   6. Redeem — burn the threshold of fractions → release the card NFT →
- *      physical redemption via Collector Crypt. The card's value floors the
- *      fraction (arbitrage).
+ * FractionalizeFlow — vault a card, mint fractions, launch vs SV151.
+ * Used on `/launch/fractionalize`. Equal weight with every other mechanic.
  */
-const SAMPLE_CARDS: PairedCard[] = [
-  { mint: 'CC-CHARIZARD-PSA10', name: 'Charizard', grade: 'PSA 10', psaGrade: 10, rarity: 'Ultra Rare', valueUsd: 12000, supplier: 'collector-crypt' },
-  { mint: 'CC-BLASTOISE-PSA9', name: 'Blastoise', grade: 'PSA 9', psaGrade: 9, rarity: 'Holo Rare', valueUsd: 3500, supplier: 'collector-crypt' },
-  { mint: 'PHY-PIKACHU-PSA8', name: 'Pikachu', grade: 'PSA 8', psaGrade: 8, rarity: 'Rare', valueUsd: 1800, supplier: 'phygitals' },
-];
+const SAMPLE_CARDS: PairedCard[] = DEMO_GRADED_CARDS;
 
 type Step = 'pick' | 'vault' | 'fractionalize' | 'launch' | 'live';
 
-export function FractionalizeFlow() {
+export function FractionalizeFlow({ embedded = false }: { embedded?: boolean }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const network = useNetwork();
@@ -54,6 +42,7 @@ export function FractionalizeFlow() {
   const [redeemed, setRedeemed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [dbcSig, setDbcSig] = useState<string | null>(null);
 
   void connection;
 
@@ -86,8 +75,33 @@ export function FractionalizeFlow() {
     if (!publicKey || !sendTransaction || !card) return setErr('Connect a wallet first');
     setBusy(true);
     setErr(null);
+    setDbcSig(null);
     try {
       const p = planFractionalLaunch(card, fractions, cluster);
+      try {
+        const client = getDbcClient(connection);
+        const { transaction, config, baseMint, pool } = await buildLaunchTransaction(client, {
+          name: `${card.name} Fractions`,
+          symbol: card.name.replace(/\s+/g, '').slice(0, 10).toUpperCase(),
+          uri: 'https://arweave.net/your-metadata.json',
+          configParameters: p.curve,
+          payer: publicKey,
+          quoteMint: getQuoteMint(cluster),
+          connection,
+        });
+        const sig = await sendTransaction(transaction, connection);
+        await connection.confirmTransaction(sig, 'confirmed');
+        setDbcSig(sig);
+        p.baseMint = baseMint;
+        void config;
+        void pool;
+      } catch (e) {
+        setErr(
+          e instanceof Error
+            ? `${e.message} — demo plan still loaded (DAMM v2 / DBC may be unavailable on this cluster).`
+            : 'DBC launch failed; demo plan still loaded.',
+        );
+      }
       setPlan(p);
       setStep('live');
     } catch (e) {
@@ -110,12 +124,14 @@ export function FractionalizeFlow() {
   const arbEdge = card ? fractionalArbitrageEdge(fractionPrice, card, fractions) : null;
 
   return (
-    <section id="form" className="ow-sec">
-      <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ LAUNCH (core)</span>
-        <h2 className="ow-h2">Fractionalize a real card → launch vs SV151</h2>
-        <span className="ow-rule" />
-      </div>
+    <section id="form" className={embedded ? 'ow-frac-embed' : 'ow-sec'}>
+      {!embedded && (
+        <div className="ow-sec-head">
+          <span className="ow-sec-kicker">■ FRACTIONALIZE</span>
+          <h2 className="ow-h2">Fractionalize a real card → launch vs SV151</h2>
+          <span className="ow-rule" />
+        </div>
+      )}
 
       <ol className="ow-frac-steps">
         <li className={step === 'pick' ? 'on' : 'done'}><span>1</span> Pick a card</li>
@@ -128,6 +144,9 @@ export function FractionalizeFlow() {
       <div className="ow-form ow-frac">
         {step === 'pick' && (
           <>
+            {!publicKey && (
+              <p className="ow-empty">Connect a wallet to load Phygitals cards from DAS, or pick a sample graded card below to walk the flow.</p>
+            )}
             <div className="ow-mech-actions">
               <button className="ow-btn ow-btn-ghost" onClick={loadWalletCards} disabled={!publicKey}>
                 <Icon name="wallet" size={14} /> Load cards from my wallet
@@ -136,16 +155,18 @@ export function FractionalizeFlow() {
             {walletCards && walletCards.length > 0 && (
               <div className="ow-cards">
                 {walletCards.slice(0, 6).map((c) => (
-                  <button key={c.assetId} className="ow-card-pick" onClick={() => pick({ mint: c.assetId, name: c.name ?? 'Card', grade: 'PSA —', psaGrade: 7, rarity: '—', valueUsd: 1000, supplier: 'phygitals' })}>
+                  <button key={c.assetId} className="ow-card-pick" onClick={() => pick({ mint: c.assetId, name: c.name ?? 'Card', grade: 'PSA —', psaGrade: 7, rarity: '—', valueUsd: 1000, supplier: 'phygitals', image: c.image })}>
+                    {c.image && <img src={c.image} alt={c.name} />}
                     <span>{c.name}</span>
                   </button>
                 ))}
               </div>
             )}
-            <p className="ow-mech-status">Or pick a sample graded card:</p>
+            <p className="ow-mech-status">Or pick a sample graded card (official TCG art):</p>
             <div className="ow-cards">
               {SAMPLE_CARDS.map((c) => (
                 <button key={c.mint} className="ow-card-pick" onClick={() => pick(c)}>
+                  {c.image && <img src={c.image} alt={c.name} />}
                   <span className="ow-tier-name">{c.name}</span>
                   <span className="ow-tier-std">{c.grade} · {c.rarity}</span>
                   <span className="ow-tier-bb">${c.valueUsd.toLocaleString()}</span>
@@ -153,7 +174,7 @@ export function FractionalizeFlow() {
               ))}
             </div>
             {walletCards && walletCards.length === 0 && (
-              <p className="ow-mech-status">No Phygitals cards in this wallet — pick a sample, or the treasury can buy one.</p>
+              <p className="ow-empty">No Phygitals cards in this wallet — pick a sample, or buy one into the treasury on this page.</p>
             )}
           </>
         )}
@@ -209,6 +230,7 @@ export function FractionalizeFlow() {
                 <span><b>quote:</b> {plan.quoteMint.toBase58()}</span>
                 <span><b>vault:</b> {plan.vault.vaultPda.toBase58()}</span>
                 <span><b>NFT in vault:</b> {plan.vault.nftMint.toBase58()}</span>
+                {dbcSig && <span><b>signature:</b> {dbcSig}</span>}
               </div>
             </motion.div>
 
@@ -247,7 +269,7 @@ export function FractionalizeFlow() {
           </>
         )}
 
-        {err && <p className="ow-mech-status">{err}</p>}
+        {err && <p className="ow-mech-status ow-status-err">{err}</p>}
         <p className="ow-mech-net">cluster: {cluster} · treasury USDC: ${t.state?.balanceUsd.toFixed(2) ?? '0.00'} · spins: {t.state?.spinCredits ?? 0}</p>
       </div>
     </section>

@@ -10,7 +10,6 @@ import {
   getDbcClient,
   getQuoteMint,
   buildLaunchTransaction,
-  derivePoolAddress,
   type LaunchTokenResult,
 } from '@/lib/meteora/dbc';
 
@@ -20,19 +19,35 @@ import {
  * the in-browser config + base-mint Keypairs, and submits via the wallet
  * adapter. Quote mint is locked to SV151 (or a devnet substitute).
  */
-export function LaunchForm() {
+export function LaunchForm({
+  embedded = false,
+  defaultName = '',
+  defaultSymbol = '',
+  defaultSupply = 1_000_000_000_000,
+  defaultInitMcap = 5_000,
+  defaultGradMcap = 100_000,
+  defaultFeeBps = 100,
+}: {
+  embedded?: boolean;
+  defaultName?: string;
+  defaultSymbol?: string;
+  defaultSupply?: number;
+  defaultInitMcap?: number;
+  defaultGradMcap?: number;
+  defaultFeeBps?: number;
+}) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const network = useNetwork();
   const cluster = network?.cluster ?? 'mainnet-beta';
 
-  const [name, setName] = useState('');
-  const [symbol, setSymbol] = useState('');
+  const [name, setName] = useState(defaultName);
+  const [symbol, setSymbol] = useState(defaultSymbol);
   const [uri, setUri] = useState('https://arweave.net/your-metadata.json');
-  const [supply, setSupply] = useState(1_000_000_000_000);
-  const [initMcap, setInitMcap] = useState(5_000);
-  const [gradMcap, setGradMcap] = useState(100_000);
-  const [feeBps, setFeeBps] = useState(100);
+  const [supply, setSupply] = useState(defaultSupply);
+  const [initMcap, setInitMcap] = useState(defaultInitMcap);
+  const [gradMcap, setGradMcap] = useState(defaultGradMcap);
+  const [feeBps, setFeeBps] = useState(defaultFeeBps);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LaunchTokenResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,10 +99,14 @@ export function LaunchForm() {
   return (
     <section id="form" className="ow-sec">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ LAUNCH</span>
-        <h2 className="ow-h2">Launch a token · paired vs SV151</h2>
+        <span className="ow-sec-kicker">■ DBC LAUNCH</span>
+        <h2 className="ow-h2">{embedded ? 'Launch this mechanic vs SV151' : 'Launch a token · paired vs SV151'}</h2>
         <span className="ow-rule" />
       </div>
+
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to submit createConfigAndPool. Name and symbol are required.</p>
+      )}
 
       <div className="ow-form">
         <label className="ow-field">
@@ -130,7 +149,7 @@ export function LaunchForm() {
           </button>
         </div>
 
-        {error && <p className="ow-mech-status">{error}</p>}
+        {error && <p className="ow-mech-status ow-status-err">{error}</p>}
 
         {result && (
           <motion.div className="ow-prize" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

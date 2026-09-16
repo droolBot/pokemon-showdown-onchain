@@ -1,26 +1,13 @@
 /**
- * fractionalize — the CORE primitive of the /launch page.
+ * fractionalize — vault a graded card NFT, mint fungible fractions, launch
+ * those fractions on Meteora DBC vs SV151. Equal-weight with every other
+ * `/launch/<slug>` mechanic (not a headline primitive).
  *
- * The launchpad IS a real-card fractionalization engine. A real graded Pokémon
- * card NFT is (1) vaulted in an escrow PDA 1:1 bound to a launch, then
- * (2) fractionalized into N fungible SPL tokens (the "fractional tokens"),
- * then (3) the fractional fungible token is launched on Meteora DBC paired
- * against SV151 (fractional token = base, SV151 = quote). This is the actual
- * "pair a card against SV151" — done via the fungible fraction, since DBC
- * pairs fungible↔fungible and can't hold the NFT itself.
- *
- * Buy the fraction on the curve = buy a piece of the card. Redeem: burning all
- * (or a configured threshold of) fractional tokens releases the card NFT
- * from the vault → physical redemption via Collector Crypt. The card's real
- * value floors the fraction (arbitrage: buy cheap fractions, redeem the
- * more-valuable card).
- *
- * Other /launch mechanics (gacha-from-fees, raid raffle, graduation prize,
- * fragments, …) are reward/secondary layers ON TOP of a fractionalized-card
- * launch. The card-collateralized and NFT-paired ideas fold into this as
- * variants (escrow-only backing vs full fractionalization).
+ * DBC pairs fungible↔fungible, so the NFT stays in a vault PDA. Buy the
+ * fraction on the curve = buy a piece of the card. Redeem: burn the threshold
+ * of fractions → release the NFT → Collector Crypt physical redemption.
  */
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { buildLaunchCurve, type BuildLaunchCurveInput } from '../meteora/curve.js';
 import { SV151_MINT, getQuoteMint } from '../meteora/dbc.js';
 import {
@@ -51,6 +38,22 @@ export interface FractionalLaunchPlan {
   quoteMint: PublicKey;
 }
 
+/**
+ * Demo sample mints (`CC-CHARIZARD-PSA10`, `FRAC-…`) are not valid base58.
+ * Real wallet mints pass through; labels hash to a deterministic 32-byte key.
+ */
+export function pubkeyFromLabel(label: string): PublicKey {
+  try {
+    return new PublicKey(label);
+  } catch {
+    const bytes = new Uint8Array(32);
+    const enc = new TextEncoder().encode(label);
+    for (let i = 0; i < enc.length; i++) bytes[i % 32]! ^= enc[i] ?? 0;
+    if (bytes.every((b) => b === 0)) bytes[0] = 1;
+    return new PublicKey(bytes);
+  }
+}
+
 /** Derive the vault PDA for a card (1:1 bound to a launch). */
 export function deriveVaultPda(nftMint: PublicKey, programId: PublicKey): PublicKey {
   const [pda] = PublicKey.findProgramAddressSync(
@@ -64,9 +67,9 @@ export function deriveVaultPda(nftMint: PublicKey, programId: PublicKey): Public
 export function vaultAndFractionalize(
   card: PairedCard,
   fractions = 1_000_000_000,
-  vaultProgramId = new PublicKey('CardVault111111111111111111111111111111111111'),
+  vaultProgramId = SystemProgram.programId,
 ): { vault: CardVault; fractional: FractionalizedCard } {
-  const nftMint = new PublicKey(card.mint);
+  const nftMint = pubkeyFromLabel(card.mint);
   const vaultPda = deriveVaultPda(nftMint, vaultProgramId);
   const vault: CardVault = { vaultPda, nftMint, card, released: false };
   const fractional = fractionalizeCard(card, fractions);
@@ -100,7 +103,7 @@ export function planFractionalLaunch(
     vault,
     fractional,
     curve,
-    baseMint: new PublicKey(fractional.fractionalMint),
+    baseMint: pubkeyFromLabel(fractional.fractionalMint),
     quoteMint: getQuoteMint(cluster),
   };
 }

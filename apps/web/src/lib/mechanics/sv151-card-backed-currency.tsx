@@ -6,11 +6,7 @@ import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import { sv151BackingRatio, type Sv151Vault } from '../launch/launchCard.js';
 
 /**
- * CORE 8 — SV151 as card-backed currency.
- *
- * SV151 itself is backed by a vault of cards; every launch's fees buy more
- * cards into the SV151 vault, so SV151 becomes a card-backed currency. UI:
- * SV151 vault of cards + backing ratio.
+ * SV151 as a card-backed currency — launch fees buy more cards into the vault.
  */
 const meta = {
   id: 'sv151-card-backed-currency',
@@ -52,6 +48,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <h3>SV151 — card-backed currency</h3>
         <p>SV151 is backed by a vault of real cards. Every launch’s fees buy more cards into the SV151 vault, so SV151 becomes a card-backed currency.</p>
       </header>
+
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet to simulate launch fees buying cards into the SV151 vault.</p>
+      )}
 
       <div className="ow-vault-stats">
         <div className="ow-vault-stat">

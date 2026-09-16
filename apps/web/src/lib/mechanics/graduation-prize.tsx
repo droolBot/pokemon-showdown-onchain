@@ -65,6 +65,10 @@ function Demo({ publicKey, cluster }: MechanicDemoProps) {
         <p>When the DBC pool graduates to DAMM v2, the launch's fees buy a real Pokémon card and drop it on the launcher — or raffle it to early buyers via Switchboard VRF.</p>
       </header>
 
+      {!publicKey && (
+        <p className="ow-empty">Connect a wallet. Advance the curve to 100%, then reveal. DAMM v2 migration is not available on localnet.</p>
+      )}
+
       <div className="ow-seg">
         <button className={mode === 'launcher' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setMode('launcher')}>To launcher</button>
         <button className={mode === 'raffle' ? 'ow-btn ow-btn-blue' : 'ow-btn ow-btn-ghost'} onClick={() => setMode('raffle')}>Raffle to early buyers</button>
