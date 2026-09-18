@@ -55,6 +55,34 @@ export interface BuildLaunchCurveInput {
 }
 
 /**
+ * Locked product `/launch` PoolConfig knobs. One shared config for the pad —
+ * do not invent a second curve builder. `buildLaunchCurve` remains the only
+ * builder; this is just the pinned input (start ~3k SV151 / graduate ~80k).
+ */
+export const LAUNCHPAD_CURVE_INPUT: BuildLaunchCurveInput = {
+  totalTokenSupply: 1_000_000_000_000,
+  tokenBaseDecimal: 6,
+  tokenQuoteDecimal: 6,
+  leftover: 0,
+  initialMarketCap: 3_000,
+  migrationMarketCap: 80_000,
+  partnerLiquidityPercentage: 0,
+  partnerPermanentLockedLiquidityPercentage: 100,
+  creatorLiquidityPercentage: 0,
+  creatorPermanentLockedLiquidityPercentage: 0,
+  baseFeeBps: 100,
+  creatorTradingFeePercentage: 50,
+  poolCreationFee: 0,
+  migrationFeePercentage: 0,
+  migrationCreatorFeePercentage: 0,
+};
+
+/** `ConfigParameters` for the one partner PoolConfig (admin `createConfig`). */
+export function buildLaunchpadConfigParameters(): ConfigParameters {
+  return buildLaunchCurve(LAUNCHPAD_CURVE_INPUT);
+}
+
+/**
  * Build a full DBC `ConfigParameters` for an SV151-quoted launch using safe
  * defaults. The returned object can be spread straight into
  * `client.partner.createConfig(...)` (one-time launchpad config).

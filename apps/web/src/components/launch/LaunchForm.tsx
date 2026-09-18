@@ -111,11 +111,12 @@ export function LaunchForm({
 
       {!configReady && (
         <p className="ow-empty">
-          Launchpad DBC config is not set. Create the partner PoolConfig once
-          (`apps/web/scripts/create-launchpad-config.ts`) and set{' '}
-          <code>NEXT_PUBLIC_DBC_CONFIG</code> to that pubkey. This form uses the
-          launchpad DBC config via <code>createPool</code> — it will not send a
-          transaction until the env is set.
+          Launchpad DBC config is not set. Operators create the partner PoolConfig
+          once (<code>POST /api/launch/config</code> or{' '}
+          <code>apps/web/scripts/create-launchpad-config.ts</code>) and set{' '}
+          <code>NEXT_PUBLIC_DBC_CONFIG</code> to that pubkey, then rebuild. This
+          form uses the shared config via <code>createPool</code> — it will not
+          send a transaction until the env is set.
         </p>
       )}
 

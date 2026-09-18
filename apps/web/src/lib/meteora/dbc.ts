@@ -10,8 +10,9 @@
  * `createConfigAndPool` is kept as `buildCreateLaunchpadConfigTransaction` for
  * the one-time admin/script that creates the shared config.
  *
- * Everything here is client-side. A server is only needed for metadata URI
- * upload, pool indexing, or running a migration keeper on mainnet.
+ * Pool `createPool` is client-side. The one-time partner `createConfig` is
+ * signed by `LAUNCHPAD_AUTHORITY` on POST `/api/launch/config` (or the operator
+ * script) — the authority secret never ships to the browser.
  */
 import { Connection, Keypair, PublicKey, type Transaction } from '@solana/web3.js';
 import {
@@ -49,16 +50,45 @@ export function hasLaunchpadConfig(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_DBC_CONFIG?.trim());
 }
 
+/** Fee claimer + leftover receiver for the partner PoolConfig (public treasury). */
+export const DEFAULT_TREASURY_WALLET = new PublicKey('21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo');
+
+/** Treasury used as `feeClaimer` + `leftoverReceiver` on `createConfig`. */
+export function getLaunchpadTreasuryWallet(): PublicKey {
+  const raw = (process.env.TREASURY_WALLET ?? process.env.NEXT_PUBLIC_TREASURY_WALLET ?? '').trim();
+  return raw ? new PublicKey(raw) : DEFAULT_TREASURY_WALLET;
+}
+
+/** `NEXT_PUBLIC_DBC_CONFIG` when set and parseable; does not throw. */
+export function peekLaunchpadConfig(): PublicKey | null {
+  const raw = process.env.NEXT_PUBLIC_DBC_CONFIG?.trim();
+  if (!raw) return null;
+  try {
+    return new PublicKey(raw);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Shared launchpad PoolConfig pubkey from `NEXT_PUBLIC_DBC_CONFIG`.
  * Throws if missing — product `/launch` must not send a tx without it.
  */
 export function getLaunchpadConfig(): PublicKey {
-  const raw = process.env.NEXT_PUBLIC_DBC_CONFIG?.trim();
-  if (!raw) {
+  const existing = peekLaunchpadConfig();
+  if (!existing) {
     throw new Error(MISSING_DBC_CONFIG);
   }
-  return new PublicKey(raw);
+  return existing;
+}
+
+/** True when `config` is an on-chain account owned by the DBC program. */
+export async function launchpadConfigAccountExists(
+  connection: Connection,
+  config: PublicKey,
+): Promise<boolean> {
+  const info = await connection.getAccountInfo(config, 'confirmed');
+  return Boolean(info && info.owner.equals(DBC_PROGRAM_ID));
 }
 
 /** A lazily-built DBC client bound to a connection. */

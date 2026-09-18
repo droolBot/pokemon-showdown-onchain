@@ -34,7 +34,7 @@ import {
   buildCreateLaunchpadConfigTransaction,
   buildMigrateTransaction,
 } from '../src/lib/meteora/dbc';
-import { buildLaunchCurve } from '../src/lib/meteora/curve';
+import { buildLaunchpadConfigParameters } from '../src/lib/meteora/curve';
 
 const SV151_MAINNET = 'SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g';
 const DAMM_V2_CONFIG = new PublicKey('ANP7J7qXgHps9zohVA1VqTk9zv4QmQ5AyGpZ4qESaamV');
@@ -136,17 +136,7 @@ async function main(): Promise<void> {
   process.env.NEXT_PUBLIC_SV151_MINT = quoteMint.toBase58(); // for getQuoteMint()
 
   const client = getDbcClient(connection);
-  const curveDefaults = () =>
-    buildLaunchCurve({
-      totalTokenSupply: 1_000_000_000_000,
-      tokenBaseDecimal: 6,
-      tokenQuoteDecimal: 6,
-      initialMarketCap: 5_000,
-      migrationMarketCap: 100_000,
-      baseFeeBps: 100,
-      creatorTradingFeePercentage: 50,
-      migrationFeePercentage: 0,
-    });
+  const curveDefaults = () => buildLaunchpadConfigParameters();
 
   let config = existingConfigPubkey();
   if (config) {

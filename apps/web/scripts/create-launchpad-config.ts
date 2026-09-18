@@ -1,43 +1,53 @@
 /**
  * create-launchpad-config.ts — one-time partner `createConfig` for the SV151 launchpad.
  *
- * Creates a reusable Meteora DBC PoolConfig with `buildLaunchCurve` defaults
- * (1T supply, 0 migration fee, partner LP lock 100%, numberOfPeriod 0,
- * migratedPoolFee 100 bps). Print the config pubkey and set:
- *   NEXT_PUBLIC_DBC_CONFIG=<pubkey>
+ * Same locked params as POST /api/launch/config (`buildLaunchpadConfigParameters`).
+ * Signs with `LAUNCHPAD_AUTHORITY` (env) or `--keypair`. feeClaimer + leftover
+ * receiver = `TREASURY_WALLET`. Idempotent if `NEXT_PUBLIC_DBC_CONFIG` exists
+ * on-chain. Does not run from CI — operators invoke this (or the admin route).
  *
- * Product `/launch` then uses `createPool` against this config — never
- * `createConfigAndPool` per token.
+ * After a successful create, set Railway `NEXT_PUBLIC_DBC_CONFIG` and rebuild
+ * (Next inlines NEXT_PUBLIC_* at build time).
  *
  * Run:
  *   pnpm --filter @battler/web exec tsx scripts/create-launchpad-config.ts \
- *     --rpc https://api.devnet.solana.com --keypair /tmp/sv151-devnet-payer.json
+ *     --rpc https://api.mainnet-beta.solana.com --mainnet --dry-run
+ *
+ *   # broadcast (operator only):
+ *   pnpm --filter @battler/web exec tsx scripts/create-launchpad-config.ts \
+ *     --rpc https://api.mainnet-beta.solana.com --mainnet
  */
 import { Connection, Keypair, Transaction } from '@solana/web3.js';
 import * as fs from 'node:fs';
+import { keypairFromSecret } from '@battler/settlement';
 import {
   buildCreateLaunchpadConfigTransaction,
   getDbcClient,
+  getLaunchpadTreasuryWallet,
   getQuoteMint,
+  launchpadConfigAccountExists,
+  peekLaunchpadConfig,
   SV151_MINT,
 } from '../src/lib/meteora/dbc';
-import { buildLaunchCurve } from '../src/lib/meteora/curve';
+import { buildLaunchpadConfigParameters } from '../src/lib/meteora/curve';
 
 function parseArgs() {
   const a = process.argv.slice(2);
-  const rpc = a.includes('--rpc') ? a[a.indexOf('--rpc') + 1]! : 'https://api.devnet.solana.com';
+  const rpc = a.includes('--rpc') ? a[a.indexOf('--rpc') + 1]! : process.env.NEXT_PUBLIC_RPC ?? 'https://api.devnet.solana.com';
   const kpIdx = a.indexOf('--keypair');
-  const keypair = kpIdx >= 0 ? a[kpIdx + 1]! : '/tmp/sv151-devnet-payer.json';
+  const keypair = kpIdx >= 0 ? a[kpIdx + 1]! : null;
   const dryRun = a.includes('--dry-run');
   const cluster: 'mainnet-beta' | 'devnet' = a.includes('--mainnet') ? 'mainnet-beta' : 'devnet';
   return { rpc, keypair, dryRun, cluster };
 }
 
-function loadPayer(path: string): Keypair {
-  if (!fs.existsSync(path)) {
-    throw new Error(`keypair file not found: ${path}`);
+function loadAuthority(keypairPath: string | null): Keypair {
+  const env = process.env.LAUNCHPAD_AUTHORITY?.trim();
+  if (env) return keypairFromSecret(env);
+  if (keypairPath && fs.existsSync(keypairPath)) {
+    return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(keypairPath, 'utf8'))));
   }
-  return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(path, 'utf8'))));
+  throw new Error('Set LAUNCHPAD_AUTHORITY (base58 or JSON byte array) or pass --keypair <json>');
 }
 
 async function sendOrSimulate(
@@ -73,33 +83,31 @@ async function sendOrSimulate(
 async function main(): Promise<void> {
   const args = parseArgs();
   const connection = new Connection(args.rpc, 'confirmed');
-  const payer = loadPayer(args.keypair);
-  const quoteMint = args.cluster === 'devnet' && process.env.NEXT_PUBLIC_SV151_MINT
-    ? getQuoteMint('devnet')
-    : SV151_MINT;
+  const existing = peekLaunchpadConfig();
+  if (existing && (await launchpadConfigAccountExists(connection, existing))) {
+    console.log(`already on-chain: ${existing.toBase58()}`);
+    console.log(`NEXT_PUBLIC_DBC_CONFIG=${existing.toBase58()}`);
+    return;
+  }
 
-  console.log(`create-launchpad-config — rpc=${args.rpc} dryRun=${args.dryRun}`);
-  console.log(`payer: ${payer.publicKey.toBase58()}`);
+  const payer = loadAuthority(args.keypair);
+  const quoteMint = args.cluster === 'devnet' ? getQuoteMint('devnet') : SV151_MINT;
+  const treasury = getLaunchpadTreasuryWallet();
+
+  console.log(`create-launchpad-config — rpc=${args.rpc} dryRun=${args.dryRun} cluster=${args.cluster}`);
+  console.log(`payer (LAUNCHPAD_AUTHORITY): ${payer.publicKey.toBase58()}`);
   console.log(`quoteMint: ${quoteMint.toBase58()}`);
+  console.log(`feeClaimer/leftoverReceiver: ${treasury.toBase58()}`);
   console.log('DBC program: dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
 
   const client = getDbcClient(connection);
-  const configParameters = buildLaunchCurve({
-    totalTokenSupply: 1_000_000_000_000,
-    tokenBaseDecimal: 6,
-    tokenQuoteDecimal: 6,
-    initialMarketCap: 5_000,
-    migrationMarketCap: 100_000,
-    baseFeeBps: 100,
-    creatorTradingFeePercentage: 50,
-    migrationFeePercentage: 0,
-  });
-
   const { transaction, config } = await buildCreateLaunchpadConfigTransaction(client, {
     payer: payer.publicKey,
     quoteMint,
     connection,
-    configParameters,
+    configParameters: buildLaunchpadConfigParameters(),
+    feeClaimer: treasury,
+    leftoverReceiver: treasury,
   });
 
   console.log(`config (set NEXT_PUBLIC_DBC_CONFIG to this): ${config.toBase58()}`);
@@ -107,7 +115,6 @@ async function main(): Promise<void> {
 
   console.log('\n--- summary ---');
   console.log(`NEXT_PUBLIC_DBC_CONFIG=${config.toBase58()}`);
-  console.log(`DBC_CONFIG=${config.toBase58()}`);
   console.log('done.');
 }
 
