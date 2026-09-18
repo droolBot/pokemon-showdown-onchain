@@ -5,59 +5,63 @@ import { motion } from 'framer-motion';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Icon } from '@/components/Icon';
 import { useNetwork } from '@/components/Providers';
-import { buildLaunchCurve } from '@/lib/meteora/curve';
 import {
   getDbcClient,
   getQuoteMint,
+  getLaunchpadConfig,
+  hasLaunchpadConfig,
   buildLaunchTransaction,
   type LaunchTokenResult,
 } from '@/lib/meteora/dbc';
 
 /**
- * The launch form — name / symbol / metadata URI + curve defaults. Builds the
- * Meteora DBC `createConfigAndPool` transaction client-side, partial-signs
- * the in-browser config + base-mint Keypairs, and submits via the wallet
- * adapter. Quote mint is locked to SV151 (or a devnet substitute).
+ * Product `/launch` form — name / symbol / metadata URI only. Curve, supply,
+ * and fee policy live on the one launchpad DBC PoolConfig (`NEXT_PUBLIC_DBC_CONFIG`).
+ * Builds `client.creator.createPool`, partial-signs the in-browser base-mint
+ * Keypair, then `sendRawTransaction` after the wallet signs.
  */
 export function LaunchForm({
   embedded = false,
   defaultName = '',
   defaultSymbol = '',
-  defaultSupply = 1_000_000_000_000,
-  defaultInitMcap = 5_000,
-  defaultGradMcap = 100_000,
-  defaultFeeBps = 100,
+  // defaultSupply / defaultInitMcap / defaultGradMcap / defaultFeeBps belong
+  // on the shared PoolConfig, not the per-token form:
+  // defaultSupply = 1_000_000_000_000,
+  // defaultInitMcap = 5_000,
+  // defaultGradMcap = 100_000,
+  // defaultFeeBps = 100,
 }: {
   embedded?: boolean;
   defaultName?: string;
   defaultSymbol?: string;
-  defaultSupply?: number;
-  defaultInitMcap?: number;
-  defaultGradMcap?: number;
-  defaultFeeBps?: number;
 }) {
   const { connection } = useConnection();
-  const { publicKey, sendTransaction } = useWallet();
+  const { publicKey, signTransaction } = useWallet();
   const network = useNetwork();
   const cluster = network?.cluster ?? 'mainnet-beta';
 
   const [name, setName] = useState(defaultName);
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [uri, setUri] = useState('https://arweave.net/your-metadata.json');
-  const [supply, setSupply] = useState(defaultSupply);
-  const [initMcap, setInitMcap] = useState(defaultInitMcap);
-  const [gradMcap, setGradMcap] = useState(defaultGradMcap);
-  const [feeBps, setFeeBps] = useState(defaultFeeBps);
+  // const [supply, setSupply] = useState(defaultSupply);
+  // const [initMcap, setInitMcap] = useState(defaultInitMcap);
+  // const [gradMcap, setGradMcap] = useState(defaultGradMcap);
+  // const [feeBps, setFeeBps] = useState(defaultFeeBps);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LaunchTokenResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const quoteMint = getQuoteMint(cluster);
+  const configReady = hasLaunchpadConfig();
 
   const launch = async () => {
     setError(null);
     setResult(null);
-    if (!publicKey || !sendTransaction) {
+    if (!configReady) {
+      setError('Launchpad DBC config is not set (NEXT_PUBLIC_DBC_CONFIG).');
+      return;
+    }
+    if (!publicKey || !signTransaction) {
       setError('Connect a wallet first');
       return;
     }
@@ -67,27 +71,28 @@ export function LaunchForm({
     }
     setBusy(true);
     try {
+      const config = getLaunchpadConfig();
       const client = getDbcClient(connection);
-      const configParameters = buildLaunchCurve({
-        totalTokenSupply: supply,
-        tokenBaseDecimal: 6,
-        tokenQuoteDecimal: 6,
-        initialMarketCap: initMcap,
-        migrationMarketCap: gradMcap,
-        baseFeeBps: feeBps,
-        creatorTradingFeePercentage: 50, // half of the trading fee to the creator → funds mechanics
-      });
-      const { transaction, config, baseMint, pool } = await buildLaunchTransaction(client, {
+      const { transaction, baseMint, pool } = await buildLaunchTransaction(client, {
         name,
         symbol,
         uri,
-        configParameters,
         payer: publicKey,
         quoteMint,
+        config,
         connection,
       });
-      const sig = await sendTransaction(transaction, connection);
-      await connection.confirmTransaction(sig, 'confirmed');
+      const signed = await signTransaction(transaction);
+      const raw = signed.serialize();
+      const sig = await connection.sendRawTransaction(raw, { skipPreflight: false });
+      await connection.confirmTransaction(
+        {
+          signature: sig,
+          blockhash: transaction.recentBlockhash!,
+          lastValidBlockHeight: transaction.lastValidBlockHeight!,
+        },
+        'confirmed',
+      );
       setResult({ signature: sig, config, baseMint, pool });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'launch failed');
@@ -104,10 +109,24 @@ export function LaunchForm({
         <span className="ow-rule" />
       </div>
 
-      {!publicKey && (
-        <p className="ow-empty">Connect a wallet to submit createConfigAndPool. Name and symbol are required.</p>
+      {!configReady && (
+        <p className="ow-empty">
+          Launchpad DBC config is not set. Create the partner PoolConfig once
+          (`apps/web/scripts/create-launchpad-config.ts`) and set{' '}
+          <code>NEXT_PUBLIC_DBC_CONFIG</code> to that pubkey. This form uses the
+          launchpad DBC config via <code>createPool</code> — it will not send a
+          transaction until the env is set.
+        </p>
       )}
 
+      {configReady && !publicKey && (
+        <p className="ow-empty">
+          Connect a wallet to submit createPool. This form uses the launchpad DBC
+          config. Name and symbol are required.
+        </p>
+      )}
+
+      {configReady && (
       <div className="ow-form">
         <label className="ow-field">
           <span>Name</span>
@@ -122,6 +141,8 @@ export function LaunchForm({
           <input value={uri} onChange={(e) => setUri(e.target.value)} />
         </label>
 
+        {/* Per-launch supply / init mcap / grad mcap / fee sliders belong on the
+            one PoolConfig, not this form:
         <div className="ow-form-row">
           <label className="ow-field">
             <span>Total supply</span>
@@ -136,12 +157,14 @@ export function LaunchForm({
             <input type="number" value={gradMcap} min={1} step={5000} onChange={(e) => setGradMcap(Number(e.target.value))} />
           </label>
         </div>
-
         <label className="ow-field">
           <span>Trading fee</span>
           <input type="range" min={25} max={9900} step={25} value={feeBps} onChange={(e) => setFeeBps(Number(e.target.value))} />
           <small>{feeBps / 100}% per swap (50% to creator → funds mechanics)</small>
         </label>
+        */}
+
+        <p className="ow-mech-net">uses the launchpad DBC config</p>
 
         <div className="ow-mech-actions">
           <button className="ow-btn ow-btn-red" onClick={launch} disabled={busy || !publicKey}>
@@ -165,8 +188,10 @@ export function LaunchForm({
 
         <p className="ow-mech-net">
           cluster: {cluster} · quote mint: {quoteMint.toBase58()}
+          {configReady ? ` · config: ${getLaunchpadConfig().toBase58()}` : ''}
         </p>
       </div>
+      )}
     </section>
   );
 }

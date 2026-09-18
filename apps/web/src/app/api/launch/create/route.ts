@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * deterministic `data:` URI so the launchpad is fully demoable without external
  * storage. The dry-run returns the derived `sqrtStartPrice` and
  * `migrationQuoteThreshold` so the UI can preview the curve before the user
- * signs the on-chain `createConfigAndPool` tx.
+ * signs the on-chain `createPool` tx against the shared PoolConfig.
  */
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'launch-create', 10, 60_000);

@@ -7,9 +7,9 @@
  *   3. If SV151 isn’t on devnet, deploy a substitute SPL token (6 decimals) and
  *      mint the full supply to the payer.
  *   4. Create the payer’s ATA for the quote mint.
- *   5. launchToken — build the Meteora DBC `createConfigAndPool` tx, partial-sign
- *      the in-browser config + base-mint keypairs, sign with the payer keypair,
- *      simulate (dryRun) or send.
+ *   5. If `DBC_CONFIG` / `NEXT_PUBLIC_DBC_CONFIG` is set: `createPool` only
+ *      (`buildLaunchTransaction`). Else: one-time `createConfig`, print the
+ *      pubkey, then `createPool`.
  *   6. Swap quote→base (a first buy).
  *   7. Manually migrateToDammV2 (keepers don’t run on devnet).
  *
@@ -21,14 +21,19 @@
  *
  * (or) npx tsx apps/web/scripts/devnet-launch-test.ts --rpc http://localhost:8899
  */
-import { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import {
   createMint,
   getOrCreateAssociatedTokenAccount,
   mintTo,
 } from '@solana/spl-token';
 import BN from 'bn.js';
-import { getDbcClient, getQuoteMint, buildLaunchTransaction, buildMigrateTransaction } from '../src/lib/meteora/dbc';
+import {
+  getDbcClient,
+  buildLaunchTransaction,
+  buildCreateLaunchpadConfigTransaction,
+  buildMigrateTransaction,
+} from '../src/lib/meteora/dbc';
 import { buildLaunchCurve } from '../src/lib/meteora/curve';
 
 const SV151_MAINNET = 'SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g';
@@ -47,6 +52,11 @@ function parseArgs(): Args {
   const kpIdx = a.indexOf('--keypair');
   const keypair = kpIdx >= 0 ? a[kpIdx + 1]! : null;
   return { rpc, dryRun, keypair };
+}
+
+function existingConfigPubkey(): PublicKey | null {
+  const raw = (process.env.DBC_CONFIG ?? process.env.NEXT_PUBLIC_DBC_CONFIG ?? '').trim();
+  return raw ? new PublicKey(raw) : null;
 }
 
 async function airdrop(connection: Connection, payer: PublicKey): Promise<void> {
@@ -126,26 +136,43 @@ async function main(): Promise<void> {
   process.env.NEXT_PUBLIC_SV151_MINT = quoteMint.toBase58(); // for getQuoteMint()
 
   const client = getDbcClient(connection);
+  const curveDefaults = () =>
+    buildLaunchCurve({
+      totalTokenSupply: 1_000_000_000_000,
+      tokenBaseDecimal: 6,
+      tokenQuoteDecimal: 6,
+      initialMarketCap: 5_000,
+      migrationMarketCap: 100_000,
+      baseFeeBps: 100,
+      creatorTradingFeePercentage: 50,
+      migrationFeePercentage: 0,
+    });
 
-  // 3. launchToken — createConfigAndPool.
-  console.log('\n[3] launchToken (Meteora DBC createConfigAndPool, quote=SV151)…');
-  const configParameters = buildLaunchCurve({
-    totalTokenSupply: 1_000_000_000_000,
-    tokenBaseDecimal: 6,
-    tokenQuoteDecimal: 6,
-    initialMarketCap: 5_000,
-    migrationMarketCap: 100_000,
-    baseFeeBps: 100,
-    creatorTradingFeePercentage: 50,
-    migrationFeePercentage: 0,
-  });
-  const { transaction: launchTx, config, baseMint, pool } = await buildLaunchTransaction(client, {
+  let config = existingConfigPubkey();
+  if (config) {
+    console.log(`\n[3a] using existing DBC_CONFIG: ${config.toBase58()}`);
+  } else {
+    console.log('\n[3a] DBC_CONFIG unset — createConfig once (buildLaunchCurve defaults)…');
+    const { transaction: configTx, config: newConfig } = await buildCreateLaunchpadConfigTransaction(client, {
+      payer: payer.publicKey,
+      quoteMint,
+      connection,
+      configParameters: curveDefaults(),
+    });
+    config = newConfig;
+    console.log(`  config pubkey (save this): ${config.toBase58()}`);
+    await sendOrSimulate(connection, configTx, [payer], args.dryRun, 'createConfig');
+  }
+
+  // 3b. launchToken — createPool against the shared config (base mint only).
+  console.log('\n[3b] launchToken (Meteora DBC createPool, quote=SV151, shared config)…');
+  const { transaction: launchTx, baseMint, pool } = await buildLaunchTransaction(client, {
     name: 'Devnet Test Coin',
     symbol: 'DTC',
     uri: 'data:application/json,{"name":"Devnet Test Coin","symbol":"DTC"}',
-    configParameters,
     payer: payer.publicKey,
     quoteMint,
+    config,
     connection,
   });
   console.log(`  config:   ${config.toBase58()}`);

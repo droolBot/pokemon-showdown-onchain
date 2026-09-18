@@ -2,10 +2,13 @@
  * Meteora DBC client wrapper for the SV151 launchpad.
  *
  * The quote mint is **locked to SV151** (`SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g`).
- * Any connected wallet launches a memecoin paired against SV151 via a single
- * `createConfigAndPool` transaction. The base mint + config are in-browser
- * Keypairs, `partialSign`-ed before the wallet adapter signs + submits — the
- * wallet never sees their secret keys.
+ * The launchpad uses **one partner PoolConfig** (`NEXT_PUBLIC_DBC_CONFIG`). Each
+ * user launch is `client.creator.createPool` — not `createConfigAndPool`.
+ * Only the base mint Keypair is generated in-browser and `partialSign`-ed;
+ * the wallet never sees its secret key.
+ *
+ * `createConfigAndPool` is kept as `buildCreateLaunchpadConfigTransaction` for
+ * the one-time admin/script that creates the shared config.
  *
  * Everything here is client-side. A server is only needed for metadata URI
  * upload, pool indexing, or running a migration keeper on mainnet.
@@ -27,6 +30,9 @@ export const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D
 /** Pool authority PDA (deployed). */
 export const DBC_POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
 
+const MISSING_DBC_CONFIG =
+  'NEXT_PUBLIC_DBC_CONFIG is not set. Create the launchpad PoolConfig once (apps/web/scripts/create-launchpad-config.ts) and set NEXT_PUBLIC_DBC_CONFIG to that pubkey. Product launches use createPool against that shared config — do not create a new config per token.';
+
 /** Devnet override: a substitute SV151 SPL token (set via env for testing). */
 export function getQuoteMint(cluster: 'mainnet-beta' | 'devnet'): PublicKey {
   if (cluster === 'devnet') {
@@ -38,28 +44,45 @@ export function getQuoteMint(cluster: 'mainnet-beta' | 'devnet'): PublicKey {
   return SV151_MINT;
 }
 
+/** True when the partner PoolConfig pubkey is present (non-empty). */
+export function hasLaunchpadConfig(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_DBC_CONFIG?.trim());
+}
+
+/**
+ * Shared launchpad PoolConfig pubkey from `NEXT_PUBLIC_DBC_CONFIG`.
+ * Throws if missing — product `/launch` must not send a tx without it.
+ */
+export function getLaunchpadConfig(): PublicKey {
+  const raw = process.env.NEXT_PUBLIC_DBC_CONFIG?.trim();
+  if (!raw) {
+    throw new Error(MISSING_DBC_CONFIG);
+  }
+  return new PublicKey(raw);
+}
+
 /** A lazily-built DBC client bound to a connection. */
 export function getDbcClient(connection: Connection): DynamicBondingCurveClient {
   return DynamicBondingCurveClient.create(connection, 'confirmed');
 }
 
-/** Derive the DBC virtual-pool address for a (quote, base, config) tuple. */
+/** Derive the DBC virtual-pool address for a (quote, base, sharedConfig) tuple. */
 export function derivePoolAddress(quoteMint: PublicKey, baseMint: PublicKey, config: PublicKey): PublicKey {
   return deriveDbcPoolAddress(quoteMint, baseMint, config);
 }
 
-/** Input to `launchToken` — the UI form fields + curve defaults. */
+/** Input to `createPool` — name/symbol/uri + the shared launchpad config. */
 export interface LaunchTokenInput {
   name: string;
   symbol: string;
   /** Off-chain metadata URI (JSON following the Metaplex schema). */
   uri: string;
-  /** Full ConfigParameters from `buildLaunchCurve`. */
-  configParameters: ConfigParameters;
-  /** Connected wallet (payer + feeClaimer + leftoverReceiver + poolCreator). */
+  /** Connected wallet (payer + poolCreator). */
   payer: PublicKey;
   /** Quote mint (SV151, or a devnet substitute). */
   quoteMint: PublicKey;
+  /** Shared partner PoolConfig (from `getLaunchpadConfig`, or a script-created pubkey). */
+  config: PublicKey;
   /** Connection used to fetch the recent blockhash for partial signing. */
   connection: Connection;
 }
@@ -73,14 +96,91 @@ export interface LaunchTokenResult {
 }
 
 /**
- * Build the `createConfigAndPool` transaction and partially sign it with the
- * freshly-generated config + base-mint Keypairs. Returns the unsigned-but-
- * partial-signed transaction plus the derived addresses; the caller submits it
- * through the wallet adapter (`sendTransaction`).
+ * Stamp a recent blockhash so `partialSign` can compile the message. Callers
+ * must then `sendRawTransaction` (not `connection.sendTransaction`, which
+ * re-fetches a blockhash and drops in-browser signatures).
+ */
+async function preparePartialSign(
+  transaction: Transaction,
+  feePayer: PublicKey,
+  connection: Connection,
+  signers: Keypair[],
+): Promise<void> {
+  transaction.feePayer = feePayer;
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
+  transaction.recentBlockhash = blockhash;
+  transaction.lastValidBlockHeight = lastValidBlockHeight;
+  transaction.partialSign(...signers);
+}
+
+/**
+ * Build `client.creator.createPool` against the shared launchpad PoolConfig.
+ * Partially signs with the in-browser **base mint only** Keypair (not a new config).
  */
 export async function buildLaunchTransaction(
   client: DynamicBondingCurveClient,
   input: LaunchTokenInput,
+): Promise<{ transaction: Transaction; config: PublicKey; baseMint: PublicKey; pool: PublicKey }> {
+  const baseMintKp = Keypair.generate();
+  const pool = derivePoolAddress(input.quoteMint, baseMintKp.publicKey, input.config);
+
+  const transaction = await client.creator.createPool({
+    name: input.name,
+    symbol: input.symbol,
+    uri: input.uri,
+    payer: input.payer,
+    poolCreator: input.payer,
+    config: input.config,
+    baseMint: baseMintKp.publicKey,
+  });
+
+  await preparePartialSign(transaction, input.payer, input.connection, [baseMintKp]);
+
+  return { transaction, config: input.config, baseMint: baseMintKp.publicKey, pool };
+}
+
+/** Input for the one-time partner `createConfig` (admin / script only). */
+export interface CreateLaunchpadConfigInput {
+  payer: PublicKey;
+  quoteMint: PublicKey;
+  connection: Connection;
+  configParameters: ConfigParameters;
+  feeClaimer?: PublicKey;
+  leftoverReceiver?: PublicKey;
+}
+
+/**
+ * One-time admin helper: `client.partner.createConfig` (not used by LaunchForm).
+ * Partially signs the new config Keypair. Print `config` and set
+ * `NEXT_PUBLIC_DBC_CONFIG` to it.
+ */
+export async function buildCreateLaunchpadConfigTransaction(
+  client: DynamicBondingCurveClient,
+  input: CreateLaunchpadConfigInput,
+): Promise<{ transaction: Transaction; config: PublicKey }> {
+  const configKp = Keypair.generate();
+  const transaction = await client.partner.createConfig({
+    ...input.configParameters,
+    config: configKp.publicKey,
+    feeClaimer: input.feeClaimer ?? input.payer,
+    leftoverReceiver: input.leftoverReceiver ?? input.payer,
+    quoteMint: input.quoteMint,
+    payer: input.payer,
+  });
+
+  await preparePartialSign(transaction, input.payer, input.connection, [configKp]);
+
+  return { transaction, config: configKp.publicKey };
+}
+
+/**
+ * @deprecated One-shot config+pool. Product launches must use `buildLaunchTransaction`
+ * (`createPool`) against the shared config. Kept for scripts that need a single-tx
+ * bootstrap when no `DBC_CONFIG` exists yet.
+ */
+export async function buildCreateConfigAndPoolTransaction(
+  client: DynamicBondingCurveClient,
+  input: LaunchTokenInput & { configParameters: ConfigParameters },
 ): Promise<{ transaction: Transaction; config: PublicKey; baseMint: PublicKey; pool: PublicKey }> {
   const configKp = Keypair.generate();
   const baseMintKp = Keypair.generate();
@@ -102,13 +202,7 @@ export async function buildLaunchTransaction(
     },
   });
 
-  transaction.feePayer = input.payer;
-  // config + base mint sign in-browser; the wallet signs via the adapter.
-  // partialSign needs a compiled message, so set a recent blockhash first.
-  const { blockhash, lastValidBlockHeight } = await input.connection.getLatestBlockhash('confirmed');
-  transaction.recentBlockhash = blockhash;
-  transaction.lastValidBlockHeight = lastValidBlockHeight;
-  transaction.partialSign(configKp, baseMintKp);
+  await preparePartialSign(transaction, input.payer, input.connection, [configKp, baseMintKp]);
 
   return { transaction, config: configKp.publicKey, baseMint: baseMintKp.publicKey, pool };
 }

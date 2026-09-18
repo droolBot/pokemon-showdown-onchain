@@ -57,7 +57,7 @@ export interface BuildLaunchCurveInput {
 /**
  * Build a full DBC `ConfigParameters` for an SV151-quoted launch using safe
  * defaults. The returned object can be spread straight into
- * `client.partner.createConfigAndPool(...)`.
+ * `client.partner.createConfig(...)` (one-time launchpad config).
  */
 export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters {
   const partnerLiquidityPercentage = input.partnerLiquidityPercentage ?? 0;

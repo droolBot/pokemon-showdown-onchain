@@ -15,7 +15,7 @@ import {
 } from '@/lib/launch/fractionalize';
 import { DEMO_GRADED_CARDS } from '@/lib/launch/launchCard';
 import { useTreasury } from '@/lib/launch/useTreasury';
-import { buildLaunchTransaction, getDbcClient, getQuoteMint } from '@/lib/meteora/dbc';
+import { buildLaunchTransaction, getDbcClient, getLaunchpadConfig, getQuoteMint } from '@/lib/meteora/dbc';
 
 /**
  * FractionalizeFlow — vault a card, mint fractions, launch vs SV151.
@@ -84,9 +84,9 @@ export function FractionalizeFlow({ embedded = false }: { embedded?: boolean }) 
           name: `${card.name} Fractions`,
           symbol: card.name.replace(/\s+/g, '').slice(0, 10).toUpperCase(),
           uri: 'https://arweave.net/your-metadata.json',
-          configParameters: p.curve,
           payer: publicKey,
           quoteMint: getQuoteMint(cluster),
+          config: getLaunchpadConfig(),
           connection,
         });
         const sig = await sendTransaction(transaction, connection);
