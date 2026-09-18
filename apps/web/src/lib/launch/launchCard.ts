@@ -1,7 +1,7 @@
 /**
  * launchCard — shared glue for launch↔card pairing mechanics.
  *
- * Every mechanic on `/launch` is equal weight. This module holds the shared
+ * Every mechanic on `/launch-lab` is equal weight. This module holds the shared
  * card shape and helpers used by several pairing pages:
  *   - paired-card shape (grade, rarity, value, optional TCG image),
  *   - rarity-scaled curve parameters (a PSA 10 Charizard launch has different

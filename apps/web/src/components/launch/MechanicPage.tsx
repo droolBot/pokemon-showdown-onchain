@@ -59,7 +59,7 @@ export function MechanicPage({ slug }: { slug: string }) {
       <div className="ow-wrap">
         <div className="ow-strip">
           <div className="ow-strip-side">
-            <Link href="/launch" className="ow-back">← All mechanics</Link>
+            <Link href="/launch-lab" className="ow-back">← All mechanics</Link>
           </div>
           <div className="ow-strip-side">
             <span style={{ color: 'var(--ow-ink)' }}>
@@ -79,12 +79,12 @@ export function MechanicPage({ slug }: { slug: string }) {
 
         <nav className="ow-sib" aria-label="Other mechanics">
           {prev && prevMeta ? (
-            <Link href={`/launch/${prev.slug}`} className="ow-sib-link">
+            <Link href={`/launch-lab/${prev.slug}`} className="ow-sib-link">
               ← {prevMeta.name}
             </Link>
           ) : <span />}
           {next && nextMeta ? (
-            <Link href={`/launch/${next.slug}`} className="ow-sib-link">
+            <Link href={`/launch-lab/${next.slug}`} className="ow-sib-link">
               {nextMeta.name} →
             </Link>
           ) : <span />}
@@ -109,7 +109,7 @@ export function MechanicPage({ slug }: { slug: string }) {
         <RevenuePanel cluster={cluster} />
 
         <div className="ow-mech-actions ow-back-row">
-          <Link href="/launch" className="ow-btn ow-btn-ghost"><Icon name="link" size={14} /> Back to all mechanics</Link>
+          <Link href="/launch-lab" className="ow-btn ow-btn-ghost"><Icon name="link" size={14} /> Back to all mechanics</Link>
         </div>
 
         <footer className="ow-footer">

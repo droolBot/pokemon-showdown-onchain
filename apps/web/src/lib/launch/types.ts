@@ -3,7 +3,7 @@
  *
  * Each mechanic is a self-contained TSX module under `lib/mechanics/` that
  * exports a `MechanicModule` (metadata + a React `Demo` component). The hub
- * lists every mechanic at equal weight; `/launch/<slug>` renders one Demo.
+ * lists every mechanic at equal weight; `/launch-lab/<slug>` renders one Demo.
  * There is no in-page MechanicSelector.
  */
 import type { ComponentType } from 'react';

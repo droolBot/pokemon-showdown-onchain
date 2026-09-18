@@ -1,7 +1,7 @@
 /**
  * Mechanic registry — one equal-weight page per launch↔card mechanic.
  * There is no selector and no headline mechanic: the hub lists every route,
- * and `/launch/<slug>` renders that mechanic's full demo.
+ * and `/launch-lab/<slug>` renders that mechanic's full demo.
  *
  * URL table lives in `routes.ts` so Server Components can 404 unknown slugs
  * without importing client Demo modules.

@@ -13,7 +13,7 @@ import {
 } from '@/lib/launch/battle-loop';
 
 /**
- * BattleLoopPanel — a small downstream section on the /launch hub.
+ * BattleLoopPanel — a small downstream section on the /launch-lab hub.
  *
  * Real cards won from any mechanic become usable fighters in the existing
  * Pokémon Showdown arena (via setTeam), driving more activity → more fees →

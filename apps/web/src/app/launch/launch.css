@@ -1,5 +1,5 @@
 /* ============================================================================
-   SV151 LAUNCHPAD  ·  overworld-styled (/launch). Reuses the `.ow` design
+   SV151 LAUNCHPAD  ·  overworld-styled (/launch + /launch-lab). Reuses the `.ow` design
    language from overworld.css and adds launchpad surfaces: launch form,
    per-page mechanic stage, prize reveals, pool cards, raid raffle.
    Namespaced under `.ow-launch` so it never leaks into the rest of the app.

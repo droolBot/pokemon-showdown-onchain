@@ -19,7 +19,7 @@ import { buildLaunchTransaction, getDbcClient, getQuoteMint } from '@/lib/meteor
 
 /**
  * FractionalizeFlow — vault a card, mint fractions, launch vs SV151.
- * Used on `/launch/fractionalize`. Equal weight with every other mechanic.
+ * Used on `/launch-lab/fractionalize`. Equal weight with every other mechanic.
  */
 const SAMPLE_CARDS: PairedCard[] = DEMO_GRADED_CARDS;
 

@@ -1,6 +1,7 @@
 /**
  * Launch mechanic URL table — data only, safe to import from Server Components.
  * Demo modules live in `registry.ts` (client).
+ * Slugs live under `/launch-lab/<slug>`; the product launch form is `/launch`.
  */
 export interface MechanicRoute {
   slug: string;

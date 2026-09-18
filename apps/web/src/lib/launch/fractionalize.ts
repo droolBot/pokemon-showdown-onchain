@@ -1,7 +1,7 @@
 /**
  * fractionalize — vault a graded card NFT, mint fungible fractions, launch
  * those fractions on Meteora DBC vs SV151. Equal-weight with every other
- * `/launch/<slug>` mechanic (not a headline primitive).
+ * `/launch-lab/<slug>` mechanic (not a headline primitive).
  *
  * DBC pairs fungible↔fungible, so the NFT stays in a vault PDA. Buy the
  * fraction on the curve = buy a piece of the card. Redeem: burn the threshold
