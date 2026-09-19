@@ -20,6 +20,7 @@ import {
   TokenType,
   TokenAuthorityOption,
   BaseFeeMode,
+  type BaseFeeParams,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 
 /** Input shape for the safe-defaults curve builder (all amounts in UI units). */
@@ -41,8 +42,13 @@ export interface BuildLaunchCurveInput {
   partnerPermanentLockedLiquidityPercentage?: number;
   creatorLiquidityPercentage?: number;
   creatorPermanentLockedLiquidityPercentage?: number;
-  /** Trading-fee bps taken on every swap (25–9900). */
+  /** Trading-fee bps taken on every swap (25–9900). Starting fee when a scheduler is on. */
   baseFeeBps?: number;
+  endingFeeBps?: number;
+  numberOfPeriod?: number;
+  totalDuration?: number;
+  baseFeeMode?: BaseFeeMode.FeeSchedulerLinear | BaseFeeMode.FeeSchedulerExponential;
+  dynamicFeeEnabled?: boolean;
   /** % of trading fee routed to the creator (0–100). 0 = all to partner. */
   creatorTradingFeePercentage?: number;
   /** Pool creation fee, in SOL UI units (0.001–100). */
@@ -50,31 +56,42 @@ export interface BuildLaunchCurveInput {
   /** Migration fee % (0–99) and the creator's share of that fee (0–100). */
   migrationFeePercentage?: number;
   migrationCreatorFeePercentage?: number;
+  migrationFeeOption?: MigrationFeeOption;
+  tokenAuthorityOption?: TokenAuthorityOption;
   /** Use a time-based activation (recommended) vs slot-based. */
   activationType?: ActivationType;
 }
 
 /**
- * Locked product `/launch` PoolConfig knobs. One shared config for the pad —
- * do not invent a second curve builder. `buildLaunchCurve` remains the only
- * builder; this is just the pinned input (start ~3k SV151 / graduate ~80k).
+ * Product `/launch` PoolConfig knobs — PerpsPad SOL **standard** (3x) template
+ * copied from on-chain config `AfDxbH6iSTCbzAGFXhgWViqvE4Nzd45as8jqVK26tEjw`
+ * (PONSTONK; identical to other live SOL standard configs e.g. HELEKET).
+ * Quote mint / feeClaimer stay ours (SV151 + treasury), not PerpsPad’s.
  */
 export const LAUNCHPAD_CURVE_INPUT: BuildLaunchCurveInput = {
-  totalTokenSupply: 1_000_000_000_000,
+  totalTokenSupply: 1_000_000_000,
   tokenBaseDecimal: 6,
   tokenQuoteDecimal: 6,
   leftover: 0,
-  initialMarketCap: 3_000,
-  migrationMarketCap: 80_000,
+  initialMarketCap: 34,
+  migrationMarketCap: 460,
   partnerLiquidityPercentage: 0,
-  partnerPermanentLockedLiquidityPercentage: 100,
+  partnerPermanentLockedLiquidityPercentage: 50,
   creatorLiquidityPercentage: 0,
-  creatorPermanentLockedLiquidityPercentage: 0,
-  baseFeeBps: 100,
-  creatorTradingFeePercentage: 50,
+  creatorPermanentLockedLiquidityPercentage: 50,
+  baseFeeBps: 400,
+  endingFeeBps: 250,
+  numberOfPeriod: 60,
+  totalDuration: 300,
+  baseFeeMode: BaseFeeMode.FeeSchedulerExponential,
+  dynamicFeeEnabled: true,
+  creatorTradingFeePercentage: 0,
   poolCreationFee: 0,
   migrationFeePercentage: 0,
   migrationCreatorFeePercentage: 0,
+  migrationFeeOption: MigrationFeeOption.FixedBps100,
+  tokenAuthorityOption: TokenAuthorityOption.CreatorUpdateAuthority,
+  activationType: ActivationType.Slot,
 };
 
 /** `ConfigParameters` for the one partner PoolConfig (admin `createConfig`). */
@@ -96,28 +113,34 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
     input.creatorPermanentLockedLiquidityPercentage ?? 0;
 
   const baseFeeBps = input.baseFeeBps ?? 100; // 1%
-  const endingFeeBps = baseFeeBps;
+  const endingFeeBps = input.endingFeeBps ?? baseFeeBps;
+  const numberOfPeriod = input.numberOfPeriod ?? 0;
+  const totalDuration = input.totalDuration ?? 0;
+  const baseFeeMode = input.baseFeeMode ?? BaseFeeMode.FeeSchedulerLinear;
+  const migrationFeeOption = input.migrationFeeOption ?? MigrationFeeOption.Customizable;
+
+  const baseFeeParams: BaseFeeParams = {
+    baseFeeMode,
+    feeSchedulerParam: {
+      startingFeeBps: baseFeeBps,
+      endingFeeBps,
+      numberOfPeriod,
+      totalDuration,
+    },
+  };
 
   const buildParams: BuildCurveWithMarketCapParams = {
     token: {
       tokenType: TokenType.SPLToken,
       tokenBaseDecimal: input.tokenBaseDecimal,
       tokenQuoteDecimal: input.tokenQuoteDecimal,
-      tokenAuthorityOption: TokenAuthorityOption.Immutable,
+      tokenAuthorityOption: input.tokenAuthorityOption ?? TokenAuthorityOption.Immutable,
       totalTokenSupply: input.totalTokenSupply,
       leftover: input.leftover ?? 0,
     },
     fee: {
-      baseFeeParams: {
-        baseFeeMode: BaseFeeMode.FeeSchedulerLinear,
-        feeSchedulerParam: {
-          startingFeeBps: baseFeeBps,
-          endingFeeBps,
-          numberOfPeriod: 0,
-          totalDuration: 0,
-        },
-      },
-      dynamicFeeEnabled: false,
+      baseFeeParams,
+      dynamicFeeEnabled: input.dynamicFeeEnabled ?? false,
       collectFeeMode: CollectFeeMode.QuoteToken,
       creatorTradingFeePercentage: input.creatorTradingFeePercentage ?? 0,
       poolCreationFee: input.poolCreationFee ?? 0,
@@ -125,7 +148,7 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
-      migrationFeeOption: MigrationFeeOption.Customizable,
+      migrationFeeOption,
       migrationFee: {
         feePercentage: input.migrationFeePercentage ?? 0,
         creatorFeePercentage: input.migrationCreatorFeePercentage ?? 0,
@@ -150,14 +173,15 @@ export function buildLaunchCurve(input: BuildLaunchCurveInput): ConfigParameters
   };
 
   const config = buildCurveWithMarketCap(buildParams);
-  // The on-chain DBC program rejects an all-zero migrated pool fee when the
-  // migration fee option is Customizable (it expects explicit DAMM v2 fees).
-  // Set a valid flat 1% pool fee (range [10, 1000] bps).
-  config.migratedPoolFee = {
-    collectFeeMode: CollectFeeMode.QuoteToken,
-    dynamicFee: 0, // Disabled
-    poolFeeBps: 100, // 1%
-  };
+  // Customizable DAMM v2 rejects an all-zero migrated pool fee. FixedBps*
+  // options (PerpsPad uses FixedBps100) leave migratedPoolFee at zeros.
+  if (migrationFeeOption === MigrationFeeOption.Customizable) {
+    config.migratedPoolFee = {
+      collectFeeMode: CollectFeeMode.QuoteToken,
+      dynamicFee: 0,
+      poolFeeBps: 100,
+    };
+  }
   config.compoundingFeeBps = 0;
   return config;
 }

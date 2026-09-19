@@ -1,7 +1,8 @@
 /**
  * create-launchpad-config.ts — one-time partner `createConfig` for the SV151 launchpad.
  *
- * Same locked params as POST /api/launch/config (`buildLaunchpadConfigParameters`).
+ * Same params as POST /api/launch/config (`buildLaunchpadConfigParameters` =
+ * PerpsPad SOL standard knobs, SV151 quote + treasury claimer).
  * Signs with `LAUNCHPAD_AUTHORITY` (env) or `--keypair`. feeClaimer + leftover
  * receiver = `TREASURY_WALLET`. Idempotent if `NEXT_PUBLIC_DBC_CONFIG` exists
  * on-chain. Does not run from CI — operators invoke this (or the admin route).
