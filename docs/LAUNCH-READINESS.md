@@ -107,3 +107,28 @@ Hardening already done for hosting: every Redis connection has an error handler
 settings), card images use plain `<img>` (real cNFT art from any host loads),
 all dev/mutating routes are `NODE_ENV=production`-gated, no secrets in the client
 bundle.
+
+## SV151 launchpad (mainnet-beta)
+
+Product launches call Meteora `createPool` on **mainnet-beta** against one shared
+PoolConfig. The server generates the base mint, partial-signs it, and returns
+the transaction. The browser never receives a mint private key, and client
+payloads that include `vanityMintPrivateKey` are rejected.
+
+`createConfig` stays an explicit admin action (`POST /api/launch/config` or
+`apps/web/scripts/create-launchpad-config.ts`). It is not sent by the launch
+form and must not be fired from CI.
+
+Required env:
+
+| Name | Role |
+| --- | --- |
+| `LAUNCHPAD_AUTHORITY` | Server signer for the one-time `createConfig` only |
+| `LAUNCHPAD_ADMIN_SECRET` | Header/body secret for `POST /api/launch/config` |
+| `TREASURY_WALLET` | feeClaimer and leftover receiver (`21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo` if unset) |
+| `NEXT_PUBLIC_DBC_CONFIG` | Shared PoolConfig pubkey. **Unset until createConfig lands. Set it, then rebuild the Next app.** Launch refuses to send a pool tx while it is empty. |
+| `HELIUS_API_KEY` | Server RPC. The markets board needs it for `getProgramAccounts`. |
+
+Quote units on that config: `initialMarketCap` **8567.497619440008** SV151 and
+`migrationMarketCap` **228466.60318506687** SV151. Supply, fees, LP, and DAMM v2
+stay the locked PerpsPad standard. Quote mint `SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g`.

@@ -7,14 +7,16 @@ import {
   TokenAuthorityOption,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { buildLaunchpadConfigParameters, LAUNCHPAD_CURVE_INPUT } from '../curve';
+import { quoteUiPerToken } from '../price';
 
 describe('PerpsPad-copied launchpad PoolConfig curve input', () => {
-  it('pins PerpsPad SOL standard knobs (1B, 34/460 quote mcap, 4%→2.5% exp fee, 50/50 lock)', () => {
+  it('pins PerpsPad SOL standard knobs (1B, SV151 $3k/$80k mcap, 4%→2.5% exp fee, 50/50 lock)', () => {
     expect(LAUNCHPAD_CURVE_INPUT.totalTokenSupply).toBe(1_000_000_000);
     expect(LAUNCHPAD_CURVE_INPUT.tokenBaseDecimal).toBe(6);
     expect(LAUNCHPAD_CURVE_INPUT.tokenQuoteDecimal).toBe(6);
-    expect(LAUNCHPAD_CURVE_INPUT.initialMarketCap).toBe(34);
-    expect(LAUNCHPAD_CURVE_INPUT.migrationMarketCap).toBe(460);
+    // 34 / 460 was the SOL-unit template. SV151 uses the dollar conversion.
+    expect(LAUNCHPAD_CURVE_INPUT.initialMarketCap).toBe(8567.497619440008);
+    expect(LAUNCHPAD_CURVE_INPUT.migrationMarketCap).toBe(228466.60318506687);
     expect(LAUNCHPAD_CURVE_INPUT.baseFeeBps).toBe(400);
     expect(LAUNCHPAD_CURVE_INPUT.endingFeeBps).toBe(250);
     expect(LAUNCHPAD_CURVE_INPUT.numberOfPeriod).toBe(60);
@@ -54,5 +56,13 @@ describe('PerpsPad-copied launchpad PoolConfig curve input', () => {
     expect(cfg.migratedPoolFee.poolFeeBps).toBe(0);
     expect(cfg.migratedPoolFee.dynamicFee).toBe(0);
     expect(Number(cfg.poolCreationFee)).toBe(0);
+  });
+
+  it('sqrt start price matches the SV151 initial market cap', () => {
+    const cfg = buildLaunchpadConfigParameters();
+    const price = quoteUiPerToken(BigInt(cfg.sqrtStartPrice.toString()));
+    const expected = LAUNCHPAD_CURVE_INPUT.initialMarketCap / LAUNCHPAD_CURVE_INPUT.totalTokenSupply;
+    expect(Math.abs(price - expected) / expected).toBeLessThan(0.02);
+    expect(cfg.migrationQuoteThreshold.toString()).toBe('37064799839');
   });
 });

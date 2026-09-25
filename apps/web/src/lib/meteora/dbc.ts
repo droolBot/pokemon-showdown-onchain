@@ -4,16 +4,19 @@
  * The quote mint is **locked to SV151** (`SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g`).
  * The launchpad uses **one partner PoolConfig** (`NEXT_PUBLIC_DBC_CONFIG`). Each
  * user launch is `client.creator.createPool` — not `createConfigAndPool`.
- * Only the base mint Keypair is generated in-browser and `partialSign`-ed;
+ * The base mint Keypair is generated on the server and `partialSign`-ed there;
  * the wallet never sees its secret key.
  *
  * `createConfigAndPool` is kept as `buildCreateLaunchpadConfigTransaction` for
  * the one-time admin/script that creates the shared config.
  *
- * Pool `createPool` is client-side. The one-time partner `createConfig` is
- * signed by `LAUNCHPAD_AUTHORITY` on POST `/api/launch/config` (or the operator
- * script) — the authority secret never ships to the browser.
+ * Product `createPool` is built on the server. The base-mint Keypair is
+ * generated there, `partialSign`ed, and discarded — the browser only receives
+ * a serialized transaction and never a mint secret. The one-time partner
+ * `createConfig` is signed by `LAUNCHPAD_AUTHORITY` on POST `/api/launch/config`
+ * (or the operator script) — the authority secret never ships to the browser.
  */
+import BN from 'bn.js';
 import { Connection, Keypair, PublicKey, type Transaction } from '@solana/web3.js';
 import {
   DynamicBondingCurveClient,
@@ -143,30 +146,90 @@ async function preparePartialSign(
   transaction.partialSign(...signers);
 }
 
+export interface ServerPoolInput extends LaunchTokenInput {
+  /** Mint keypair created in this process. Never send the secret to a browser. */
+  baseMint: Keypair;
+  /** Optional dev buy, quote raw units (SV151, 6 decimals). */
+  devBuyRaw?: bigint;
+  /** Minimum base tokens out for the dev buy, raw units. */
+  minimumAmountOut?: bigint;
+}
+
 /**
- * Build `client.creator.createPool` against the shared launchpad PoolConfig.
- * Partially signs with the in-browser **base mint only** Keypair (not a new config).
+ * Build `createPool` (and an optional first buy) against the shared PoolConfig.
+ * Partially signs with the caller-supplied base mint only — not a new config.
+ * Product launches call this from a Node route. Node scripts may too.
+ */
+export async function buildServerPoolTransaction(
+  client: DynamicBondingCurveClient,
+  input: ServerPoolInput,
+): Promise<{ transaction: Transaction; config: PublicKey; baseMint: PublicKey; pool: PublicKey }> {
+  const pool = derivePoolAddress(input.quoteMint, input.baseMint.publicKey, input.config);
+  const devBuy = input.devBuyRaw ?? 0n;
+  const transaction =
+    devBuy > 0n
+      ? await client.creator.createPoolWithFirstBuy({
+          createPoolParam: {
+            name: input.name,
+            symbol: input.symbol,
+            uri: input.uri,
+            payer: input.payer,
+            poolCreator: input.payer,
+            config: input.config,
+            baseMint: input.baseMint.publicKey,
+          },
+          firstBuyParam: {
+            buyer: input.payer,
+            buyAmount: new BN(devBuy.toString()),
+            minimumAmountOut: new BN((input.minimumAmountOut ?? 1n).toString()),
+            referralTokenAccount: null,
+          },
+        })
+      : await client.creator.createPool({
+          name: input.name,
+          symbol: input.symbol,
+          uri: input.uri,
+          payer: input.payer,
+          poolCreator: input.payer,
+          config: input.config,
+          baseMint: input.baseMint.publicKey,
+        });
+
+  await preparePartialSign(transaction, input.payer, input.connection, [input.baseMint]);
+  return { transaction, config: input.config, baseMint: input.baseMint.publicKey, pool };
+}
+
+/**
+ * Browser entry is closed. Mint secrets stay on the server
+ * (`POST /api/launch/prepare` → `buildServerPoolTransaction`).
+ *
+ * Previous in-browser path, kept as reference:
+ *
+ * export async function buildLaunchTransaction(client, input) {
+ *   const baseMintKp = Keypair.generate();
+ *   const pool = derivePoolAddress(input.quoteMint, baseMintKp.publicKey, input.config);
+ *   const transaction = await client.creator.createPool({
+ *     name: input.name, symbol: input.symbol, uri: input.uri,
+ *     payer: input.payer, poolCreator: input.payer,
+ *     config: input.config, baseMint: baseMintKp.publicKey,
+ *   });
+ *   await preparePartialSign(transaction, input.payer, input.connection, [baseMintKp]);
+ *   return { transaction, config: input.config, baseMint: baseMintKp.publicKey, pool };
+ * }
  */
 export async function buildLaunchTransaction(
   client: DynamicBondingCurveClient,
   input: LaunchTokenInput,
 ): Promise<{ transaction: Transaction; config: PublicKey; baseMint: PublicKey; pool: PublicKey }> {
-  const baseMintKp = Keypair.generate();
-  const pool = derivePoolAddress(input.quoteMint, baseMintKp.publicKey, input.config);
-
-  const transaction = await client.creator.createPool({
-    name: input.name,
-    symbol: input.symbol,
-    uri: input.uri,
-    payer: input.payer,
-    poolCreator: input.payer,
-    config: input.config,
-    baseMint: baseMintKp.publicKey,
-  });
-
-  await preparePartialSign(transaction, input.payer, input.connection, [baseMintKp]);
-
-  return { transaction, config: input.config, baseMint: baseMintKp.publicKey, pool };
+  if (typeof window !== 'undefined') {
+    throw new Error(
+      'Mint keypairs are not created in the browser. Use POST /api/launch/prepare.',
+    );
+  }
+  // Node-only callers (the devnet script) still need a local mint. The secret
+  // stays in this process. Prefer `buildServerPoolTransaction` when the key already exists.
+  const baseMint = Keypair.generate();
+  return buildServerPoolTransaction(client, { ...input, baseMint });
 }
 
 /** Input for the one-time partner `createConfig` (admin / script only). */

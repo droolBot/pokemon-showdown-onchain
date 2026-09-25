@@ -73,8 +73,14 @@ export const LAUNCHPAD_CURVE_INPUT: BuildLaunchCurveInput = {
   tokenBaseDecimal: 6,
   tokenQuoteDecimal: 6,
   leftover: 0,
-  initialMarketCap: 34,
-  migrationMarketCap: 460,
+  // PerpsPad SOL standard was 34 / 460 quote units. On an SV151 pair those
+  // dollars sit under the keeper bar, so the one-time config uses the
+  // $3,000 / $80,000 print (Jupiter SV151 usdPrice 0.35016058752008,
+  // 2026-09-25T08:21:12Z). Fees, supply, LP, and DAMM v2 stay the standard.
+  // initialMarketCap: 34,
+  // migrationMarketCap: 460,
+  initialMarketCap: 8567.497619440008,
+  migrationMarketCap: 228466.60318506687,
   partnerLiquidityPercentage: 0,
   partnerPermanentLockedLiquidityPercentage: 50,
   creatorLiquidityPercentage: 0,

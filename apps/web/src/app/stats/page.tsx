@@ -1,0 +1,50 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
+
+type Board = {
+  configSet?: boolean;
+  config?: string | null;
+  quoteMint?: string;
+  treasury?: string;
+  sv151Usd?: number | null;
+  totals?: { count: number; volume24hUsd: number | null; tvlUsd: number | null; feesQuote: number };
+  markets?: { migrated: boolean; curveProgress: number | null }[];
+  indexNote?: string | null;
+  error?: string;
+};
+
+export default function StatsPage() {
+  const [board, setBoard] = useState<Board | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/launch/board')
+      .then((r) => r.json())
+      .then((body: Board) => setBoard(body))
+      .catch(() => setErr('Stats are unavailable.'));
+  }, []);
+  const markets = board?.markets ?? [];
+  const graduated = markets.filter((m) => m.migrated).length;
+  const filling = markets.filter((m) => !m.migrated && (m.curveProgress ?? 0) > 0).length;
+  return (
+    <PadFrame kicker="■ STATS" title="Pad stats" lede="Counts from pools this app can read on mainnet-beta.">
+      {err && <p className="ow-empty">{err}</p>}
+      {board?.indexNote && <p className="ow-empty">{board.indexNote}</p>}
+      {!board && !err && <p className="ow-empty">Loading stats…</p>}
+      {board && (
+        <>
+          <div className="pad-stats">
+            <div className="pad-stat"><span>Markets</span><strong>{board.totals?.count ?? 0}</strong><small>{graduated} graduated · {filling} trading</small></div>
+            <div className="pad-stat"><span>24h volume</span><strong>{fmtUsd(board.totals?.volume24hUsd)}</strong><small>Indexed trades</small></div>
+            <div className="pad-stat"><span>Value locked</span><strong>{fmtUsd(board.totals?.tvlUsd)}</strong><small>Quote reserves</small></div>
+            <div className="pad-stat"><span>Fees</span><strong>{fmtQuote(board.totals?.feesQuote)}</strong><small>SV151 unclaimed</small></div>
+            <div className="pad-stat"><span>SV151</span><strong>{fmtUsd(board.sv151Usd)}</strong><small>Jupiter print</small></div>
+            <div className="pad-stat"><span>Config</span><strong>{board.configSet ? 'Set' : 'Unset'}</strong><small>{board.config ? 'Pubkey saved' : 'Launch refused'}</small></div>
+          </div>
+          <p className="pad-note">Source: Meteora DBC accounts for the shared config, plus launches saved by this app. Volume only includes trades the RPC returned.</p>
+        </>
+      )}
+    </PadFrame>
+  );
+}

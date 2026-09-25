@@ -13,6 +13,7 @@ coverage/
 .vercel/
 .runtime/
 .shots/
+.data/
 
 # secrets / keypairs (defense-in-depth — never commit these)
 *.pem

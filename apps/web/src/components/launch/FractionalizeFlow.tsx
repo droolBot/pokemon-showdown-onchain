@@ -15,7 +15,9 @@ import {
 } from '@/lib/launch/fractionalize';
 import { DEMO_GRADED_CARDS } from '@/lib/launch/launchCard';
 import { useTreasury } from '@/lib/launch/useTreasury';
-import { buildLaunchTransaction, getDbcClient, getLaunchpadConfig, getQuoteMint } from '@/lib/meteora/dbc';
+import { Transaction } from '@solana/web3.js';
+// Browser mint keypairs are closed. The old import built the pool in the client:
+// import { buildLaunchTransaction, getDbcClient, getLaunchpadConfig, getQuoteMint } from '@/lib/meteora/dbc';
 
 /**
  * FractionalizeFlow — vault a card, mint fractions, launch vs SV151.
@@ -27,7 +29,9 @@ type Step = 'pick' | 'vault' | 'fractionalize' | 'launch' | 'live';
 
 export function FractionalizeFlow({ embedded = false }: { embedded?: boolean }) {
   const { connection } = useConnection();
-  const { publicKey, sendTransaction } = useWallet();
+  const { publicKey, signTransaction } = useWallet();
+  // sendTransaction used to submit a client-built pool tx:
+  // const { publicKey, sendTransaction } = useWallet();
   const network = useNetwork();
   const cluster = network?.cluster ?? 'mainnet-beta';
   const t = useTreasury(cluster);
@@ -72,29 +76,44 @@ export function FractionalizeFlow({ embedded = false }: { embedded?: boolean }) 
   };
 
   const launch = async () => {
-    if (!publicKey || !sendTransaction || !card) return setErr('Connect a wallet first');
+    if (!publicKey || !signTransaction || !card) return setErr('Connect a wallet first');
     setBusy(true);
     setErr(null);
     setDbcSig(null);
     try {
       const p = planFractionalLaunch(card, fractions, cluster);
       try {
-        const client = getDbcClient(connection);
-        const { transaction, config, baseMint, pool } = await buildLaunchTransaction(client, {
-          name: `${card.name} Fractions`,
-          symbol: card.name.replace(/\s+/g, '').slice(0, 10).toUpperCase(),
-          uri: 'https://arweave.net/your-metadata.json',
-          payer: publicKey,
-          quoteMint: getQuoteMint(cluster),
-          config: getLaunchpadConfig(),
-          connection,
+        if (!signTransaction) throw new Error('Connect a wallet that can sign');
+        const prep = await fetch('/api/launch/prepare', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: `${card.name} Fractions`.slice(0, 32),
+            symbol: card.name.replace(/[^a-z0-9]/gi, '').slice(0, 10).toUpperCase() || 'FRAC',
+            description: `Fractions of ${card.name}`,
+            payer: publicKey.toBase58(),
+            devBuy: '0',
+          }),
         });
-        const sig = await sendTransaction(transaction, connection);
-        await connection.confirmTransaction(sig, 'confirmed');
-        setDbcSig(sig);
-        p.baseMint = baseMint;
-        void config;
-        void pool;
+        const prepared = (await prep.json()) as { tx?: string; mint?: string; error?: string };
+        if (!prep.ok || !prepared.tx || !prepared.mint) throw new Error(prepared.error || 'prepare failed');
+        const signed = await signTransaction(Transaction.from(Buffer.from(prepared.tx, 'base64')));
+        const submit = await fetch('/api/launch/submit', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            mint: prepared.mint,
+            signedTx: Buffer.from(signed.serialize()).toString('base64'),
+          }),
+        });
+        const done = (await submit.json()) as { signature?: string; error?: string };
+        if (!submit.ok || !done.signature) throw new Error(done.error || 'submit failed');
+        setDbcSig(done.signature);
+        // p.baseMint is a PublicKey on the demo plan. The live mint is the
+        // signature's companion on the coin page (`/token/${prepared.mint}`).
+        // p.baseMint = new PublicKey(prepared.mint);
+        void prepared.mint;
+        void connection;
       } catch (e) {
         setErr(
           e instanceof Error

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { buildLaunchCurve, type BuildLaunchCurveInput } from '@/lib/meteora/curve';
+import { payloadHasSecret } from '@/lib/launch/guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,9 @@ export async function POST(req: NextRequest) {
     body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: 'invalid JSON' }, { status: 400 });
+  }
+  if (payloadHasSecret(body)) {
+    return NextResponse.json({ error: 'mint secrets are not accepted' }, { status: 400 });
   }
   if (!body.name || !body.symbol) {
     return NextResponse.json({ error: 'name and symbol required' }, { status: 400 });

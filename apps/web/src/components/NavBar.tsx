@@ -14,6 +14,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const LINKS = [
   { href: '/launch', label: 'Launch', featureId: 'launch', mockOnly: false },
+  { href: '/markets', label: 'Launches', featureId: null, mockOnly: false },
   { href: '/pokedex', label: 'Pokédex', featureId: 'pokedex', mockOnly: false },
   { href: '/collection', label: 'Collection', featureId: null, mockOnly: false },
   { href: '/market', label: 'Market', featureId: 'market', mockOnly: false },
@@ -129,7 +130,7 @@ export function NavBar() {
               href={l.href}
               label={l.label}
               featureId={l.featureId}
-              active={pathname === l.href}
+              active={pathname === l.href || (l.href === '/markets' && pathname.startsWith('/token/'))}
               signedIn={signedIn}
             />
           ))}
@@ -191,7 +192,26 @@ export function NavBar() {
                   href={l.href}
                   label={l.label}
                   featureId={l.featureId}
-                  active={pathname === l.href}
+                  active={pathname === l.href || (l.href === '/markets' && pathname.startsWith('/token/'))}
+                  onNavigate={closeDrawer}
+                  signedIn={signedIn}
+                />
+              ))}
+              <p className="pad-drawer-label">Launchpad</p>
+              {[
+                ['/quote', 'Quote'],
+                ['/rewards', 'Rewards'],
+                ['/portfolio', 'Portfolio'],
+                ['/stats', 'Stats'],
+                ['/docs', 'Docs'],
+                ['/security', 'Security'],
+              ].map(([href, label]) => (
+                <NavLink
+                  key={href}
+                  href={href!}
+                  label={label!}
+                  featureId={null}
+                  active={pathname === href}
                   onNavigate={closeDrawer}
                   signedIn={signedIn}
                 />

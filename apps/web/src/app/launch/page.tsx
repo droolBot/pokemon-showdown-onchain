@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useNetwork } from '@/components/Providers';
 import { LaunchHero } from '@/components/launch/LaunchHero';
 import { LaunchForm } from '@/components/launch/LaunchForm';
+import { PadNav } from '@/components/pad/PadChrome';
 import './launch.css';
 
 /**
@@ -19,6 +20,7 @@ export default function LaunchPage() {
       <div className="ow-bg" aria-hidden><span className="ow-burst" /></div>
 
       <div className="ow-wrap">
+        <PadNav />
         <div className="ow-strip">
           <div className="ow-strip-side"><span>Launch pad</span><span>paired vs SV151</span></div>
           <div className="ow-strip-side"><span style={{ color: 'var(--ow-ink)' }}>SV151 QUOTE</span><span style={{ color: 'var(--ow-ink)' }}>{cluster.toUpperCase()}</span></div>

@@ -2719,3 +2719,107 @@ html, body {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* ======================================================================
+   SV151 launchpad surfaces (markets, coin, quote, rewards, portfolio)
+   ====================================================================== */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.ow-field textarea {
+  font-family: var(--ow-pixel, 'Space Grotesk', sans-serif);
+  font-size: 15px; text-transform: none; letter-spacing: 0;
+  color: var(--ow-ink, var(--ink)); background: var(--ow-parch-2, var(--panel-2));
+  border: 3px solid var(--ow-ink, var(--ink)); padding: 9px 11px; outline: none; resize: vertical;
+}
+.pad { padding-bottom: 48px; }
+.pad-nav {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px;
+}
+.pad-nav-link {
+  font-family: var(--ow-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ow-ink, var(--ink)); text-decoration: none;
+  border: 2px solid var(--ow-ink, var(--ink)); padding: 7px 10px;
+  background: var(--ow-card, #fff);
+}
+.pad-nav-link.active, .pad-nav-link:hover { background: var(--ow-red, var(--red)); color: #fff; }
+.pad-head { align-items: flex-end; }
+.pad-lede {
+  flex-basis: 100%; margin: 0; max-width: 640px;
+  font-size: 14px; line-height: 1.5; color: var(--ow-ink-2, var(--muted));
+}
+.pad-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.pad-stat, .pad-quote-card, .pad-chart, .pad-preview, .pad-prose, .pad-coin-side {
+  border: 3px solid var(--ow-ink, var(--ink));
+  background: var(--ow-card, #fff);
+  box-shadow: 4px 4px 0 0 var(--ow-ink, var(--ink));
+}
+.pad-stat { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.pad-stat span, .pad-chart-meta span { font-family: var(--ow-mono, monospace); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ow-mut, var(--muted)); }
+.pad-stat strong { font-size: 22px; }
+.pad-stat small, .pad-note { color: var(--ow-ink-2, var(--muted)); font-size: 12px; }
+.pad-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.pad-tabs { display: flex; border: 3px solid var(--ow-ink, var(--ink)); }
+.pad-tabs button {
+  background: var(--ow-card, #fff); border: 0; border-right: 2px solid var(--ow-ink, var(--ink));
+  padding: 8px 12px; cursor: pointer; font-weight: 700;
+}
+.pad-tabs button:last-child { border-right: 0; }
+.pad-tabs button.active { background: var(--ow-red, var(--red)); color: #fff; }
+.pad-search input, .pad-sort select, .pad-pager select {
+  border: 3px solid var(--ow-ink, var(--ink)); background: #fff; padding: 8px 10px; font: inherit;
+}
+.pad-table-scroll { overflow-x: auto; margin-bottom: 12px; }
+.pad-table { width: 100%; border-collapse: collapse; background: #fff; border: 3px solid var(--ow-ink, var(--ink)); }
+.pad-table th, .pad-table td { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--ow-ink, var(--ink)); vertical-align: middle; font-size: 14px; }
+.pad-table th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.pad-id { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.pad-id b { display: block; }
+.pad-id small { color: var(--ow-mut, var(--muted)); }
+.pad-id img, .pad-avatar {
+  width: 36px; height: 36px; object-fit: cover; border: 2px solid var(--ow-ink, var(--ink)); background: var(--ow-parch-2, var(--panel-2));
+}
+.pad-avatar { display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+.pad-avatar.lg, .pad-coin-id img { width: 64px; height: 64px; }
+.pad-curve { height: 8px; background: var(--ow-parch-2, var(--panel-2)); border: 2px solid var(--ow-ink, var(--ink)); }
+.pad-curve span { display: block; height: 100%; background: var(--ow-red, var(--red)); }
+.pad-curve.tall { height: 14px; margin: 8px 0; }
+.pad-pager { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pad-chart { padding: 12px; margin-bottom: 12px; }
+.pad-chart-svg { width: 100%; height: auto; display: block; }
+.pad-chart-grid { stroke: rgba(10,10,12,0.12); stroke-width: 1; }
+.pad-chart-cross { stroke: rgba(10,10,12,0.45); stroke-dasharray: 3 3; }
+.pad-chart-empty { display: grid; place-items: center; text-align: center; padding: 24px; }
+.pad-chart-meta { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.pad-coin { display: grid; grid-template-columns: 1.6fr 0.8fr; gap: 16px; }
+.pad-coin-side { padding: 14px; }
+.pad-coin-side dl { margin: 0; display: grid; gap: 10px; }
+.pad-coin-side dt { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-mut, var(--muted)); }
+.pad-coin-side dd { margin: 0; font-weight: 700; }
+.pad-coin-side dd small, .pad-links { display: block; font-weight: 500; }
+.pad-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pad-links a { color: var(--ow-red, var(--red)); }
+.pad-sub { font-size: 18px; margin: 8px 0; }
+.pad-holders { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pad-holders li { display: flex; justify-content: space-between; gap: 8px; font-family: var(--ow-mono, monospace); font-size: 12px; }
+.pad-up { color: #15803d; }
+.pad-down { color: #b91c1c; }
+.pad-quote-card { display: grid; gap: 10px; padding: 16px; color: inherit; text-decoration: none; }
+.pad-quote-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.pad-prose { padding: 18px 18px 8px; display: grid; gap: 8px; }
+.pad-prose h2 { margin: 12px 0 0; font-size: 22px; }
+.pad-prose p, .pad-prose li { font-size: 14.5px; line-height: 1.55; }
+.pad-prose code { font-size: 12px; }
+.pad-docs { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+.pad-docs-nav { display: flex; flex-direction: column; gap: 6px; }
+.pad-docs-nav a { color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 650; }
+.pad-preview { padding: 12px; display: grid; gap: 8px; }
+.pad-missing { padding: 48px 0 80px; display: grid; gap: 12px; }
+.pad-drawer-label {
+  margin: 10px 0 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+@media (max-width: 900px) {
+  .pad-stats, .pad-coin, .pad-docs, .pad-quote-card dl { grid-template-columns: 1fr; }
+}
