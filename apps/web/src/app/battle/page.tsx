@@ -276,9 +276,14 @@ export default function BattlePage() {
         SystemProgram.transfer({ fromPubkey: w.publicKey, toPubkey: new PublicKey(escrow), lamports }),
       );
       const sig = await w.sendTransaction(tx, conn);
-      await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+      // Report straight away — the server verifies on-chain itself (and keeps
+      // polling), so a slow/timed-out confirm here can't strand a paid stake.
       socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
-      setStatus('Stake confirmed — waiting for your opponent…');
+      const confirming = 'Stake sent — confirming on-chain…';
+      setStatus(confirming);
+      await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed').catch(() => {});
+      // the server's own verdict (wager:deposit-update) may already be showing — keep it
+      setStatus((s) => (s === confirming ? 'Stake sent — waiting for your opponent…' : s));
     } catch (e) {
       const m = e instanceof Error ? e.message : 'error';
       setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake — wager cancelled.' : 'Stake failed: ' + m);
@@ -295,9 +300,10 @@ export default function BattlePage() {
       const raw = Uint8Array.from(atob(p.txBase64), (c) => c.charCodeAt(0));
       const tx = Transaction.from(raw);
       const sig = await w.sendTransaction(tx, conn);
-      await conn.confirmTransaction(sig, 'confirmed');
+      // Server polls escrow custody itself — report now so a slow confirm can't
+      // leave the card sitting in escrow unqueued.
       socketRef.current?.emit('wonder:join', { assetId: p.assetId, signature: sig });
-      setStatus('Card deposited — entering the Wonder Trade queue…');
+      setStatus('Card sent to escrow — entering the Wonder Trade queue…');
     } catch (e) {
       setWonderBusy(false);
       const m = e instanceof Error ? e.message : 'error';

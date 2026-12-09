@@ -93,3 +93,24 @@ describe('keypairFromSecret — accepts base58 and JSON array', () => {
     expect(fromJson.publicKey.toBase58()).toBe(kp.publicKey.toBase58());
   });
 });
+
+describe('verifySolTransfer pending flag (deposit polling)', () => {
+  const from = Keypair.generate().publicKey.toBase58();
+  const to = Keypair.generate().publicKey.toBase58();
+  const conn = (getTransaction: () => Promise<unknown>) => ({ getTransaction }) as never;
+
+  it('marks a not-yet-visible transfer as pending so the server keeps polling', async () => {
+    const { verifySolTransfer } = await import('../onchain.js');
+    const notFound = await verifySolTransfer(conn(async () => null), { signature: 's', from, to, minLamports: 1 });
+    expect(notFound).toMatchObject({ ok: false, pending: true });
+    const rpcDown = await verifySolTransfer(conn(async () => { throw new Error('429'); }), { signature: 's', from, to, minLamports: 1 });
+    expect(rpcDown).toMatchObject({ ok: false, pending: true });
+  });
+
+  it('does not retry a transfer that failed on-chain', async () => {
+    const { verifySolTransfer } = await import('../onchain.js');
+    const failed = await verifySolTransfer(conn(async () => ({ meta: { err: { InstructionError: [0, 'x'] } } })), { signature: 's', from, to, minLamports: 1 });
+    expect(failed.ok).toBe(false);
+    expect(failed.pending).toBeUndefined();
+  });
+});

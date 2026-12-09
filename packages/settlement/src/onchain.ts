@@ -77,6 +77,8 @@ export interface VerifyTransferResult {
   ok: boolean;
   lamports: number;
   reason?: string;
+  /** Not visible yet (not found / RPC hiccup) — may still land, worth retrying. */
+  pending?: boolean;
 }
 
 /**
@@ -95,9 +97,9 @@ export async function verifySolTransfer(
       maxSupportedTransactionVersion: 0,
     });
   } catch (e) {
-    return { ok: false, lamports: 0, reason: e instanceof Error ? e.message : 'RPC error' };
+    return { ok: false, lamports: 0, reason: e instanceof Error ? e.message : 'RPC error', pending: true };
   }
-  if (!tx) return { ok: false, lamports: 0, reason: 'Transaction not found or not confirmed' };
+  if (!tx) return { ok: false, lamports: 0, reason: 'Transaction not found or not confirmed', pending: true };
   if (tx.meta?.err) return { ok: false, lamports: 0, reason: 'Transaction failed on-chain' };
 
   const keys = tx.transaction.message.getAccountKeys();

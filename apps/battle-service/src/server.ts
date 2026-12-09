@@ -262,6 +262,8 @@ export async function createServer() {
     timer: NodeJS.Timeout;
   }
   const pendingEscrow = new Map<string, PendingEscrow>();
+  /** `${roomId}:${pubkey}` deposit reports currently being verified (dedupe while polling). */
+  const depositsInFlight = new Set<string>();
 
   function emitStart(challengeId: string, roomId: string, wager: WagerTerms) {
     const startsAt = Date.now() + 3_000;
@@ -430,14 +432,40 @@ export async function createServer() {
     const p = pendingEscrow.get(roomId);
     if (!p || (pubkey !== p.p1 && pubkey !== p.p2)) return;
     if (p.deposited.has(pubkey)) return;
+    const flightKey = `${roomId}:${pubkey}`;
+    if (depositsInFlight.has(flightKey)) return; // duplicate report while we poll
+    depositsInFlight.add(flightKey);
+    try {
+      await verifyAndRecordDeposit(p, pubkey, roomId, signature);
+    } finally {
+      depositsInFlight.delete(flightKey);
+    }
+  }
+
+  async function verifyAndRecordDeposit(p: PendingEscrow, pubkey: string, roomId: string, signature: string) {
     const conn = new Connection(p.rpcUrl, 'confirmed');
-    const v = await verifySolTransfer(conn, { signature, from: pubkey, to: escrowPubkey!, minLamports: p.lamports });
+    const opts = { signature, from: pubkey, to: escrowPubkey!, minLamports: p.lamports };
+    // Clients report the signature as soon as the wallet sends it, and our RPC can
+    // lag theirs — poll ~60s before calling a paid stake missing (it was rejected
+    // on the first miss, stranding SOL that landed a moment later).
+    let v = await verifySolTransfer(conn, opts);
+    for (let i = 0; i < 12 && !v.ok && v.pending; i++) {
+      await new Promise((r) => setTimeout(r, 5_000));
+      v = await verifySolTransfer(conn, opts);
+    }
     if (!v.ok) {
       io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: false, bothDeposited: false, message: v.reason });
       return;
     }
+    if (!pendingEscrow.has(roomId)) {
+      // The deposit window closed (and voidEscrow refunded only RECORDED deposits)
+      // before this stake landed — it was never recorded, so refund it here.
+      await refundLateDeposit(p, pubkey, v.lamports, signature);
+      return;
+    }
     const store = new PgEscrowStore(p.cluster);
     await store.recordDeposit({ matchId: p.matchId, pubkey, signature, lamports: v.lamports });
+    if (p.deposited.has(pubkey)) return; // recorded by a concurrent report
     p.deposited.add(pubkey);
     const both = p.deposited.has(p.p1) && p.deposited.has(p.p2);
     io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: true, bothDeposited: both });
@@ -447,6 +475,23 @@ export async function createServer() {
       await rooms.start(roomId);
       emitStart(p.challengeId, roomId, { type: 'crypto', amount: p.lamports });
       logger.info({ roomId, matchId: p.matchId }, 'both staked → on-chain wager battle starting');
+    }
+  }
+
+  async function refundLateDeposit(p: PendingEscrow, pubkey: string, lamports: number, signature: string) {
+    const kp = loadEscrowKeypair();
+    const cfg = loadServerConfig();
+    try {
+      if (!kp || !cfg.treasuryWallet) throw new Error('escrow not configured');
+      const refundSig = await refundFromEscrow(
+        { connection: new Connection(p.rpcUrl, 'confirmed'), escrow: kp, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
+        [{ pubkey, lamports }],
+      );
+      logger.warn({ roomId: p.roomId, pubkey, lamports, signature, refundSig }, 'late wager deposit refunded');
+      io.to(`user:${pubkey}`).emit('battle:error', { message: 'Your stake landed after the wager was cancelled — it has been refunded.' });
+    } catch (e) {
+      logger.error({ err: e, roomId: p.roomId, pubkey, lamports, signature }, 'LATE DEPOSIT NOT REFUNDED — manual refund needed');
+      io.to(`user:${pubkey}`).emit('battle:error', { message: `Your stake landed after the wager was cancelled and the automatic refund failed — contact support with tx ${signature}.` });
     }
   }
 
