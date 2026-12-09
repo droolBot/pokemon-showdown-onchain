@@ -13,7 +13,9 @@ const BODY_CACHE_TTL = 60 * 60 * 24 * 21; // 21 days
 // NFT scans are 1-2MB PNGs but render at <=400px — resize to webp (~60KB)
 // unless the caller asks for the original with raw=1.
 const RESIZE_WIDTH = 480;
-const cacheKey = (u: string, raw: boolean) => `imgbody:${raw ? 'raw:' : `w${RESIZE_WIDTH}:`}${u}`;
+// 720 for the big landing card; anything else falls back to 480.
+const WIDTHS = new Set([480, 720]);
+const cacheKey = (u: string, raw: boolean, w: number) => `imgbody:${raw ? 'raw:' : `w${w}:`}${u}`;
 
 /**
  * GET /api/cardimg?u=<encoded card-image URL> — same-origin proxy for official
@@ -25,6 +27,8 @@ export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams;
   const raw = sp.get('u');
   const wantRaw = sp.get('raw') === '1';
+  const askedW = Number(sp.get('w'));
+  const width = WIDTHS.has(askedW) ? askedW : RESIZE_WIDTH;
   if (!raw || !isAllowedCardImage(raw)) {
     return NextResponse.json({ error: 'invalid image url' }, { status: 400 });
   }
@@ -38,7 +42,7 @@ export async function GET(req: NextRequest) {
 
   // Redis-cached body (base64 + content type) — skips the slow NFT gateway.
   try {
-    const hit = await getRedis().get(cacheKey(raw, wantRaw));
+    const hit = await getRedis().get(cacheKey(raw, wantRaw, width));
     if (hit) {
       const { b } = JSON.parse(hit) as { b: string };
       // re-sniff: entries cached before this check could hold an SVG under any label
@@ -69,7 +73,7 @@ export async function GET(req: NextRequest) {
     let contentType: string = sniffed;
     if (!wantRaw && sniffed !== 'image/gif') {
       try {
-        body = await sharp(body).resize({ width: RESIZE_WIDTH, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+        body = await sharp(body).resize({ width, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
         contentType = 'image/webp';
       } catch {
         /* undecodable — serve the original bytes */
@@ -77,7 +81,7 @@ export async function GET(req: NextRequest) {
     }
     if (body.byteLength <= BODY_CACHE_MAX) {
       getRedis()
-        .set(cacheKey(raw, wantRaw), JSON.stringify({ t: contentType, b: body.toString('base64') }), 'EX', BODY_CACHE_TTL)
+        .set(cacheKey(raw, wantRaw, width), JSON.stringify({ t: contentType, b: body.toString('base64') }), 'EX', BODY_CACHE_TTL)
         .catch(() => {});
     }
     return new NextResponse(body, { status: 200, headers: imgHeaders(contentType, 'MISS') });

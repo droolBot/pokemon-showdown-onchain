@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { PriceChart } from '@/components/pad/PriceChart';
 import { PadFrame, fmtPct, fmtUsd, shortKey } from '@/components/pad/PadChrome';
+import { PAD_ON_DEVNET } from '@/lib/launch/cluster';
 
 type Quote = {
   symbol: string;
@@ -39,6 +40,12 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ symbol: 
 
   return (
     <PadFrame kicker="■ QUOTE" title="SV151" lede="The quote mint for every pool on the shared config.">
+      {PAD_ON_DEVNET && (
+        <p className="ow-empty">
+          The pad is on devnet, so coins pair with free test SOL for now. SV151 below is the token every coin
+          will pair with once the pad moves to mainnet.
+        </p>
+      )}
       {!quote && <p className="ow-empty">Loading SV151…</p>}
       {quote && (
         <div className="pad-coin">

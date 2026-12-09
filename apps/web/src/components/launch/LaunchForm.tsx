@@ -223,11 +223,11 @@ export function LaunchForm({
             <input type="number" value={supply} />
           </label>
           <label className="ow-field">
-            <span>Initial mcap (SV151)</span>
+            <span>Initial mcap ({QUOTE_SYMBOL})</span>
             <input type="number" value={initMcap} />
           </label>
           <label className="ow-field">
-            <span>Graduation mcap (SV151)</span>
+            <span>Graduation mcap ({QUOTE_SYMBOL})</span>
             <input type="number" value={gradMcap} />
           </label>
         </div>

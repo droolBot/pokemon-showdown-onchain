@@ -3,21 +3,14 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { useNetwork } from '@/components/Providers';
-import { clientConfig } from '@/lib/clientConfig';
+import { CardSpin, SHOW_CARDS, cardImage } from '@/components/landing/CardSpin';
+import { Halftone, PixelBall } from '@/components/landing/fx';
 
 /**
- * OVERWORLD — 16-bit pixel-art editorial landing. Warm parchment, chunky blocky
- * pixel display type, tilted hand-applied sprite cards with hard ink borders +
- * offset shadows, pixel badges, editorial micro-labels. Scoped under `.ow`.
+ * OVERWORLD — 16-bit pixel-art editorial landing. Opens on a pinned stage where a
+ * real card turns in 3D as you scroll (CardSpin), then features, quest log and a
+ * finale. Halftone + pixel + dither effects throughout. Scoped under `.ow`.
  */
-
-const sprite = (id: string) => `${clientConfig.spriteHost}/gen5ani/${id}.gif`;
-
-const CARDS = [
-  { id: 'bulbasaur', badge: 'STARTER', badgeClass: 'green', tilt: 't1', no: 'NO. 001', sky: 'linear-gradient(180deg,#8fc7e8 0 55%,#6fae4f 55% 100%)' },
-  { id: 'charizard', badge: '★ HOT DROP', badgeClass: 'red', tilt: 't2', no: 'NO. 006', sky: 'linear-gradient(180deg,#f6b24a 0 45%,#e8472b 45% 70%,#7a2b16 70% 100%)' },
-  { id: 'blastoise', badge: '⌂ SETTLED', badgeClass: 'blue', tilt: 't3', no: 'NO. 009', sky: 'linear-gradient(180deg,#9fd0ec 0 55%,#3e7d3a 55% 100%)' },
-] as const;
 
 const FEATURES = [
   { icon: 'wallet', bg: '#2f6fd6', h: 'Sign in w/ Solana', p: 'One signature proves the wallet. Your card cNFTs never leave your custody.' },
@@ -41,50 +34,26 @@ export default function HomePage() {
     <div className="ow">
       <div className="ow-bg" aria-hidden><span className="ow-burst" /></div>
 
-      <div className="ow-wrap">
-        {/* editorial strip */}
-        <div className="ow-strip">
-          <div className="ow-strip-side"><span>Field manual</span><span>Sector one</span></div>
-          <div className="ow-strip-side"><span style={{ color: 'var(--ow-ink)' }}>EST. 1996</span><span style={{ color: 'var(--ow-ink)' }}>ISSUE № 42</span></div>
-        </div>
+      <CardSpin net={net} />
 
-        {/* hero */}
-        <section className="ow-hero">
-          <p className="ow-eyebrow">
-            <span className="sq" /> POKÉMON SHOWDOWN <span className="sep">//</span> ONCHAIN <span className="sep">//</span> <b>{net}</b> <span className="sep">//</span> 16-BIT ARENA
-          </p>
-          <h1 className="ow-title">
-            SHOW<span className="dot" />DOWN<span className="period">.</span>
-          </h1>
-          <p className="ow-lede">
-            Turn the Pokémon card cNFTs in your Solana wallet into a real, battle-ready squad. Chunky
-            16-bit fighters punch through a full on-chain arena — <strong>win the battle, win the card.</strong>
-          </p>
-          <div className="ow-cta">
-            <Link href="/login" className="ow-btn ow-btn-blue"><Icon name="bolt" size={16} /> Connect &amp; play</Link>
-            <Link href="/pokedex" className="ow-btn ow-btn-ghost"><Icon name="search" size={16} /> Open the Pokédex</Link>
-            <Link href="/battle" className="ow-btn ow-btn-red"><Icon name="sword" size={16} /> Enter the arena</Link>
-          </div>
-        </section>
-
-        {/* tilted sprite cards */}
-        <section className="ow-cards">
-          {CARDS.map((c) => (
-            <figure className={`ow-card ${c.tilt}`} key={c.id}>
-              <span className={`ow-badge ${c.badgeClass}`}>{c.badge}</span>
-              <div className="ow-card-frame">
-                <div className="ow-card-scene" style={{ background: c.sky }}>
-                  {clientConfig.enablePokemonArt && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={sprite(c.id)} alt={c.id} />
-                  )}
-                </div>
-                <figcaption className="ow-card-foot"><span>{c.id.toUpperCase()}</span><span>{c.no}</span></figcaption>
-              </div>
-            </figure>
+      {/* pixel ticker + real-card reel */}
+      <div className="ow-ticker" aria-hidden>
+        <div className="ow-ticker-row">
+          {[0, 1].map((k) => (
+            <span key={k}>REAL CARDS ✦ REAL CHAIN ✦ 6V6 SHOWDOWN ✦ WAGER SOL ✦ STAKE THE CARD ✦ BACK A COIN ✦&nbsp;</span>
           ))}
-        </section>
+        </div>
+      </div>
+      <div className="ow-reel" aria-hidden>
+        <div className="ow-reel-row">
+          {[...SHOW_CARDS, ...SHOW_CARDS].map((c, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={`${c.id}-${i}`} src={cardImage(c, 480)} alt="" loading="lazy" decoding="async" />
+          ))}
+        </div>
+      </div>
 
+      <div className="ow-wrap">
         {/* features */}
         <section className="ow-sec">
           <div className="ow-sec-head">
@@ -121,13 +90,27 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+      </div>
 
-        {/* footer */}
-        <footer className="ow-footer">
+      {/* finale: dithered edge into a dark halftone panel */}
+      <section className="ow-end">
+        <span className="ow-dither" aria-hidden />
+        <Halftone shape="sun" className="ow-end-sun" />
+        <div className="ow-end-in">
+          <PixelBall className="ow-end-ball" />
+          <h2 className="ow-end-h">Ready, trainer<span>?</span></h2>
+          <p>Bring your cards. Leave with theirs.</p>
+          <div className="ow-cta">
+            <Link href="/login" className="ow-btn ow-btn-blue"><Icon name="bolt" size={16} /> Connect &amp; play</Link>
+            <Link href="/pokedex" className="ow-btn ow-btn-ghost"><Icon name="search" size={16} /> Open the Pokédex</Link>
+            <Link href="/launch" className="ow-btn ow-btn-red"><Icon name="cards" size={16} /> Launch a coin</Link>
+          </div>
+        </div>
+        <footer className="ow-footer ow-end-foot">
           <span>© {new Date().getFullYear()} Pokémon Showdown Onchain · 16-bit edition</span>
           <span>Built on Solana · <Link href="/pokedex">Atlas</Link> · <Link href="/market">Market</Link> · <Link href="/friends">Friends</Link></span>
         </footer>
-      </div>
+      </section>
     </div>
   );
 }

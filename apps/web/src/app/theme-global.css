@@ -250,3 +250,19 @@ body:has(.pdx) .nav .navlink.active { color: #fff !important; background: var(--
   .nav .navlink { padding: 8px 9px !important; font-size: 11px !important; white-space: nowrap; }
   .nav .new-badge-dot { right: 1px; }
 }
+
+/* ---- empty states / sign-in gates: parchment panel, ink frame, halftone corners ---- */
+.empty-state {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--panel) !important; border: 3px solid var(--ink) !important;
+  border-radius: 0 !important; box-shadow: var(--sh-lg) !important;
+}
+.empty-state::before, .empty-state::after {
+  content: ''; position: absolute; z-index: -1; width: 180px; height: 180px; pointer-events: none;
+  background: radial-gradient(circle, var(--dot, rgba(28,24,19,0.2)) 0 30%, transparent 35%) 0 0 / 9px 9px;
+}
+.empty-state::before { left: -12px; top: -12px; --dot: rgba(232,71,43,0.35);
+  -webkit-mask: radial-gradient(circle at 0 0, #000, transparent 70%); mask: radial-gradient(circle at 0 0, #000, transparent 70%); }
+.empty-state::after { right: -12px; bottom: -12px;
+  -webkit-mask: radial-gradient(circle at 100% 100%, #000, transparent 70%); mask: radial-gradient(circle at 100% 100%, #000, transparent 70%); }
+.empty-state h3 { font-family: var(--pixel) !important; font-size: 24px; }

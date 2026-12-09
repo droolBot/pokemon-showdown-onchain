@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 import { usePathname } from 'next/navigation';
 // Every pad page renders through PadFrame and uses .ow-empty/.ow-form/… from
 // here; only /launch imported it, so direct visits to /markets etc. were unstyled.
@@ -76,6 +77,12 @@ export function fmtQuote(n: number | null | undefined): string {
   if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   if (Math.abs(n) >= 1) return n.toFixed(4);
   return n.toPrecision(4);
+}
+
+/** Dollars when there is a USD print (mainnet SV151), otherwise the quote amount itself. */
+export function fmtMoney(usd: number | null | undefined, quote: number | null | undefined): string {
+  if (usd != null && Number.isFinite(usd)) return fmtUsd(usd);
+  return quote != null && Number.isFinite(quote) ? `${fmtQuote(quote)} ${QUOTE_SYMBOL}` : '—';
 }
 
 export function fmtPct(n: number | null | undefined): string {

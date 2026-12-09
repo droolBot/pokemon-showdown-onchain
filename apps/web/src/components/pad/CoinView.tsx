@@ -105,7 +105,7 @@ type Coin = {
   curveProgress: number | null;
   migrated: boolean;
   quoteReserveUi: number | null;
-  volume24hQuote: number;
+  volume24hQuote: number | null;
   volume24hUsd: number | null;
   spark: number[];
   trades: Trade[];

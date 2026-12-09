@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PriceChart } from '@/components/pad/PriceChart';
 import { PadFrame, fmtPct, fmtUsd } from '@/components/pad/PadChrome';
+import { PAD_ON_DEVNET } from '@/lib/launch/cluster';
 
 type Quote = {
   symbol: string;
@@ -29,6 +30,12 @@ export default function QuotePage() {
   }, []);
   return (
     <PadFrame kicker="■ QUOTE" title="Paired asset" lede="This pad quotes every coin in one asset.">
+      {PAD_ON_DEVNET && (
+        <p className="ow-empty">
+          The pad is on devnet, so coins pair with free test SOL for now. SV151 below is the token every coin
+          will pair with once the pad moves to mainnet.
+        </p>
+      )}
       {err && <p className="ow-empty">{err}</p>}
       {!quote && !err && <p className="ow-empty">Loading quote…</p>}
       {quote && (

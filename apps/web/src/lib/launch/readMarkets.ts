@@ -84,7 +84,8 @@ export type MarketView = {
   curveProgress: number | null;
   migrated: boolean;
   quoteReserveUi: number | null;
-  volume24hQuote: number;
+  /** null on the board, which doesn't load trades (one RPC scan per coin) — only the coin page has it. */
+  volume24hQuote: number | null;
   volume24hUsd: number | null;
   feesQuote: number | null;
   holdersTop: { address: string; uiAmount: number }[];
@@ -116,6 +117,8 @@ export type BoardPayload = {
     count: number;
     volume24hUsd: number | null;
     tvlUsd: number | null;
+    volume24hQuote: number | null;
+    tvlQuote: number;
     feesQuote: number;
   };
   indexNote: string | null;
@@ -313,7 +316,7 @@ async function toView(
   const priceQuote = snap && snap.sqrtPrice > 0n ? quoteUiPerToken(snap.sqrtPrice, LAUNCHPAD_CURVE_INPUT.tokenBaseDecimal, QUOTE_DECIMALS) : null;
   const migrated = Boolean(snap?.migrated);
   const trades = withDetail ? await tradesFor(connection, pool, mint) : [];
-  const vol = volume24h(trades);
+  const vol = withDetail ? volume24h(trades) : null;
   let candles: Candle[] = [...(await getCandles(mint))];
   if (priceQuote != null) {
     candles = await pushCandle(mint, { t: Math.floor(Date.now() / 1000), price: priceQuote, volume: 0 });
@@ -347,7 +350,7 @@ async function toView(
     migrated,
     quoteReserveUi,
     volume24hQuote: vol,
-    volume24hUsd: usd != null ? vol * usd : null,
+    volume24hUsd: usd != null && vol != null ? vol * usd : null,
     feesQuote,
     holdersTop: withDetail ? await topHolders(connection, mint) : [],
     spark,
@@ -377,7 +380,8 @@ export async function readBoard(): Promise<BoardPayload> {
   markets.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const feesQuote = markets.reduce((s, m) => s + (m.feesQuote ?? 0), 0);
   const tvlQuote = markets.reduce((s, m) => s + (m.quoteReserveUi ?? 0), 0);
-  const volUsd = markets.reduce((s, m) => s + (m.volume24hUsd ?? 0), 0);
+  const known = markets.every((m) => m.volume24hQuote != null);
+  const volQuote = known ? markets.reduce((s, m) => s + (m.volume24hQuote ?? 0), 0) : null;
   return {
     configSet: Boolean(config),
     config: config?.toBase58() ?? null,
@@ -391,8 +395,10 @@ export async function readBoard(): Promise<BoardPayload> {
     markets,
     totals: {
       count: markets.length,
-      volume24hUsd: usd != null ? volUsd : null,
+      volume24hUsd: usd != null && volQuote != null ? volQuote * usd : null,
       tvlUsd: usd != null ? tvlQuote * usd : null,
+      volume24hQuote: volQuote,
+      tvlQuote,
       feesQuote,
     },
     indexNote: chain.note,

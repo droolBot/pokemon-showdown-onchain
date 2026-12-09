@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Icon } from '@/components/Icon';
 import { useNetwork } from '@/components/Providers';
+import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 /**
  * Overworld-styled hero for the /launch page. Same `.ow` language as the home
@@ -44,14 +45,23 @@ export function LaunchHero({ variant = 'product' }: { variant?: 'product' | 'lab
   return (
     <section className="ow-hero">
       <p className="ow-eyebrow">
-        <span className="sq" /> SV151 LAUNCHPAD <span className="sep">//</span> METEORA DBC <span className="sep">//</span> <b>{net}</b> <span className="sep">//</span> PAIRED VS SV151
+        <span className="sq" /> POKÉMON LAUNCHPAD <span className="sep">//</span> METEORA DBC <span className="sep">//</span> <b>{PAD_ON_DEVNET ? 'DEVNET' : net}</b> <span className="sep">//</span> PAIRED VS {QUOTE_SYMBOL}
       </p>
       <h1 className="ow-title">
         LAUNCH<span className="dot" />PAD<span className="period">.</span>
       </h1>
       <p className="ow-lede">
-        Connect a wallet and launch a memecoin paired against <strong>$SV151</strong> on Meteora’s Dynamic
-        Bonding Curve. Quote mint is locked to SV151 — one form, one pool.
+        {PAD_ON_DEVNET ? (
+          <>
+            Launch a Pokémon coin paired with <strong>test SOL</strong> on Meteora’s Dynamic Bonding Curve. Half
+            of what it earns in fees buys real cards into its reserve — all on devnet, nothing real is spent.
+          </>
+        ) : (
+          <>
+            Connect a wallet and launch a memecoin paired against <strong>$SV151</strong> on Meteora’s Dynamic
+            Bonding Curve. Quote mint is locked to SV151 — one form, one pool.
+          </>
+        )}
       </p>
       <motion.div
         className="ow-cta"
@@ -59,7 +69,7 @@ export function LaunchHero({ variant = 'product' }: { variant?: 'product' | 'lab
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch vs SV151</a>
+        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch vs {QUOTE_SYMBOL}</a>
       </motion.div>
     </section>
   );

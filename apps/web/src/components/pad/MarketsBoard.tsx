@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkline } from '@/components/Sparkline';
-import { PadFrame, fmtPct, fmtQuote, fmtUsd, shortKey } from '@/components/pad/PadChrome';
+import { PadFrame, fmtMoney as money, fmtPct, fmtQuote, shortKey } from '@/components/pad/PadChrome';
 import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Market = {
@@ -13,11 +13,13 @@ type Market = {
   image: string;
   createdAt: string;
   priceUsd: number | null;
+  priceQuote: number | null;
   marketCapUsd: number | null;
   marketCapQuote: number | null;
   curveProgress: number | null;
   migrated: boolean;
   volume24hUsd: number | null;
+  volume24hQuote: number | null;
   spark: number[];
 };
 
@@ -26,7 +28,7 @@ type Board = {
   message?: string;
   sv151Usd?: number | null;
   markets?: Market[];
-  totals?: { count: number; volume24hUsd: number | null; tvlUsd: number | null; feesQuote: number };
+  totals?: { count: number; volume24hUsd: number | null; tvlUsd: number | null; volume24hQuote?: number | null; tvlQuote?: number; feesQuote: number };
   indexNote?: string | null;
   error?: string;
   initialMarketCap?: number;
@@ -81,9 +83,10 @@ export function MarketsBoard() {
     }
     const sorted = [...list];
     sorted.sort((a, b) => {
-      if (sort === 'volume') return (b.volume24hUsd ?? -1) - (a.volume24hUsd ?? -1);
-      if (sort === 'mcap-desc') return (b.marketCapUsd ?? -1) - (a.marketCapUsd ?? -1);
-      if (sort === 'mcap-asc') return (a.marketCapUsd ?? Infinity) - (b.marketCapUsd ?? Infinity);
+      // every coin shares one quote, so quote amounts sort the same as dollars and exist on devnet too
+      if (sort === 'volume') return (b.volume24hQuote ?? -1) - (a.volume24hQuote ?? -1);
+      if (sort === 'mcap-desc') return (b.marketCapQuote ?? -1) - (a.marketCapQuote ?? -1);
+      if (sort === 'mcap-asc') return (a.marketCapQuote ?? Infinity) - (b.marketCapQuote ?? Infinity);
       if (sort === 'progress') return (b.curveProgress ?? -1) - (a.curveProgress ?? -1);
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
@@ -110,8 +113,8 @@ export function MarketsBoard() {
 
       <div className="pad-stats">
         <Stat label="Markets" value={totals ? String(totals.count) : '—'} note={`${QUOTE_SYMBOL} pairs`} />
-        <Stat label="24h volume" value={fmtUsd(totals?.volume24hUsd)} note="From indexed trades" />
-        <Stat label="Value locked" value={fmtUsd(totals?.tvlUsd)} note="Quote sitting in curves" />
+        <Stat label="24h volume" value={money(totals?.volume24hUsd, totals?.volume24hQuote)} note="From indexed trades" />
+        <Stat label="Value locked" value={money(totals?.tvlUsd, totals?.tvlQuote)} note="Quote sitting in curves" />
         <Stat label="Fees on pools" value={fmtQuote(totals?.feesQuote)} note={`${QUOTE_SYMBOL}, unclaimed`} />
       </div>
 
@@ -185,9 +188,9 @@ export function MarketsBoard() {
                       </Link>
                     </td>
                     <td><Sparkline data={m.spark} width={120} height={36} /></td>
-                    <td>{fmtUsd(m.priceUsd)}</td>
-                    <td>{fmtUsd(m.marketCapUsd)}</td>
-                    <td>{fmtUsd(m.volume24hUsd)}</td>
+                    <td>{money(m.priceUsd, m.priceQuote)}</td>
+                    <td>{money(m.marketCapUsd, m.marketCapQuote)}</td>
+                    <td>{money(m.volume24hUsd, m.volume24hQuote)}</td>
                     <td>
                       <div className="pad-curve" title={m.migrated ? 'Graduated' : 'Bonding curve'}>
                         <span style={{ width: `${Math.round(progress * 100)}%` }} />

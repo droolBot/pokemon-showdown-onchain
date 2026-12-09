@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PadFrame } from '@/components/pad/PadChrome';
+import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 const SECTIONS = [
   ['launch', 'Launch'],
@@ -14,7 +15,14 @@ const SECTIONS = [
 
 export default function DocsPage() {
   return (
-    <PadFrame kicker="■ DOCS" title="How the pad works" lede="One shared Meteora config. Every coin is quoted in SV151.">
+    <PadFrame kicker="■ DOCS" title="How the pad works" lede={`One shared Meteora config. Every coin is quoted in ${QUOTE_SYMBOL}.`}>
+      {PAD_ON_DEVNET && (
+        <p className="ow-empty">
+          The pad runs on <strong>devnet</strong> right now: coins trade against free test SOL, the curve opens near
+          20 SOL and graduates near 200 SOL, and each coin&apos;s reserve buys test cards from the devnet card market.
+          The SV151 numbers below are the mainnet setup the pad switches to later.
+        </p>
+      )}
       <div className="pad-docs">
         <nav className="pad-docs-nav" aria-label="Docs sections">
           {SECTIONS.map(([id, label]) => (
@@ -25,7 +33,7 @@ export default function DocsPage() {
           <section id="launch">
             <h2>Launch</h2>
             <p>You name the coin, set a ticker, description, image, and optional links, then sign one transaction. The server creates the mint key, builds <code>createPool</code> against the shared PoolConfig, and broadcasts only after your wallet signs. The mint secret is not sent to the browser.</p>
-            <p>An optional dev buy spends SV151 from the same wallet in that transaction. Leave it empty to launch with no first buy.</p>
+            <p>An optional dev buy spends {QUOTE_SYMBOL} from the same wallet in that transaction. Leave it empty to launch with no first buy.</p>
             <p>Until the shared pool config is live, the form lets you fill everything in and preview the curve, but it will not send a pool transaction.</p>
           </section>
           <section id="curve">
@@ -40,11 +48,11 @@ export default function DocsPage() {
           </section>
           <section id="trading">
             <h2>Trading</h2>
-            <p>A new pool is a Meteora dynamic bonding curve. Wallets and routers that support DBC can trade it. This site shows the curve, a price chart built from swaps and spot snapshots, and the recent tape. It does not route a swap for you on the coin page.</p>
+            <p>A new pool is a Meteora dynamic bonding curve. Wallets and routers that support DBC can trade it. This site shows the curve, a price chart built from swaps and spot snapshots, and the recent tape. The coin page also has a buy and sell panel: the server builds the swap and your wallet signs it.</p>
           </section>
           <section id="fees">
             <h2>Fees</h2>
-            <p>Swap fee starts at 400 bps and eases toward 250 bps (exponential, 60 periods, duration 300). Dynamic fee is on. The creator share of the DBC trading fee is 0. The fee claimer is the treasury <code>21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo</code>. Pool creation fee is 0. Migration skim is 0. The graduated pool fee tier is 1% (FixedBps100).</p>
+            <p>Swap fee starts at 400 bps and eases toward 250 bps (exponential, 60 periods, duration 300). Dynamic fee is on. The creator share of the DBC trading fee is 0. Fees are claimed by the card-reserve wallet: half goes to the treasury <code>21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo</code>, the other half stays in the coin&apos;s reserve and buys the card the creator picked. Pool creation fee is 0. Migration skim is 0. The graduated pool fee tier is 1% (FixedBps100).</p>
           </section>
           <section id="migration">
             <h2>Migration</h2>

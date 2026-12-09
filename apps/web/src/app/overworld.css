@@ -197,6 +197,8 @@
 
 /* ---- home-route app chrome: parchment canvas, theme the nav ---- */
 body:has(.ow) { background: var(--ow-parch); }
+/* .ow is 100vw wide (scrollbar included) to break out of the container; clip the sliver */
+html:has(.ow) { overflow-x: clip; }
 body:has(.ow) .app-main { padding-top: 0; padding-bottom: 0; }
 body:has(.ow) .poke-bg { display: none !important; }
 body:has(.ow) .announcement-stack, body:has(.ow) .app-main > .shine-banner { display: none !important; }
@@ -221,3 +223,280 @@ body:has(.ow) .nav .navlink.active { color: #fff !important; background: var(--o
   .ow-strip-side { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .ow-burst { animation: none; } }
+
+/* ============================================================================
+   LANDING · CARD STAGE — a pinned stage where a real card turns in 3D as you
+   scroll (CardSpin.tsx). JS writes --intro / --run / --spin / --hx / --edge and
+   the card's transform; everything else is CSS. --type follows the card.
+   ========================================================================== */
+@property --type { syntax: '<color>'; inherits: true; initial-value: #e8472b; }
+
+.ow-spin { position: relative; margin: 0 calc(-1 * clamp(16px, 5vw, 70px)); --ow-nav: 66px; }
+.ow-spin-stage {
+  --intro: 1; --run: 0; --spin: 0; --tx: 0; --ty: 0; --hx: 50%; --edge: 1;
+  /* hand-off: hero copy is gone by intro .45, the side panels only appear below .3 */
+  --hero: clamp(0, calc((var(--intro) - 0.45) / 0.55), 1);
+  --show: clamp(0, calc(1 - var(--intro) / 0.3), 1);
+  --card-w: min(300px, 23vw, 44svh); --dock-x: 21vw; --dock-y: 0px; --dock-s: 0;
+  position: sticky; top: var(--ow-nav); height: calc(100vh - var(--ow-nav)); height: calc(100svh - var(--ow-nav));
+  overflow: hidden; display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(20px, 4vw, 64px);
+  padding: 44px clamp(16px, 5vw, 70px) 60px;
+  transition: --type 0.6s ease;
+}
+.ow-spin-scan {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(28,24,19,0.035) 0 1px, transparent 1px 3px);
+}
+
+/* editorial HUD */
+.ow-hud {
+  position: absolute; top: 14px; z-index: 5; display: flex; gap: 18px;
+  font-family: var(--ow-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ow-mut);
+}
+.ow-hud span::before { content: '▸ '; color: var(--ow-red); }
+.ow-hud-tl { left: clamp(16px, 5vw, 70px); }
+.ow-hud-tr { right: clamp(16px, 5vw, 70px); }
+.ow-hud-tr span:last-child { color: var(--ow-ink); }
+
+/* giant halftone name */
+.ow-spin-word { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; pointer-events: none; opacity: var(--show); }
+.ow-spin-word span {
+  font-family: var(--ow-pixel); font-weight: 700; line-height: 0.8; white-space: nowrap; letter-spacing: -0.01em;
+  font-size: clamp(80px, 15vw, 250px); color: transparent; -webkit-text-stroke: 2px var(--type);
+  background: radial-gradient(circle, var(--type) 0 34%, transparent 38%) 0 0 / 9px 9px;
+  -webkit-background-clip: text; background-clip: text; opacity: 0.45;
+  transform: translateX(calc((0.5 - var(--run)) * 14vw));
+  animation: ow-wipe 0.5s steps(6) both;
+}
+@keyframes ow-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* hero copy (fades out as the card moves to centre stage) */
+.ow-spin-hero {
+  position: absolute; z-index: 4; left: clamp(16px, 5vw, 70px); top: 50%; width: min(620px, 50%);
+  transform: translateY(calc(-50% - (1 - var(--intro)) * 70px)); opacity: var(--hero);
+}
+.ow-spin-stage.past .ow-spin-hero { pointer-events: none; }
+.ow-spin-hero .ow-eyebrow, .ow-spin-hero .ow-cta { justify-content: flex-start; }
+.ow-spin-title { display: block; text-align: left; font-size: clamp(64px, 9.4vw, 150px); }
+.ow-spin-hero .ow-lede { margin: 18px 0 0; max-width: 500px; }
+.ow-spin-hero .ow-cta { margin-top: 26px; }
+
+/* the card */
+.ow-spin-dock {
+  grid-column: 2; grid-row: 1; position: relative; z-index: 3; width: var(--card-w);
+  display: grid; place-items: center; perspective: 1400px;
+  transform: translate(calc(var(--intro) * var(--dock-x)), calc(var(--intro) * var(--dock-y))) scale(calc(1 - var(--intro) * var(--dock-s)));
+}
+.ow-spin-float { transform-style: preserve-3d; animation: ow-float 5s ease-in-out infinite; }
+@keyframes ow-float { 50% { transform: translateY(-10px); } }
+.ow-spin-tilt {
+  transform-style: preserve-3d; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: rotateX(calc(var(--ty) * -10deg)) rotateY(calc(var(--tx) * 14deg));
+}
+.ow-spin-card { position: relative; width: var(--card-w); aspect-ratio: 63 / 88; transform-style: preserve-3d; will-change: transform; }
+.ow-spin-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 4.6% / 3.3%;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 0 0 3px var(--ow-ink);
+}
+/* shown only while the next card's image is still loading */
+.ow-spin-front { background: radial-gradient(circle, var(--type) 0 30%, transparent 34%) 0 0 / 9px 9px, var(--ow-ink); }
+.ow-spin-front img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; animation: ow-fade 0.2s ease both; }
+@keyframes ow-fade { from { opacity: 0.4; } to { opacity: 1; } }
+/* holo foil: a rainbow band with halftone sparkle that sweeps as the card turns */
+.ow-spin-holo {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge;
+  opacity: calc(0.22 + var(--spin) * 0.6);
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.7) 0 30%, transparent 36%) 0 0 / 5px 5px,
+    linear-gradient(110deg, transparent 41%, #ff4fa3 45%, #47f5ff 50%, #fff36b 55%, transparent 59%) 0 0 / 260% 100%;
+  background-position: 0 0, calc(var(--hx) + var(--tx) * 30%) 50%;
+  -webkit-mask: linear-gradient(110deg, transparent 40%, #000 46% 54%, transparent 60%) calc(var(--hx) + var(--tx) * 30%) 50% / 260% 100% no-repeat;
+          mask: linear-gradient(110deg, transparent 40%, #000 46% 54%, transparent 60%) calc(var(--hx) + var(--tx) * 30%) 50% / 260% 100% no-repeat;
+}
+.ow-spin-glare {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: 0.35;
+  background: radial-gradient(circle at calc(50% + var(--tx) * 40%) calc(35% + var(--ty) * 40%), rgba(255,255,255,0.8), transparent 55%);
+}
+/* our own card back: ink field, halftone in the card's type colour, pixel pokéball */
+.ow-spin-back {
+  transform: rotateY(180deg); background: var(--ow-ink);
+  display: grid; place-items: center; align-content: center; gap: 9%;
+}
+.ow-spin-back::before { content: ''; position: absolute; inset: 5%; border: 3px solid var(--type); border-radius: 3%; }
+.ow-back-dots {
+  position: absolute; inset: 0; opacity: 0.6;
+  background: radial-gradient(circle, var(--type) 0 32%, transparent 36%) 0 0 / 9px 9px;
+  -webkit-mask: radial-gradient(circle at 50% 46%, transparent 0 26%, #000 72%);
+          mask: radial-gradient(circle at 50% 46%, transparent 0 26%, #000 72%);
+}
+.ow-back-ball { position: relative; width: 46%; filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.5)); }
+.ow-back-brand {
+  position: relative; font-family: var(--ow-pixel); font-weight: 700; text-align: center; line-height: 1;
+  font-size: calc(var(--card-w) * 0.085); letter-spacing: 0.06em; color: var(--ow-parch);
+}
+/* halftone sun + ground shadow + pixel sparkles */
+.ow-spin-sun {
+  position: absolute; left: 50%; top: 50%; z-index: -1; width: calc(var(--card-w) * 2.4); aspect-ratio: 1;
+  translate: -50% -50%; fill: var(--type); opacity: 0.3;
+  transform: rotate(calc(var(--run) * 140deg)) scale(calc(1 + var(--spin) * 0.12));
+}
+.ow-spin-shadow {
+  position: absolute; left: 50%; top: 100%; z-index: -1; width: calc(var(--card-w) * 1.15); aspect-ratio: 5 / 1;
+  translate: -50% 10%; fill: var(--ow-ink); opacity: 0.4; transform: scaleX(var(--edge));
+}
+.ow-star { position: absolute; z-index: 2; width: 16px; fill: var(--ow-ink); animation: ow-twinkle 1.8s steps(3) infinite; }
+.ow-star.s0 { left: -22%; top: 10%; }
+.ow-star.s1 { right: -24%; top: 24%; width: 24px; fill: var(--type); animation-delay: 0.5s; }
+.ow-star.s2 { left: -14%; bottom: 18%; width: 12px; fill: var(--ow-red); animation-delay: 1s; }
+.ow-star.s3 { right: -16%; bottom: 8%; animation-delay: 0.2s; }
+.ow-star.s4 { left: 42%; top: -12%; width: 12px; fill: var(--type); animation-delay: 1.3s; }
+.ow-star.s5 { right: -8%; top: -6%; width: 10px; animation-delay: 0.8s; }
+@keyframes ow-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
+
+/* card entry (left) */
+.ow-dex {
+  grid-column: 1; grid-row: 1; justify-self: end; z-index: 4; width: min(320px, 100%);
+  opacity: var(--show); transform: translateX(calc(var(--intro) * -60px));
+}
+.ow-dex-in {
+  position: relative; padding: 16px 18px 16px 24px; background: var(--ow-card);
+  border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow); animation: ow-drop 0.4s steps(5) both;
+}
+@keyframes ow-drop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.ow-dex-in::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--type); }
+.ow-dex-top { display: flex; justify-content: space-between; gap: 10px; font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ow-mut); }
+.ow-dex-rare { color: var(--type); text-align: right; }
+.ow-dex-name { font-family: var(--ow-pixel); font-weight: 700; font-size: clamp(24px, 2.5vw, 34px); line-height: 1; margin: 10px 0 4px; color: var(--ow-ink); }
+.ow-dex-set { margin: 0 0 12px; font-size: 13px; color: var(--ow-ink-2); }
+.ow-dex-stats { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ow-dex-type { font-family: var(--ow-pixel); font-size: 13px; color: #fff; background: var(--type); border: 2px solid var(--ow-ink); padding: 2px 9px; box-shadow: 2px 2px 0 var(--ow-ink); }
+.ow-dex-hp { font-family: var(--ow-mono); font-size: 11px; color: var(--ow-ink); }
+.ow-dex-bar { height: 14px; padding: 2px; border: 2px solid var(--ow-ink); background: var(--ow-parch); }
+.ow-dex-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--type) 0 6px, transparent 6px 8px); animation: ow-wipe 0.6s steps(8) both; }
+.ow-dex-artist { margin: 10px 0 0; font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-mut); }
+.ow-dex-fighter {
+  display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(28,24,19,0.28);
+  font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ow-mut);
+}
+.ow-dex-fighter img { height: 56px; width: auto; image-rendering: pixelated; }
+
+/* quest log (right) */
+.ow-quest {
+  grid-column: 3; grid-row: 1; justify-self: start; z-index: 4; width: min(300px, 100%);
+  list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px;
+  background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow);
+  opacity: var(--show); transform: translateX(calc(var(--intro) * 60px));
+}
+.ow-quest::before { content: '■ Quest log'; padding: 4px 12px 6px; font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ow-mut); }
+.ow-quest li { display: flex; gap: 12px; padding: 10px 12px; opacity: 0.45; transition: opacity 0.2s steps(2), background 0.2s steps(2), box-shadow 0.2s steps(2); }
+.ow-quest li.done { opacity: 0.7; }
+.ow-quest li.done .ow-quest-n { color: var(--ow-green); }
+.ow-quest li.on { opacity: 1; background: var(--ow-parch); box-shadow: inset 6px 0 0 var(--type); }
+.ow-quest-n { min-width: 28px; font-family: var(--ow-pixel); font-weight: 700; font-size: 20px; color: var(--ow-red); }
+.ow-quest h3 { margin: 0 0 3px; font-family: var(--ow-pixel); font-weight: 600; font-size: 16px; color: var(--ow-ink); }
+.ow-quest p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ow-ink-2); }
+
+/* progress + scroll hint */
+.ow-spin-progress { position: absolute; left: 50%; bottom: 22px; z-index: 5; translate: -50% 0; display: flex; gap: 6px; opacity: var(--show); }
+.ow-spin-progress i { width: 18px; height: 9px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); }
+.ow-spin-progress i.on { background: var(--type); }
+.ow-spin-hint {
+  position: absolute; left: 50%; bottom: 22px; z-index: 5; translate: -50% 0; opacity: var(--hero);
+  font-family: var(--ow-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ow-ink-2);
+}
+.ow-spin-hint span { display: inline-block; color: var(--ow-red); animation: ow-bob 1s steps(2) infinite; }
+@keyframes ow-bob { 50% { transform: translateY(4px); } }
+
+/* ---- pixel ticker + real-card reel ---- */
+.ow-ticker {
+  position: relative; z-index: 2; overflow: hidden; margin: 0 calc(-1 * clamp(16px, 5vw, 70px));
+  background: var(--ow-red); border-block: 3px solid var(--ow-ink); transform: rotate(-1.4deg) scale(1.02);
+}
+.ow-ticker-row { display: flex; width: max-content; animation: ow-marquee 30s linear infinite; }
+.ow-ticker-row span { padding: 12px 0; white-space: nowrap; font-family: var(--ow-mono); font-size: 14px; letter-spacing: 0.14em; color: #fff; }
+@keyframes ow-marquee { to { transform: translateX(-50%); } }
+.ow-reel {
+  position: relative; z-index: 1; overflow: hidden; margin: -4px calc(-1 * clamp(16px, 5vw, 70px)) 0; padding: 38px 0 26px;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+          mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+}
+.ow-reel-row { display: flex; gap: 24px; padding-right: 24px; width: max-content; animation: ow-marquee 70s linear infinite reverse; }
+.ow-reel:hover .ow-reel-row { animation-play-state: paused; }
+.ow-reel img {
+  width: clamp(110px, 12vw, 150px); aspect-ratio: 63 / 88; object-fit: cover; image-rendering: auto;
+  border-radius: 6px; border: 3px solid var(--ow-ink); box-shadow: 5px 5px 0 var(--ow-ink); background: var(--ow-parch-2);
+  transform: rotate(-3deg);
+}
+.ow-reel img:nth-child(even) { transform: rotate(2.5deg) translateY(12px); }
+
+/* halftone corner on feature tiles */
+.ow-feat { position: relative; overflow: hidden; }
+.ow-feat::after {
+  content: ''; position: absolute; right: -8px; bottom: -8px; width: 130px; height: 130px; pointer-events: none;
+  background: radial-gradient(circle, rgba(28,24,19,0.2) 0 30%, transparent 35%) 0 0 / 8px 8px;
+  -webkit-mask: radial-gradient(circle at 100% 100%, #000, transparent 70%);
+          mask: radial-gradient(circle at 100% 100%, #000, transparent 70%);
+}
+
+/* ---- finale: dithered edge into a dark halftone panel ---- */
+.ow-end {
+  position: relative; overflow: hidden; margin: clamp(30px, 5vw, 60px) calc(-1 * clamp(16px, 5vw, 70px)) 0;
+  padding: 0 clamp(16px, 5vw, 70px); background: var(--ow-ink); color: var(--ow-parch); text-align: center;
+}
+.ow-dither {
+  display: block; height: 30px; margin: 0 calc(-1 * clamp(16px, 5vw, 70px)); --p: var(--ow-parch);
+  background:
+    conic-gradient(transparent 0 25%, var(--p) 0) 0 0 / 10px 10px repeat-x,
+    conic-gradient(var(--p) 0 25%, transparent 0 50%, var(--p) 0 75%, transparent 0) 0 10px / 10px 10px repeat-x,
+    conic-gradient(var(--p) 0 25%, transparent 0) 0 20px / 10px 10px repeat-x;
+}
+.ow-end-sun { position: absolute; left: 50%; top: 48%; width: min(900px, 130vw); aspect-ratio: 1; translate: -50% -50%; fill: var(--ow-red); opacity: 0.2; animation: ow-turn 100s linear infinite; }
+@keyframes ow-turn { to { rotate: 360deg; } }
+.ow-end-in { position: relative; z-index: 1; padding: clamp(50px, 8vw, 110px) 0 clamp(40px, 6vw, 70px); }
+.ow-end-ball { display: block; margin: 0 auto; width: 76px; filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.55)); animation: ow-bob 1.2s steps(2) infinite; }
+.ow-end-h { margin: 18px 0 10px; font-family: var(--ow-pixel); font-weight: 700; line-height: 0.95; font-size: clamp(42px, 7vw, 96px); color: var(--ow-parch); text-shadow: 5px 5px 0 #000; }
+.ow-end-h span { color: var(--ow-red); }
+.ow-end p { margin: 0; color: #d8cfba; font-size: clamp(15px, 1.7vw, 18px); }
+.ow-end .ow-btn { border-color: #000; box-shadow: 6px 6px 0 0 #000; }
+.ow-end .ow-btn:hover { box-shadow: 3px 3px 0 0 #000; }
+.ow-end-foot { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; border-top-color: rgba(233,227,209,0.22); color: #a99f8a; padding-bottom: 96px; }
+.ow-end-foot a { color: var(--ow-parch); }
+
+/* ---- phones / small tablets: card centre, entry under it, quest log hidden ---- */
+@media (max-width: 900px) {
+  .ow-spin-stage {
+    --card-w: min(54vw, 30svh, 250px); --dock-x: 0px; --dock-y: 19svh; --dock-s: 0.12;
+    grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center; align-content: center;
+    gap: 26px; padding: 36px 16px 112px;
+  }
+  .ow-spin-dock { grid-column: 1; grid-row: 1; }
+  .ow-dex { grid-column: 1; grid-row: 2; justify-self: center; width: min(440px, 100%); transform: translateY(calc(var(--intro) * 40px)); }
+  .ow-dex-in { padding: 12px 14px 12px 20px; }
+  .ow-dex-name { font-size: 24px; margin-top: 6px; }
+  .ow-dex-set { margin-bottom: 8px; }
+  .ow-dex-artist, .ow-dex-fighter { display: none; }
+  .ow-quest, .ow-hud-tl { display: none; }
+  .ow-spin-hero { left: 16px; right: 16px; top: 30px; width: auto; text-align: center; transform: translateY(calc((1 - var(--intro)) * -50px)); }
+  .ow-spin-hero .ow-eyebrow, .ow-spin-hero .ow-cta { justify-content: center; }
+  .ow-spin-title { text-align: center; font-size: clamp(54px, 16vw, 104px); }
+  .ow-spin-hero .ow-lede { margin: 10px auto 0; font-size: 14.5px; }
+  .ow-spin-hero .ow-cta { margin-top: 16px; gap: 10px; }
+  .ow-spin-hero .ow-btn { padding: 10px 14px; font-size: 14px; }
+  .ow-spin-progress, .ow-spin-hint { bottom: 84px; }
+  .ow-spin-progress i { width: 14px; }
+}
+
+/* tiles pop up in pixel steps as they scroll in (browsers without scroll timelines just show them) */
+@supports (animation-timeline: view()) {
+  .ow-feat, .ow-step, .ow-end-in > * {
+    animation: ow-rise linear backwards; animation-timeline: view(); animation-range: entry 5% entry 70%;
+  }
+}
+@keyframes ow-rise { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-spin-float, .ow-star, .ow-ticker-row, .ow-reel-row, .ow-end-sun, .ow-end-ball, .ow-spin-hint span,
+  .ow-feat, .ow-step, .ow-end-in > * { animation: none; }
+}
