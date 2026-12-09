@@ -21,9 +21,10 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().default('postgres://battler:battler@localhost:5432/battler'),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   JWT_SECRET: z.string().min(8).default('dev-only-secret-change-me-please'),
+  /** Comma list of hosts the app is served on; the first is the primary. */
   SIWS_DOMAIN: z.string().default('localhost:3000'),
-  SIWS_STATEMENT: z.string().default('Sign in to PokéChain'),
-  SIWS_URI: z.string().default('http://localhost:3000'),
+  // ASCII only — wallets validate SIWS statements against the spec's charset.
+  SIWS_STATEMENT: z.string().default('Sign in to Pokemon Showdown Onchain'),
   SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(86_400),
   HELIUS_RPC_URL: z.string().optional(),
   HELIUS_DEVNET_RPC_URL: z.string().optional(),
@@ -55,7 +56,7 @@ export interface ServerConfig {
   databaseUrl: string;
   redisUrl: string;
   jwtSecret: string;
-  siws: { domain: string; statement: string; uri: string; version: string; chainId: string };
+  siws: { domains: string[]; statement: string; version: string; chainId: string };
   sessionTtlSeconds: number;
   heliusRpcUrl?: string;
   heliusDevnetRpcUrl?: string;
@@ -128,9 +129,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     redisUrl: e.REDIS_URL,
     jwtSecret: e.JWT_SECRET,
     siws: {
-      domain: e.SIWS_DOMAIN,
+      domains: e.SIWS_DOMAIN.split(',').map((d) => d.trim()).filter(Boolean),
       statement: e.SIWS_STATEMENT,
-      uri: e.SIWS_URI,
       version: '1',
       chainId: 'solana:mainnet',
     },

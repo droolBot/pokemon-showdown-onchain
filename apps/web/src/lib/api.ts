@@ -154,7 +154,9 @@ export interface CollectionStats {
 
 export const apiClient = {
   nonce: (pubkey: string) =>
-    api<{ nonce: string; message: string }>(`/api/auth/nonce?pubkey=${encodeURIComponent(pubkey)}`),
+    api<{ nonce: string; message: string }>(
+      `/api/auth/nonce?pubkey=${encodeURIComponent(pubkey)}&domain=${encodeURIComponent(window.location.host)}`,
+    ),
   verify: (body: { pubkey: string; message: string; signature: string }) =>
     api<{ token: string; pubkey: string }>('/api/auth/verify', { method: 'POST', body: JSON.stringify(body) }),
   network: () =>

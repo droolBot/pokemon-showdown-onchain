@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import nacl from 'tweetnacl';
 import bs58 from 'bs58';
 import { _resetConfigForTests, loadServerConfig } from '../config.js';
-import { buildSiwsMessage, verifySiws, verifySignature } from '../siws.js';
+import { buildSiwsMessage, siwsDomainFor, siwsUriFor, verifySiws, verifySignature } from '../siws.js';
 import { sha256Hex, signLogHash, verifyLogHash, hmacHex } from '../signing.js';
 import { MemoryKv } from '../memory-kv.js';
 import { computeFee } from '@battler/core';
@@ -13,7 +13,7 @@ describe('config — zod validation', () => {
     const cfg = loadServerConfig({ NODE_ENV: 'development' } as NodeJS.ProcessEnv);
     expect(cfg.battleFormat).toBe('gen9customgame');
     expect(cfg.platformFeeBps).toBe(250);
-    expect(cfg.useMockDas).toBe(true);
+    expect(cfg.useMockDas).toBe(false); // real DAS by default; mock is opt-in (USE_MOCK_DAS)
   });
 
   it('crashes in production when JWT_SECRET is the dev default', () => {
@@ -48,9 +48,21 @@ describe('SIWS — ed25519 sign/verify', () => {
     const sig = bs58.encode(nacl.sign.detached(new TextEncoder().encode(message), kp.secretKey));
 
     expect(verifySignature(message, sig, pubkey)).toBe(true);
-    expect(
-      verifySiws({ message, signatureB58: sig, pubkeyB58: pubkey, expectedNonce: nonce, expectedDomain: 'localhost:3000' }),
-    ).toBe(true);
+    const ok = (allowedDomains: string[], expectedNonce = nonce) =>
+      verifySiws({ message, signatureB58: sig, pubkeyB58: pubkey, expectedNonce, allowedDomains });
+    expect(ok(['app.example', 'localhost:3000'])).toBe(true);
+    // domain must be an exact allow-listed host — no substring matches
+    expect(ok(['localhost:300'])).toBe(false);
+    expect(ok(['evil.example'])).toBe(false);
+    expect(ok(['localhost:3000'], 'other-nonce')).toBe(false);
+  });
+
+  it('picks the allow-listed page host for the SIWS domain', () => {
+    expect(siwsDomainFor(['a.app', 'b.app'], 'b.app')).toBe('b.app');
+    expect(siwsDomainFor(['a.app', 'b.app'], 'evil.app')).toBe('a.app');
+    expect(siwsDomainFor(['a.app'], null)).toBe('a.app');
+    expect(siwsUriFor('localhost:3000')).toBe('http://localhost:3000');
+    expect(siwsUriFor('a.app')).toBe('https://a.app');
   });
 
   it('rejects a tampered message', () => {

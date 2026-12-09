@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     signatureB58: body.signature,
     pubkeyB58: body.pubkey,
     expectedNonce,
-    expectedDomain: cfg.siws.domain,
+    allowedDomains: cfg.siws.domains,
   });
   if (!ok) {
     authFailures.inc();

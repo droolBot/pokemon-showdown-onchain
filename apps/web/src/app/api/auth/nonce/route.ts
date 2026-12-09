@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { v4 as uuid } from 'uuid';
-import { buildSiwsMessage, getRedis, loadServerConfig } from '@battler/server-kit';
+import { buildSiwsMessage, getRedis, loadServerConfig, siwsDomainFor, siwsUriFor } from '@battler/server-kit';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { isValidPubkey } from '@/lib/server/sanitize';
 
 export const runtime = 'nodejs';
 
-/** GET /api/auth/nonce?pubkey=X — issue a single-use SIWS nonce (5min TTL). */
+/** GET /api/auth/nonce?pubkey=X&domain=<page host> — issue a single-use SIWS nonce (5min TTL). */
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'auth', 10, 60_000);
   if (limited) return limited;
@@ -24,11 +24,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'auth_store_unavailable' }, { status: 503 });
   }
 
+  // The browser's own host (allow-listed) — wallets reject any other domain.
+  const domain = siwsDomainFor(cfg.siws.domains, req.nextUrl.searchParams.get('domain'));
   const message = buildSiwsMessage({
-    domain: cfg.siws.domain,
+    domain,
     address: pubkey,
     statement: cfg.siws.statement,
-    uri: cfg.siws.uri,
+    uri: siwsUriFor(domain),
     version: cfg.siws.version,
     chainId: cfg.siws.chainId,
     nonce,

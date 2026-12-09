@@ -49,17 +49,35 @@ export function verifySignature(message: string, signatureB58: string, pubkeyB58
   }
 }
 
-/** Full SIWS verification: signature valid AND nonce/domain match expectations. */
+/**
+ * Wallets (Phantom) refuse a SIWS message whose domain isn't the EXACT host of
+ * the requesting page. The app is reachable on several hosts (ISP-safe proxy +
+ * raw Railway domain), so pick the allow-listed host the browser is actually
+ * on; anything else falls back to the primary. Never trust an unlisted host.
+ */
+export function siwsDomainFor(allowed: readonly string[], requestedHost?: string | null): string {
+  return requestedHost && allowed.includes(requestedHost) ? requestedHost : allowed[0]!;
+}
+
+/** `https://host`, except plain-http local dev hosts. */
+export function siwsUriFor(domain: string): string {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(domain);
+  return `${local ? 'http' : 'https'}://${domain}`;
+}
+
+/** Full SIWS verification: signature valid AND nonce/domain/address match expectations. */
 export function verifySiws(opts: {
   message: string;
   signatureB58: string;
   pubkeyB58: string;
   expectedNonce: string;
-  expectedDomain: string;
+  allowedDomains: readonly string[];
 }): boolean {
   if (!verifySignature(opts.message, opts.signatureB58, opts.pubkeyB58)) return false;
-  if (!opts.message.includes(`Nonce: ${opts.expectedNonce}`)) return false;
-  if (!opts.message.includes(opts.expectedDomain)) return false;
-  if (!opts.message.includes(opts.pubkeyB58)) return false;
+  const [header, address] = opts.message.split('\n');
+  const domain = header?.match(/^(.+) wants you to sign in with your Solana account:$/)?.[1];
+  if (!domain || !opts.allowedDomains.includes(domain)) return false;
+  if (address !== opts.pubkeyB58) return false;
+  if (!opts.message.includes(`\nNonce: ${opts.expectedNonce}\n`)) return false;
   return true;
 }
