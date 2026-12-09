@@ -188,6 +188,9 @@ a:hover { text-decoration: underline; }
   transition: all 0.12s; position: relative; z-index: 1; }
 .segmented button.on { background: var(--accent); border-color: var(--ink); box-shadow: var(--shadow-sm); }
 .segmented button:not(.on):hover { background: var(--panel-2); }
+.segmented { max-width: 100%; }
+.segmented button { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 480px) { .segmented button { padding: 8px 8px; font-size: 13px; } } /* battle mode tabs overflowed a 375px phone */
 
 /* ---- badges + pills ---- */
 .badge { display: inline-flex; align-items: center; gap: 4px; background: var(--bg-2); border: 2px solid var(--ink);
