@@ -132,7 +132,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
       domains: e.SIWS_DOMAIN.split(',').map((d) => d.trim()).filter(Boolean),
       statement: e.SIWS_STATEMENT,
       version: '1',
-      chainId: 'solana:mainnet',
+      // Match the deployed cluster: a devnet app claiming mainnet trips wallet checks.
+      chainId: e.DAS_MODE === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
     },
     sessionTtlSeconds: e.SESSION_TTL_SECONDS,
     heliusRpcUrl: heliusResolved.mainnet,

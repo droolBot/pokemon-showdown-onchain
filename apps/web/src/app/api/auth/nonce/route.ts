@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { v4 as uuid } from 'uuid';
+import { randomBytes } from 'node:crypto';
 import { buildSiwsMessage, getRedis, loadServerConfig, siwsDomainFor, siwsUriFor } from '@battler/server-kit';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { isValidPubkey } from '@/lib/server/sanitize';
@@ -17,7 +17,9 @@ export async function GET(req: NextRequest) {
   }
 
   const cfg = loadServerConfig();
-  const nonce = uuid();
+  // SIWS spec: nonce = 8+ ALPHA/DIGIT. A UUID has hyphens, which Phantom rejects
+  // as "invalid formatting".
+  const nonce = randomBytes(16).toString('hex');
   try {
     await getRedis().set(`siws:nonce:${pubkey}`, nonce, 'EX', 300);
   } catch {

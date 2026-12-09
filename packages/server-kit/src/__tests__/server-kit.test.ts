@@ -16,6 +16,17 @@ describe('config — zod validation', () => {
     expect(cfg.useMockDas).toBe(false); // real DAS by default; mock is opt-in (USE_MOCK_DAS)
   });
 
+  it('SIWS defaults satisfy the spec grammar Phantom enforces', () => {
+    _resetConfigForTests();
+    const cfg = loadServerConfig({ NODE_ENV: 'development' } as NodeJS.ProcessEnv);
+    // statement = *( reserved / unreserved / " " ) — ASCII only, no newline
+    expect(cfg.siws.statement).toMatch(/^[A-Za-z0-9 ;/?:@&=+$,\-._~]*$/);
+    expect(cfg.siws.chainId).toBe('solana:devnet'); // matches DAS_MODE default
+    _resetConfigForTests();
+    expect(loadServerConfig({ DAS_MODE: 'mainnet' } as NodeJS.ProcessEnv).siws.chainId).toBe('solana:mainnet');
+    _resetConfigForTests();
+  });
+
   it('crashes in production when JWT_SECRET is the dev default', () => {
     _resetConfigForTests();
     expect(() => loadServerConfig({ NODE_ENV: 'production' } as NodeJS.ProcessEnv)).toThrow(/JWT_SECRET/);
