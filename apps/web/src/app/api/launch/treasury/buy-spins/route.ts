@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { buySpinsStore, getTreasuryState } from '@/lib/server/treasuryStore';
 import { buyGachaPack } from '@/lib/server/gachaFulfill';
 import type { GachaPackType } from '@/lib/launch/treasury';
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'treasury-buy-spins', 10, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet-beta';
 
   let body: { packType?: GachaPackType; count?: number };
@@ -26,7 +29,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'invalid JSON' }, { status: 400 });
   }
   const packType = body.packType ?? (process.env.GACHA_PACK_TYPE as GachaPackType) ?? 'pokemon_50';
-  const count = Math.max(1, Math.floor(body.count ?? 1));
+  // Each spin is a paid pack — cap per request so one call can't loop thousands.
+  const count = Math.min(20, Math.max(1, Math.floor(Number(body.count) || 1)));
 
   const state = getTreasuryState(cluster);
   const treasuryWallet = process.env.TREASURY_WALLET ?? '';

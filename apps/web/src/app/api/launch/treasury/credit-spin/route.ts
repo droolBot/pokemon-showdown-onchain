@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { creditSpinStore, getTreasuryState, takePendingMemo } from '@/lib/server/treasuryStore';
 import { fulfillSpin } from '@/lib/server/gachaFulfill';
 import type { GachaPackType } from '@/lib/launch/treasury';
@@ -18,6 +19,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'treasury-credit', 30, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet-beta';
 
   let body: { user?: string; packType?: GachaPackType };

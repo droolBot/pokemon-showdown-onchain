@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'mech-points', 40, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet';
 
   let body: { wallet?: string; swapUsd?: number; claim?: boolean; packType?: string };

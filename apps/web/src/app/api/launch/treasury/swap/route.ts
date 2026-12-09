@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { fetchJupiterQuote, USDC_MINT, WSOL_MINT, type SwapTarget } from '@/lib/launch/treasury';
 import { getTreasuryState, convertTreasury } from '@/lib/server/treasuryStore';
 
@@ -18,6 +19,8 @@ const SV151_MINT = 'SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g';
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'treasury-swap', 20, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet-beta';
 
   const state = getTreasuryState(cluster);

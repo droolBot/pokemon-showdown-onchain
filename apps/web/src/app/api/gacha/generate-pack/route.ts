@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { CollectorCryptServerClient, type PackType } from '@/lib/gacha/collectorcrypt';
 
 export const runtime = 'nodejs';
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'gacha-generate', 10, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
 
   const apiKey = process.env.COLLECTORCRYPT_API_KEY;
   if (!apiKey) {

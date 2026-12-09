@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import {
   getRevenueState,
   accrueRevenueStore,
@@ -28,6 +29,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'revenue-accrue', 60, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet-beta';
 
   let body: { action?: string; stream?: string; amountUsd?: number; config?: Partial<RevenueConfig> };

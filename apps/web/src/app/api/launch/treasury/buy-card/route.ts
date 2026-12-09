@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { loadServerConfig } from '@battler/server-kit';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { addManualPrizeStore, getTreasuryState } from '@/lib/server/treasuryStore';
 import { buildBuyTx } from '@/lib/server/magicEden';
 import { buildTensorBuyTx } from '@/lib/server/tensor';
@@ -20,6 +21,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'treasury-buy-card', 10, 60_000);
   if (limited) return limited;
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cluster = req.nextUrl.searchParams.get('cluster') === 'devnet' ? 'devnet' : 'mainnet-beta';
 
   let body: MarketplaceListing;
