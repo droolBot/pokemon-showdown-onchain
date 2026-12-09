@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { getRedis } from '@battler/server-kit';
 import { isAllowedCardImage } from '@/lib/server/tcg';
+import { sniffRasterImage } from '@/lib/server/imageSniff';
 
 export const runtime = 'nodejs';
 
@@ -39,8 +40,10 @@ export async function GET(req: NextRequest) {
   try {
     const hit = await getRedis().get(cacheKey(raw, wantRaw));
     if (hit) {
-      const { t, b } = JSON.parse(hit) as { t: string; b: string };
-      return new NextResponse(Buffer.from(b, 'base64'), { status: 200, headers: imgHeaders(t, 'HIT') });
+      const { b } = JSON.parse(hit) as { b: string };
+      // re-sniff: entries cached before this check could hold an SVG under any label
+      const t = sniffRasterImage(Buffer.from(b.slice(0, 32), 'base64'));
+      if (t) return new NextResponse(Buffer.from(b, 'base64'), { status: 200, headers: imgHeaders(t, 'HIT') });
     }
   } catch {
     /* redis optional */
@@ -51,16 +54,20 @@ export async function GET(req: NextRequest) {
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json({ error: 'upstream error' }, { status: 502 });
     }
-    let contentType = upstream.headers.get('content-type') ?? 'image/png';
-    if (!contentType.startsWith('image/')) {
-      return NextResponse.json({ error: 'not an image' }, { status: 415 });
-    }
     // Arweave/Irys bodies are user-uploaded — refuse huge files before buffering.
     if (Number(upstream.headers.get('content-length') ?? 0) > 15 * 1024 * 1024) {
       return NextResponse.json({ error: 'image too large' }, { status: 413 });
     }
     let body = Buffer.from(await upstream.arrayBuffer());
-    if (!wantRaw && !contentType.includes('gif')) {
+    // Arweave/Irys are open uploads: trust the bytes, not the Content-Type. Only
+    // raster art passes — an SVG served from our origin could run script, and
+    // exotic formats never reach sharp's decoders.
+    const sniffed = sniffRasterImage(body);
+    if (!sniffed) {
+      return NextResponse.json({ error: 'not a supported image' }, { status: 415 });
+    }
+    let contentType: string = sniffed;
+    if (!wantRaw && sniffed !== 'image/gif') {
       try {
         body = await sharp(body).resize({ width: RESIZE_WIDTH, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
         contentType = 'image/webp';
