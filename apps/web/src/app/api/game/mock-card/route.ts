@@ -3,6 +3,7 @@ import { mockCards } from '@battler/repositories';
 import { getEffectiveDasSettings } from '@battler/ingest';
 import { normalizeCardName } from '@battler/card-parser';
 import { requireAuth } from '@/lib/server/session';
+import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { sanitizeText } from '@/lib/server/sanitize';
 import { isAllowedCardImage } from '@/lib/server/tcg';
 import { invalidateOwnerAssets } from '@/lib/server/assetsCache';
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
 
 /** POST /api/game/mock-card — add a devnet inventory card (devnet mode, dev only). */
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, 'mock-card', 20, 60_000);
+  if (limited) return limited;
   const auth = requireAuth(req);
   if (auth instanceof NextResponse) return auth;
   if ((await getEffectiveDasSettings()).mode !== 'devnet') {

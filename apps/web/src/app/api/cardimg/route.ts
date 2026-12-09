@@ -55,6 +55,10 @@ export async function GET(req: NextRequest) {
     if (!contentType.startsWith('image/')) {
       return NextResponse.json({ error: 'not an image' }, { status: 415 });
     }
+    // Arweave/Irys bodies are user-uploaded — refuse huge files before buffering.
+    if (Number(upstream.headers.get('content-length') ?? 0) > 15 * 1024 * 1024) {
+      return NextResponse.json({ error: 'image too large' }, { status: 413 });
+    }
     let body = Buffer.from(await upstream.arrayBuffer());
     if (!wantRaw && !contentType.includes('gif')) {
       try {

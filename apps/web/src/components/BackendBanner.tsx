@@ -45,11 +45,11 @@ export function BackendBanner() {
   const message = !health.postgres
     ? isLocal
       ? 'Postgres is offline. Run pnpm dev:postgres, then refresh.'
-      : 'Database not connected. Set DATABASE_URL on Vercel to a hosted Postgres URL (e.g. Neon), run db/schema.sql once, then redeploy.'
+      : 'The database is unreachable right now. Sign-in and battles are paused — please try again shortly.'
     : !health.redis && health.redisMode !== 'memory'
       ? isLocal
         ? 'Redis is offline. Run pnpm dev:redis (optional), then refresh.'
-        : 'Set REDIS_URL on Vercel (e.g. Upstash) for shared sessions, then redeploy.'
+        : 'Session store is degraded — you may be signed out between visits.'
       : null;
 
   if (!message) return null;
@@ -58,7 +58,7 @@ export function BackendBanner() {
     <div className="shine-banner warning" role="status">
       <div className="shine-banner-body">
         <span className="new-pulse" aria-hidden />
-        <span>Backend services need attention — {message}</span>
+        <span>{message}</span>
       </div>
       <Link href="/settings" className="btn sm secondary">Settings</Link>
     </div>
