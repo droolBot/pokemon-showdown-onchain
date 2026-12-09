@@ -12,7 +12,7 @@ export interface Announcement {
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'wager-v1',
-    message: 'Wager matches are live — stake credits or put a card on the line.',
+    message: 'Wager matches are live — stake SOL or put a card on the line.',
     href: '/battle',
     hrefLabel: 'Enter arena',
     variant: 'new-feature',

@@ -233,3 +233,17 @@ body:has(.pdx) .nav .brand { color: var(--ink) !important; }
 body:has(.pdx) .nav .navlink { color: #3a342b !important; }
 body:has(.pdx) .nav .navlink:hover { color: var(--ink) !important; background: var(--panel-2) !important; }
 body:has(.pdx) .nav .navlink.active { color: #fff !important; background: var(--red) !important; }
+
+/* ---- nav fit, 961–1399px ----
+   Brand + 10 links + Login needs ~1370px on one line, but the desktop nav runs
+   down to 961px, so laptops/tablets overflowed (brand wrapped to 3 lines,
+   SETTINGS cut off). In that band, show only the Pokéball (name kept for
+   screen readers) and tighten the links. */
+@media (min-width: 961px) and (max-width: 1399px) {
+  .nav .brand > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .nav .navlink { padding: 8px 9px !important; font-size: 11px !important; white-space: nowrap; }
+  .nav .new-badge-dot { right: 1px; }
+}

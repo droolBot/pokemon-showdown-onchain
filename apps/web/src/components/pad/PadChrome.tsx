@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+// Every pad page renders through PadFrame and uses .ow-empty/.ow-form/… from
+// here; only /launch imported it, so direct visits to /markets etc. were unstyled.
+import '@/app/launch/launch.css';
 
 export const PAD_LINKS = [
   { href: '/markets', label: 'Markets' },

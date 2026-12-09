@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "https://web-production-2df5b.up.railway.app/" },
+    { "source": "/socket.io", "destination": "https://battle-production-6511.up.railway.app/socket.io/" },
+    { "source": "/socket.io/", "destination": "https://battle-production-6511.up.railway.app/socket.io/" },
+    { "source": "/socket.io/:path*", "destination": "https://battle-production-6511.up.railway.app/socket.io/:path*" },
+    { "source": "/:path*", "destination": "https://web-production-2df5b.up.railway.app/:path*" }
+  ],
+  "headers": [
+    {
+      "source": "/((?!_next/static/).*)",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    }
+  ]
+}

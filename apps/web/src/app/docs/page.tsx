@@ -26,11 +26,11 @@ export default function DocsPage() {
             <h2>Launch</h2>
             <p>You name the coin, set a ticker, description, image, and optional links, then sign one transaction. The server creates the mint key, builds <code>createPool</code> against the shared PoolConfig, and broadcasts only after your wallet signs. The mint secret is not sent to the browser.</p>
             <p>An optional dev buy spends SV151 from the same wallet in that transaction. Leave it empty to launch with no first buy.</p>
-            <p>If <code>NEXT_PUBLIC_DBC_CONFIG</code> is empty, the form explains that and will not send a pool transaction. Creating the config is a separate admin action. After the pubkey exists, set the env var and rebuild the Next app so the client and server both see it.</p>
+            <p>Until the shared pool config is live, the form lets you fill everything in and preview the curve, but it will not send a pool transaction.</p>
           </section>
           <section id="curve">
             <h2>Curve and graduation</h2>
-            <p>Supply is 1,000,000,000 tokens with 6 decimals. The curve opens at a market cap of 8567.497619440008 SV151 and graduates at 228466.60318506687 SV151. Those quote units are the $3,000 and $80,000 targets at the SV151 price used when the numbers were chosen. A later SV151 price does not rewrite a config that was already created.</p>
+            <p>Supply is 1,000,000,000 tokens with 6 decimals. The curve opens at a market cap of about 8,567.5 SV151 and graduates at about 228,466.6 SV151. Those quote units are the $3,000 and $80,000 targets at the SV151 price used when the numbers were chosen. A later SV151 price does not rewrite a config that was already created.</p>
             <p>The coin page shows price, market cap, volume, and how full the curve is. At graduation the pool can move to a Meteora DAMM v2 pool. Liquidity there is 50% partner permanent and 50% creator permanent.</p>
           </section>
           <section id="quote">

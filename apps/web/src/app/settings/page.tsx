@@ -39,7 +39,7 @@ export default function SettingsPage() {
   }, [signedIn, refreshSettings]);
 
   const applyNetwork = async (next: DasNetwork) => {
-    if (saving || next === settings?.mode) return;
+    if (saving || next === settings?.mode || !settings?.canEditMode) return;
     const rpcOk =
       next === 'mainnet' ? settings?.rpcConfigured.mainnet : settings?.rpcConfigured.devnet;
     if (!rpcOk) {
@@ -113,7 +113,7 @@ export default function SettingsPage() {
       <PageHero
         kicker="Configuration"
         title="Settings"
-        subtitle="Switch between devnet and mainnet. Helius API credentials are configured securely on the server — they cannot be viewed or changed here."
+        subtitle="Your trainer name and the network the site runs on. Helius credentials stay on the server — they can't be viewed here."
         actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
       />
 
@@ -123,7 +123,9 @@ export default function SettingsPage() {
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Network</h3>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            cNFTs are only readable through the DAS API. Switching takes effect immediately.
+            {settings.canEditMode
+              ? 'cNFTs are only readable through the DAS API. Switching takes effect immediately.'
+              : `The whole site runs on ${settings.mode} right now — the network is set by the operator for every player.`}
           </p>
         </div>
 
@@ -144,7 +146,7 @@ export default function SettingsPage() {
               aria-selected={shownMode === n.id}
               className={`net-card ${n.id} ${shownMode === n.id ? 'on' : ''}`}
               onClick={() => void applyNetwork(n.id)}
-              disabled={saving}
+              disabled={saving || !settings.canEditMode}
             >
               <span className="net-card-head">
                 <span className={`dot ${n.id}`} />

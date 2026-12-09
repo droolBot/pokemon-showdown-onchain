@@ -6,7 +6,7 @@
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap');
 
-.ow {
+:root {
   --ow-parch:   #e9e3d1;   /* warm parchment */
   --ow-parch-2: #efeada;
   --ow-ink:     #1c1813;   /* warm near-black */
@@ -21,7 +21,11 @@
   --ow-shadow-lg: 10px 10px 0 0 var(--ow-ink);
   --ow-pixel:   'Pixelify Sans', system-ui, sans-serif;
   --ow-mono:    'Silkscreen', monospace;
-
+}
+/* The tokens live on :root (not just .ow) because the `body:has(.ow) .nav …`
+   rules style the nav, which sits OUTSIDE .ow — scoped vars resolved to nothing
+   there (active nav tab rendered white-on-cream on /launch, /markets…). */
+.ow {
   position: relative; z-index: 1; color: var(--ow-ink);
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   width: 100vw; margin-left: 50%; transform: translateX(-50%);

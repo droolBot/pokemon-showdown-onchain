@@ -35,7 +35,7 @@ export default function QuotePage() {
         <Link href="/quote/sv151" className="pad-quote-card">
           <div>
             <b>{quote.symbol}</b>
-            <small>{quote.name}</small>
+            {quote.name !== quote.symbol && <small> {quote.name}</small>}
           </div>
           <PriceChart points={quote.spark} height={120} label="SV151 USD" />
           <dl>

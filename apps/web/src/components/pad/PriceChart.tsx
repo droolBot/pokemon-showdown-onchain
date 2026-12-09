@@ -25,7 +25,7 @@ export function PriceChart({
       <div className="pad-chart pad-chart-empty" style={{ minHeight: height }}>
         <span>{label}</span>
         <p>Price history starts after the first trade. A single print is not a chart yet.</p>
-        {data.length === 1 ? <strong>{data[0]}</strong> : null}
+        {data.length === 1 ? <strong>{Number(data[0]!.toPrecision(6))}</strong> : null}
       </div>
     );
   }

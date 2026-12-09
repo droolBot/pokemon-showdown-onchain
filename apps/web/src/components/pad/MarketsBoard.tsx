@@ -101,8 +101,7 @@ export function MarketsBoard() {
     >
       {board && board.configSet === false && (
         <p className="ow-empty">
-          The shared PoolConfig pubkey is not set, so new launches are refused. Markets that
-          already exist still show here once the config is set and the app is rebuilt.
+          Launches aren&apos;t open yet — coins will show up here as soon as the first SV151 pool goes live.
         </p>
       )}
       {board?.indexNote && <p className="ow-empty">{board.indexNote}</p>}

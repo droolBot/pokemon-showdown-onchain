@@ -148,10 +148,8 @@ export function LaunchForm({
 
       {status && !configReady && (
         <p className="ow-empty">
-          {status.message} Operators create the partner PoolConfig once (
-          <code>POST /api/launch/config</code> or <code>apps/web/scripts/create-launchpad-config.ts</code>
-          ), set <code>NEXT_PUBLIC_DBC_CONFIG</code>, and rebuild. This form will not send a
-          transaction until that pubkey is set.
+          Launches aren&apos;t open yet. You can fill in the form and preview your curve — the launch
+          button switches on as soon as the SV151 pool goes live.
         </p>
       )}
 

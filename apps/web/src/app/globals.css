@@ -214,6 +214,7 @@ a:hover { text-decoration: underline; }
   font-family: inherit; pointer-events: auto; position: relative; z-index: 1; }
 .net-card:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: var(--sh); }
 .net-card:disabled { opacity: 0.55; cursor: not-allowed; }
+.net-card.on:disabled { opacity: 1; cursor: default; } /* locked network: keep the live one readable */
 .net-card.on { background: var(--panel-2); box-shadow: var(--sh); }
 .net-card.on.mock { border-color: var(--gold); }
 .net-card.on.devnet { border-color: var(--accent-2); }

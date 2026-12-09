@@ -52,38 +52,58 @@ async function confirmPurchaseWithRetry(listingId: string, signature: string, as
   throw lastErr instanceof Error ? lastErr : new Error('Could not confirm the purchase.');
 }
 
-function MarketOverview({ stats }: { stats: CollectionStats | null }) {
-  if (!stats) {
-    return (
-      <div className="market-overview skeleton" style={{ minHeight: 140 }} aria-hidden />
-    );
-  }
+/**
+ * Real numbers only. Devnet: computed from the actual listings on this page.
+ * Mainnet: Magic Eden's collection stats when it answers, otherwise dashes —
+ * never a synthetic floor line or % change.
+ */
+function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | null; cards: RosterCard[]; devnet: boolean }) {
   const fmt = (v: number | null, suffix = '') => (v == null ? '—' : `${v.toLocaleString()}${suffix}`);
-  const floorChange = stats.floorSpark.length > 1
-    ? Math.round(((stats.floorSpark[stats.floorSpark.length - 1]! - stats.floorSpark[0]!) / (stats.floorSpark[0]! || 1)) * 1000) / 10
-    : 0;
-  const up = floorChange >= 0;
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+
+  let kicker: string;
+  let floor: number | null;
+  let source: { cls: string; text: string };
+  let tiles: [string, string][];
+  if (devnet) {
+    const live = cards.filter((c) => c.priceSol != null && (c.stockRemaining ?? 1) > 0);
+    const prices = live.map((c) => c.priceSol!);
+    kicker = 'Devnet market floor';
+    floor = prices.length ? round(Math.min(...prices)) : null;
+    source = { cls: 'magiceden', text: 'Live · this market' };
+    tiles = [
+      [fmt(live.length), 'Cards listed'],
+      [fmt(live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0)), 'Copies in stock'],
+      [fmt(prices.length ? round(prices.reduce((a, b) => a + b, 0) / prices.length) : null, ' ◎'), 'Avg price'],
+    ];
+  } else {
+    if (!stats) return <div className="market-overview skeleton" style={{ minHeight: 140 }} aria-hidden />;
+    const live = stats.source === 'magiceden';
+    kicker = `Collection floor · ${stats.symbol}`;
+    floor = stats.floorSol;
+    source = live ? { cls: 'magiceden', text: 'Live · Magic Eden' } : { cls: 'indicative', text: 'Magic Eden unavailable' };
+    tiles = [
+      [fmt(stats.listedCount), 'Listed'],
+      [fmt(stats.volumeAllSol, ' ◎'), 'Volume (all)'],
+      [fmt(stats.avgPrice24hrSol, ' ◎'), 'Avg 24h'],
+    ];
+  }
+
   return (
     <div className="market-overview">
       <div className="mo-head">
         <div>
-          <span className="mo-kicker">Collection floor · {stats.symbol}</span>
+          <span className="mo-kicker">{kicker}</span>
           <div className="mo-floor">
-            <span className="mo-floor-val">{stats.floorSol != null ? `${stats.floorSol} ◎` : 'No listings'}</span>
-            <span className={`mo-change ${up ? 'up' : 'down'}`}>{up ? '▲' : '▼'} {Math.abs(floorChange)}%</span>
+            <span className="mo-floor-val">{floor != null ? `${floor} ◎` : 'No listings'}</span>
           </div>
         </div>
-        <span className={`mo-source ${stats.source}`}>
-          {stats.source === 'magiceden' ? 'Live · Magic Eden' : 'Indicative'}
-        </span>
-      </div>
-      <div className="mo-chart">
-        <Sparkline data={stats.floorSpark} width={520} height={64} positive={up} strokeWidth={2.5} />
+        <span className={`mo-source ${source.cls}`}>{source.text}</span>
       </div>
       <div className="mo-stats">
-        <div className="mo-stat"><span className="mo-stat-val">{fmt(stats.listedCount)}</span><span className="mo-stat-lbl">Listed</span></div>
-        <div className="mo-stat"><span className="mo-stat-val">{fmt(stats.volumeAllSol, ' ◎')}</span><span className="mo-stat-lbl">Volume (all)</span></div>
-        <div className="mo-stat"><span className="mo-stat-val">{fmt(stats.avgPrice24hrSol, ' ◎')}</span><span className="mo-stat-lbl">Avg 24h</span></div>
+        {tiles.map(([v, l]) => (
+          <div className="mo-stat" key={l}><span className="mo-stat-val">{v}</span><span className="mo-stat-lbl">{l}</span></div>
+        ))}
       </div>
     </div>
   );
@@ -199,7 +219,7 @@ export default function MarketPage() {
         actions={net ? <Pill mode={net.mode}>{net.cluster}</Pill> : undefined}
       />
 
-      <MarketOverview stats={stats} />
+      <MarketOverview stats={stats} cards={cards} devnet={isDevnet} />
 
       <div className="alert info" style={{ marginBottom: 16 }}>
         {isDevnet ? (
@@ -267,12 +287,14 @@ export default function MarketPage() {
                         <> · <strong>{c.stockRemaining}</strong>{c.stockTotal != null ? ` / ${c.stockTotal}` : ''} left</>
                       )}
                     </span>
-                    <div className="market-spark">
-                      <Sparkline data={c.spark} width={150} height={34} positive={c.changePct >= 0} />
-                      <span className={`spark-change ${c.changePct >= 0 ? 'up' : 'down'}`}>
-                        {c.changePct >= 0 ? '▲' : '▼'} {Math.abs(c.changePct)}%
-                      </span>
-                    </div>
+                    {c.spark.length > 1 && (
+                      <div className="market-spark">
+                        <Sparkline data={c.spark} width={150} height={34} positive={c.changePct >= 0} />
+                        <span className={`spark-change ${c.changePct >= 0 ? 'up' : 'down'}`}>
+                          {c.changePct >= 0 ? '▲' : '▼'} {Math.abs(c.changePct)}%
+                        </span>
+                      </div>
+                    )}
                     <div className="market-price">
                       {c.priceSol != null ? (
                         <span className="price-sol">{c.priceSol} ◎</span>

@@ -10,6 +10,7 @@
  * Without a treasury signer (demo), we fall back to a simulated VRF result so
  * the winner feed stays tangible; the real CC calls remain wired for production.
  */
+import { randomInt } from 'node:crypto';
 import { CollectorCryptServerClient, type PackType } from '@/lib/gacha/collectorcrypt';
 import type { SpinResult, GachaPackType, CardSupplier } from '@/lib/launch/treasury';
 import { PACK_PRICE_USDC } from '@/lib/launch/treasury';
@@ -39,7 +40,7 @@ const TIERS: Record<GachaPackType, { tier: string; card: string; weight: number 
 function simulatedVrf(packType: GachaPackType): { tier: string; card: string } {
   const tiers = TIERS[packType];
   const total = tiers.reduce((a, t) => a + t.weight, 0);
-  let r = Math.random() * total;
+  let r = randomInt(total) + 1; // CSPRNG, integer weights → exact odds
   for (const t of tiers) {
     r -= t.weight;
     if (r <= 0) return { tier: t.tier, card: t.card };

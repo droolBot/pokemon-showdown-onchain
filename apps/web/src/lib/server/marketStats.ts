@@ -9,7 +9,6 @@ const LAMPORTS_PER_SOL = 1_000_000_000;
 
 const STATS_REDIS_KEY = `market:stats:${ME_SYMBOL}`;
 const STATS_TTL_S = 60;
-const SPARK_POINTS = 30;
 const ME_FETCH_TIMEOUT_MS = 2_500;
 
 let l1Stats: CollectionStats | null = null;
@@ -23,45 +22,6 @@ export interface CollectionStats {
   floorSpark: number[];
   source: 'magiceden' | 'indicative';
   fetchedAt: number;
-}
-
-function hashSeed(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function trendSeries(seedKey: string, anchor: number, points = SPARK_POINTS, volatility = 0.18): number[] {
-  const rand = mulberry32(hashSeed(seedKey));
-  const raw: number[] = [1];
-  for (let i = 1; i < points; i++) {
-    const step = (rand() - 0.48) * volatility;
-    raw.push(Math.max(0.25, raw[i - 1]! * (1 + step)));
-  }
-  const last = raw[raw.length - 1]!;
-  return raw.map((v) => Math.round(((v / last) * anchor) * 100) / 100);
-}
-
-export function changePct(series: number[]): number {
-  if (series.length < 2) return 0;
-  const first = series[0]!;
-  const last = series[series.length - 1]!;
-  if (first <= 0) return 0;
-  return Math.round(((last - first) / first) * 1000) / 10;
 }
 
 interface MeStats {
@@ -112,7 +72,6 @@ export async function getCollectionStats(): Promise<CollectionStats> {
   const volumeAllSol = lamToSol(me?.volumeAll);
   const avgPrice24hrSol = lamToSol(me?.avgPrice24hr);
   const hasLiveFloor = floorSol != null;
-  const anchor = floorSol ?? 1.85;
 
   const stats: CollectionStats = {
     symbol: ME_SYMBOL,
@@ -120,7 +79,7 @@ export async function getCollectionStats(): Promise<CollectionStats> {
     listedCount: typeof me?.listedCount === 'number' ? me.listedCount : null,
     volumeAllSol,
     avgPrice24hrSol,
-    floorSpark: trendSeries(`floor:${ME_SYMBOL}`, anchor, SPARK_POINTS, 0.12),
+    floorSpark: [], // no real floor history source; never synthesise one
     source: hasLiveFloor ? 'magiceden' : 'indicative',
     fetchedAt: Date.now(),
   };

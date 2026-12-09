@@ -8,10 +8,10 @@ import { getEffectiveDasSettings } from '@battler/ingest';
 import { devnetMarket } from '@battler/repositories';
 import { loadOwnerCollectionFromDb } from './collectionFast';
 import { proxiedCardImage } from './tcg';
-import { changePct, getCollectionStats, trendSeries, type CollectionStats } from './marketStats';
+import { getCollectionStats, type CollectionStats } from './marketStats';
 
 export type { CollectionStats };
-export { getCollectionStats, changePct, trendSeries };
+export { getCollectionStats };
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 const ROSTER_CACHE_TTL = 120;
@@ -69,12 +69,10 @@ const lamToSol = (l: number) => Math.round((l / LAMPORTS_PER_SOL) * 1000) / 1000
 async function getDevnetMarketRoster(): Promise<{ cards: RosterCard[]; cluster: string; listedCount: number }> {
   const eff = await getEffectiveDasSettings();
   const cluster = clusterForNetwork(eff.mode);
-  const floor = await getCollectionStats().then((s) => s.floorSol ?? 0.15).catch(() => 0.15);
   const catalog = await devnetMarket.listCatalog();
 
   const cards: RosterCard[] = catalog.map((item) => {
     const priceSol = lamToSol(item.priceLamports);
-    const spark = trendSeries(`devnet:${item.listingId}`, priceSol, 30, 0.14);
     return {
       mint: item.listingId,
       listingId: item.listingId,
@@ -82,8 +80,9 @@ async function getDevnetMarketRoster(): Promise<{ cards: RosterCard[]; cluster: 
       image: proxiedCardImage(item.image),
       speciesId: item.speciesId,
       owner: null,
-      spark,
-      changePct: changePct(spark),
+      // ponytail: no price history source yet — never invent one (was a seeded RNG series).
+      spark: [],
+      changePct: 0,
       listed: item.stockRemaining > 0,
       priceSol,
       stockRemaining: item.stockRemaining,
@@ -107,13 +106,11 @@ async function getMainnetOwnedRoster(
 ): Promise<{ cards: RosterCard[]; cluster: string; listedCount: number }> {
   const eff = await getEffectiveDasSettings();
   const cluster = clusterForNetwork(eff.mode);
-  const floor = await getCollectionStats().then((s) => s.floorSol ?? 1.5).catch(() => 1.5);
 
   const { cards: dbCards } = await loadOwnerCollectionFromDb(ownerPubkey);
   const pokemon = dbCards.filter((c) => c.playable).slice(0, limit);
 
   const cards: RosterCard[] = pokemon.map((c) => {
-    const spark = trendSeries(`owned:${c.assetId}`, floor, 30, 0.12);
     const meUrl = `https://magiceden.io/item-details/${c.assetId}`;
     return {
       mint: c.assetId,
@@ -121,8 +118,9 @@ async function getMainnetOwnedRoster(
       image: c.cardImageUrl,
       speciesId: c.speciesId,
       owner: ownerPubkey,
-      spark,
-      changePct: changePct(spark),
+      // ponytail: no price history source yet — never invent one (was a seeded RNG series).
+      spark: [],
+      changePct: 0,
       listed: false,
       priceSol: null,
       canBuyInApp: false,

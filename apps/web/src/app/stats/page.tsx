@@ -40,7 +40,7 @@ export default function StatsPage() {
             <div className="pad-stat"><span>Value locked</span><strong>{fmtUsd(board.totals?.tvlUsd)}</strong><small>Quote reserves</small></div>
             <div className="pad-stat"><span>Fees</span><strong>{fmtQuote(board.totals?.feesQuote)}</strong><small>SV151 unclaimed</small></div>
             <div className="pad-stat"><span>SV151</span><strong>{fmtUsd(board.sv151Usd)}</strong><small>Jupiter print</small></div>
-            <div className="pad-stat"><span>Config</span><strong>{board.configSet ? 'Set' : 'Unset'}</strong><small>{board.config ? 'Pubkey saved' : 'Launch refused'}</small></div>
+            <div className="pad-stat"><span>Launches</span><strong>{board.configSet ? 'Open' : 'Soon'}</strong><small>{board.configSet ? 'SV151 pool live' : 'Not open yet'}</small></div>
           </div>
           <p className="pad-note">Source: Meteora DBC accounts for the shared config, plus launches saved by this app. Volume only includes trades the RPC returned.</p>
         </>

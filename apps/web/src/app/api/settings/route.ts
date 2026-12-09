@@ -9,6 +9,7 @@ import {
 import { getEffectiveDasSettings, resetProviderCache, type EffectiveDasSettings } from '@battler/ingest';
 import { requireAuth } from '@/lib/server/session';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
+import { requireOperator } from '@/lib/server/operator';
 import { resetNetworkRouteCache } from '@/lib/server/networkCache';
 
 export const runtime = 'nodejs';
@@ -24,8 +25,9 @@ function snapshot(eff: EffectiveDasSettings) {
       devnet: !!cfg.heliusDevnetRpcUrl,
       active: !!eff.activeRpcUrl,
     },
-    canEditMode: true,
-    lockedMode: null,
+    // The mode is GLOBAL (one value for every player) — only the operator may change it.
+    canEditMode: false,
+    lockedMode: eff.mode,
     supportedCollections: [...cfg.supportedCollections],
   };
 }
@@ -48,6 +50,9 @@ export async function PUT(req: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   const limited = await enforceRateLimit(req, 'settings-put', 10, 60_000);
   if (limited) return limited;
+  // Global switch: any signed-in wallet could flip the whole site devnet<->mainnet.
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const cfg = loadServerConfig();
 
   const body = (await req.json().catch(() => null)) as {
