@@ -149,10 +149,15 @@ function persistNetworkCache(n: NetworkInfo): void {
 
 export function Providers({ children }: { children: ReactNode }) {
   const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
-  const [network, setNetwork] = useState<NetworkInfo | null>(() => readCachedNetwork() ?? defaultNetwork());
+  // Same value on the server and the first client render (the sessionStorage
+  // cache is browser-only — reading it here caused a hydration mismatch on every
+  // page: server "MAINNET" vs client "DEVNET"). The cache is applied post-mount.
+  const [network, setNetwork] = useState<NetworkInfo | null>(defaultNetwork);
 
   useEffect(() => {
     let alive = true;
+    const cached = readCachedNetwork();
+    if (cached) setNetwork(cached);
     const load = () => {
       apiClient
         .network()

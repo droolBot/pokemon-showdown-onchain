@@ -25,23 +25,6 @@ const FEATURES = [
 const SPOTLIGHT = ['charizard', 'pikachu', 'gengar'];
 const sprite = (id: string) => `${clientConfig.spriteHost}/gen5ani/${id}.gif`;
 
-function PhantomIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M12 2C7 2 3 6 3 11c0 4.5 3.5 8.5 8 9.5.5.1 1-.3 1-.8v-2.5c0-.6.4-1 1-1h2c.6 0 1 .4 1 1v2.5c0 .5.5.9 1 .8 4.5-1 8-5 8-9.5C25 6 21 2 16 2h-4z" fill="#ab9ff2" />
-    </svg>
-  );
-}
-
-function SolflareIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="10" fill="#fc8c03" />
-      <path d="M8 14l4-6 4 6H8z" fill="#fff" />
-    </svg>
-  );
-}
-
 export function LoginHero({
   pubkey,
   signedIn,
@@ -145,12 +128,7 @@ export function LoginHero({
               </div>
             </div>
 
-            <div className="wallet-icons" aria-hidden>
-              <span className="wallet-icon" title="Phantom"><PhantomIcon /></span>
-              <span className="wallet-icon" title="Solflare"><SolflareIcon /></span>
-            </div>
-
-            <div className="stack" style={{ gap: 10 }}>
+            <div className="stack" style={{ gap: 10, marginTop: 14 }}>
               <WalletMultiButton />
               <button
                 className="btn accent block glow"

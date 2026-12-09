@@ -94,14 +94,9 @@ export default function MarketPage() {
   const net = useNetwork();
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
-  const [cards, setCards] = useState<RosterCard[]>(() => {
-    const c = clientCache.getMarket();
-    return (c?.cards as RosterCard[]) ?? [];
-  });
-  const [marketMode, setMarketMode] = useState<'devnet' | 'mainnet-owned'>(() => {
-    const c = clientCache.getMarket();
-    return (c?.marketMode as 'devnet' | 'mainnet-owned') ?? 'devnet';
-  });
+  // SSR-safe initial state; the sessionStorage cache is applied in the load effect.
+  const [cards, setCards] = useState<RosterCard[]>([]);
+  const [marketMode, setMarketMode] = useState<'devnet' | 'mainnet-owned'>('devnet');
   const [stats, setStats] = useState<CollectionStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -166,6 +161,11 @@ export default function MarketPage() {
 
   useEffect(() => {
     if (!signedIn) return;
+    const c = clientCache.getMarket(); // instant paint from cache, then refresh
+    if (c) {
+      setCards(c.cards as RosterCard[]);
+      setMarketMode(c.marketMode as 'devnet' | 'mainnet-owned');
+    }
     load();
   }, [signedIn, load, net?.mode]);
 

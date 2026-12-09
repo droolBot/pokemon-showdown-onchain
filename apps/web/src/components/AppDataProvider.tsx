@@ -50,12 +50,12 @@ export const useAppData = () => useContext(Ctx);
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const { signedIn } = useSession();
-  const [assets, setAssets] = useState<AssetsResponse | null>(() => {
-    const cached = clientCache.getAssets();
-    return hasWalletAssets(cached) ? cached : null;
-  });
-  const [teamIds, setTeamIds] = useState<string[]>(() => clientCache.getTeam()?.assetIds ?? []);
-  const [settings, setSettings] = useState<DasSettingsResponse | null>(() => clientCache.getSettings());
+  // Empty on the server AND the first client render — the sessionStorage cache is
+  // browser-only, so reading it here mismatched SSR. The signed-in effect below
+  // applies the cache immediately after mount.
+  const [assets, setAssets] = useState<AssetsResponse | null>(null);
+  const [teamIds, setTeamIds] = useState<string[]>([]);
+  const [settings, setSettings] = useState<DasSettingsResponse | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [assetsError, setAssetsError] = useState<string | null>(null);
 
