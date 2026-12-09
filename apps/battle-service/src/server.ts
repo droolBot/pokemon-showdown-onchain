@@ -114,7 +114,8 @@ export async function createServer() {
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(
     httpServer,
     {
-      cors: { origin: cfg.webOrigin, credentials: true },
+      // WEB_ORIGIN may be a comma list (proxy front door + raw Railway domain).
+      cors: { origin: cfg.webOrigin.split(',').map((o) => o.trim()), credentials: true },
       // Long-polling clients behind the vercel.app edge proxy (ISP-safe front
       // door) lose held-open polls to the proxy's upstream timeout — the
       // session resets and queued packets (negotiation:locked, battle:error)
