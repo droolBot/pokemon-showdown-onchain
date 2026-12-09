@@ -2,6 +2,7 @@ import { Keypair, PublicKey } from '@solana/web3.js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { payloadHasSecret } from '@/lib/launch/guard';
+import { normalizeTarget } from '@/lib/launch/cardReserve';
 import { upsertLaunch } from '@/lib/launch/padStore';
 import { LAUNCH_CLUSTER, mainnetConnection } from '@/lib/launch/readMarkets';
 import { LAUNCHPAD_CURVE_INPUT } from '@/lib/meteora/curve';
@@ -29,6 +30,7 @@ type Body = {
   telegram?: string;
   devBuy?: string | number;
   payer?: string;
+  reserveTarget?: string;
 };
 
 function originOf(req: NextRequest): string {
@@ -93,6 +95,10 @@ export async function POST(req: NextRequest) {
   if (!/^[A-Z0-9]{1,10}$/.test(symbol)) {
     return NextResponse.json({ error: 'ticker must be 1–10 letters or numbers' }, { status: 400 });
   }
+  const reserveTarget = normalizeTarget(body.reserveTarget);
+  if (!reserveTarget) {
+    return NextResponse.json({ error: 'pick the Pokémon whose card this coin collects (e.g. Charizard)' }, { status: 400 });
+  }
   let payer: PublicKey;
   try {
     payer = new PublicKey(body.payer ?? '');
@@ -155,6 +161,7 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
       devBuyUi,
       status: 'pending',
+      reserveTarget,
     });
 
     return NextResponse.json({

@@ -2811,6 +2811,15 @@ html, body {
 .pad-sub { font-size: 18px; margin: 8px 0; }
 .pad-holders { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .pad-holders li { display: flex; justify-content: space-between; gap: 8px; font-family: var(--ow-mono, monospace); font-size: 12px; }
+.pad-reserve { margin: 14px 0; padding: 14px; border: 2px solid var(--ow-ink, #1a1a1a); background: var(--ow-card, rgba(255,255,255,0.5)); }
+.pad-reserve dl { margin: 10px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pad-reserve dt { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-mut, var(--muted)); }
+.pad-reserve dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.pad-reserve-next { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 13px; }
+.pad-reserve-next img, .pad-reserve-cards img { object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+.pad-reserve-cards { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.pad-reserve-cards li { display: grid; gap: 4px; font-size: 12px; }
+@media (max-width: 480px) { .pad-reserve dl { grid-template-columns: minmax(0, 1fr); } }
 .pad-up { color: #15803d; }
 .pad-down { color: #b91c1c; }
 .pad-quote-card { display: grid; gap: 10px; padding: 16px; color: inherit; text-decoration: none; }

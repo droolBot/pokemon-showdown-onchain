@@ -9,7 +9,7 @@ export interface MechanicRoute {
 }
 
 export const MECHANIC_ROUTES: MechanicRoute[] = [
-  { slug: 'fractionalize', id: 'fractional-card-via-token' },
+  { slug: 'card-reserve', id: 'fee-funded-card-reserve' },
   { slug: 'card-collateralized', id: 'card-collateralized-launch' },
   { slug: 'one-to-one-link', id: 'one-to-one-launch-card-link' },
   { slug: 'card-pegged-graduation', id: 'card-pegged-graduation' },

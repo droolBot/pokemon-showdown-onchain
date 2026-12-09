@@ -62,6 +62,15 @@ export function getLaunchpadTreasuryWallet(): PublicKey {
   return raw ? new PublicKey(raw) : DEFAULT_TREASURY_WALLET;
 }
 
+/**
+ * PoolConfig `feeClaimer`: the card-reserve hot wallet when RESERVE_WALLET is set
+ * (so the server can claim each coin's fees and auto-buy its card), else the treasury.
+ */
+export function getLaunchpadFeeClaimer(): PublicKey {
+  const raw = process.env.RESERVE_WALLET?.trim();
+  return raw ? new PublicKey(raw) : getLaunchpadTreasuryWallet();
+}
+
 /** `NEXT_PUBLIC_DBC_CONFIG` when set and parseable; does not throw. */
 export function peekLaunchpadConfig(): PublicKey | null {
   const raw = process.env.NEXT_PUBLIC_DBC_CONFIG?.trim();

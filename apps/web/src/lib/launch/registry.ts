@@ -23,7 +23,7 @@ import {
   cardRarityScaledCurve,
   tokenRedeemableForCard,
   cardAsTheLp,
-  fractionalCardViaToken,
+  cardReserve,
   sv151CardBackedCurrency,
   tokenTypes,
 } from '../mechanics/index.js';
@@ -40,7 +40,7 @@ export const MECHANICS: MechanicModule[] = [
   cardRarityScaledCurve,
   tokenRedeemableForCard,
   cardAsTheLp,
-  fractionalCardViaToken,
+  cardReserve,
   sv151CardBackedCurrency,
   tokenTypes,
   gachaFromFees,

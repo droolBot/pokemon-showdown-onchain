@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getRedis } from '@battler/server-kit';
+import type { ReserveState } from './cardReserve';
 
 export type Candle = { t: number; price: number; volume: number };
 
@@ -27,6 +28,9 @@ export type LaunchRecord = {
   devBuyUi: number;
   signature?: string;
   status: 'pending' | 'live';
+  /** Pokémon whose cheapest graded card the coin's fees auto-buy (e.g. "Charizard"). */
+  reserveTarget?: string;
+  reserve?: ReserveState;
 };
 
 type Store = {

@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Transaction } from '@solana/web3.js';
 import { Icon } from '@/components/Icon';
+import { normalizeTarget, RESERVE_FEE_BPS } from '@/lib/launch/cardReserve';
 
 type Status = {
   configSet: boolean;
@@ -44,6 +45,7 @@ export function LaunchForm({
   const [status, setStatus] = useState<Status | null>(null);
   const [name, setName] = useState(defaultName);
   const [symbol, setSymbol] = useState(defaultSymbol);
+  const [reserveTarget, setReserveTarget] = useState('');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState('');
   const [twitter, setTwitter] = useState('');
@@ -97,6 +99,10 @@ export function LaunchForm({
       setError('Name and ticker are required');
       return;
     }
+    if (!normalizeTarget(reserveTarget)) {
+      setError('Pick the Pokémon whose card this coin collects (e.g. Charizard)');
+      return;
+    }
     setBusy(true);
     try {
       const prep = await fetch('/api/launch/prepare', {
@@ -111,6 +117,7 @@ export function LaunchForm({
           twitter,
           telegram,
           devBuy: devBuy.trim() || '0',
+          reserveTarget: reserveTarget.trim(),
           payer: publicKey.toBase58(),
         }),
       });
@@ -167,6 +174,15 @@ export function LaunchForm({
           <input value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder="e.g. FOX" maxLength={10} />
         </label>
         <label className="ow-field">
+          <span>Reserve card · Pokémon</span>
+          <input value={reserveTarget} onChange={(e) => setReserveTarget(e.target.value)} placeholder="e.g. Charizard" maxLength={24} />
+          <small>
+            {RESERVE_FEE_BPS / 100}% of the trading fees your coin earns automatically buy the cheapest graded{' '}
+            {reserveTarget.trim() || 'Pokémon'} card listed on Magic Eden (Collector Crypt) and lock it in the coin&apos;s reserve.
+            Buyers just get the token — the reserve is public on the coin page.
+          </small>
+        </label>
+        <label className="ow-field">
           <span>Description</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} rows={3} placeholder="What is this coin?" />
         </label>
@@ -219,7 +235,7 @@ export function LaunchForm({
             {image ? <img src={image} alt="" width={48} height={48} /> : <span className="pad-avatar">{(symbol || '??').slice(0, 2)}</span>}
             <span>
               <b>{symbol || 'TICKER'}</b>
-              <small>{name || 'Name'} · paired with SV151</small>
+              <small>{name || 'Name'} · paired with SV151{reserveTarget.trim() ? ` · reserve: ${reserveTarget.trim()} cards` : ''}</small>
             </span>
           </div>
           {description && <p>{description}</p>}

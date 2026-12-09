@@ -8,6 +8,7 @@ import { buildLaunchpadConfigParameters } from '@/lib/meteora/curve';
 import {
   buildCreateLaunchpadConfigTransaction,
   getDbcClient,
+  getLaunchpadFeeClaimer,
   getLaunchpadTreasuryWallet,
   getQuoteMint,
   launchpadConfigAccountExists,
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
       quoteMint,
       connection,
       configParameters: buildLaunchpadConfigParameters(),
-      feeClaimer: treasury,
+      feeClaimer: getLaunchpadFeeClaimer(),
       leftoverReceiver: treasury,
     });
     transaction.partialSign(authority);
@@ -133,7 +134,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       config: config.toBase58(),
       signature: sig,
-      feeClaimer: treasury.toBase58(),
+      feeClaimer: getLaunchpadFeeClaimer().toBase58(),
       quoteMint: quoteMint.toBase58(),
     });
   } catch (e) {

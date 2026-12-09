@@ -51,7 +51,7 @@ export function MechanicPage({ slug }: { slug: string }) {
   }
 
   const Demo = mechanic.Demo;
-  const showLaunchForm = mechanic.meta.category === 'pairing' && slug !== 'fractionalize';
+  const showLaunchForm = mechanic.meta.category === 'pairing';
 
   return (
     <div className="ow ow-launch ow-mechanic-page">

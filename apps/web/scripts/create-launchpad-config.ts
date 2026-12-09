@@ -24,6 +24,7 @@ import { keypairFromSecret } from '@battler/settlement';
 import {
   buildCreateLaunchpadConfigTransaction,
   getDbcClient,
+  getLaunchpadFeeClaimer,
   getLaunchpadTreasuryWallet,
   getQuoteMint,
   launchpadConfigAccountExists,
@@ -98,7 +99,7 @@ async function main(): Promise<void> {
   console.log(`create-launchpad-config — rpc=${args.rpc} dryRun=${args.dryRun} cluster=${args.cluster}`);
   console.log(`payer (LAUNCHPAD_AUTHORITY): ${payer.publicKey.toBase58()}`);
   console.log(`quoteMint: ${quoteMint.toBase58()}`);
-  console.log(`feeClaimer/leftoverReceiver: ${treasury.toBase58()}`);
+  console.log(`feeClaimer: ${getLaunchpadFeeClaimer().toBase58()} · leftoverReceiver: ${treasury.toBase58()}`);
   console.log('DBC program: dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
 
   const client = getDbcClient(connection);
@@ -107,7 +108,7 @@ async function main(): Promise<void> {
     quoteMint,
     connection,
     configParameters: buildLaunchpadConfigParameters(),
-    feeClaimer: treasury,
+    feeClaimer: getLaunchpadFeeClaimer(),
     leftoverReceiver: treasury,
   });
 

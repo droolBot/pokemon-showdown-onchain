@@ -17,6 +17,6 @@ export { cardPeggedGraduation } from './card-pegged-graduation.js';
 export { cardRarityScaledCurve } from './card-rarity-scaled-curve.js';
 export { tokenRedeemableForCard } from './token-redeemable-for-card.js';
 export { cardAsTheLp } from './card-as-the-lp.js';
-export { fractionalCardViaToken } from './fractional-card-via-token.js';
+export { cardReserve } from './card-reserve.js';
 export { sv151CardBackedCurrency } from './sv151-card-backed-currency.js';
 export { tokenTypes } from './token-types.js';

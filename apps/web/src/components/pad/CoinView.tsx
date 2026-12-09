@@ -33,8 +33,68 @@ type Coin = {
   signature?: string;
 };
 
+type ReserveCardView = { mint: string; name: string; image: string; priceSol: number; signature?: string; at?: string };
+type Reserve = {
+  target: string;
+  feeSharePct: number;
+  wallet: string | null;
+  savedSv151: number;
+  savedSol: number;
+  cards: ReserveCardView[];
+  next: ReserveCardView | null;
+  nextLoading: boolean;
+  lastNote: string | null;
+};
+
+function ReservePanel({ r }: { r: Reserve }) {
+  return (
+    <section className="pad-reserve">
+      <h2 className="pad-sub">Card reserve · {r.target}</h2>
+      <p className="pad-note">
+        {r.feeSharePct}% of the fees this coin earns auto-buy the cheapest graded {r.target} card listed on Magic Eden
+        (Collector Crypt). Bought cards stay locked in the reserve.
+      </p>
+      <dl>
+        <div><dt>Saved</dt><dd>{fmtQuote(r.savedSv151)} SV151{r.savedSol > 0 ? ` + ${r.savedSol.toFixed(3)} SOL` : ''}</dd></div>
+        <div><dt>Cards held</dt><dd>{r.cards.length}</dd></div>
+        <div>
+          <dt>Next buy</dt>
+          <dd>{r.next ? `${r.next.priceSol.toFixed(3)} SOL` : r.nextLoading ? 'Checking listings…' : `No ${r.target} card listed right now`}</dd>
+        </div>
+      </dl>
+      {r.next && (
+        <a className="pad-reserve-next" href={`https://magiceden.io/item-details/${r.next.mint}`} target="_blank" rel="noreferrer">
+          {r.next.image && <img src={r.next.image} alt="" width={48} height={66} loading="lazy" />}
+          <span>{r.next.name}</span>
+        </a>
+      )}
+      {r.lastNote && <p className="pad-note">{r.lastNote}</p>}
+      {r.cards.length > 0 && (
+        <ul className="pad-reserve-cards">
+          {r.cards.map((c) => (
+            <li key={c.mint}>
+              {c.image && <img src={c.image} alt="" width={72} height={100} loading="lazy" />}
+              <span>{c.name}</span>
+              <small>
+                {c.priceSol.toFixed(3)} SOL ·{' '}
+                <a href={`https://solscan.io/tx/${c.signature}`} target="_blank" rel="noreferrer">buy tx</a>
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.wallet && (
+        <p className="pad-links">
+          <a href={`https://solscan.io/account/${r.wallet}`} target="_blank" rel="noreferrer">Reserve wallet on Solscan</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function CoinView({ mint }: { mint: string }) {
   const [coin, setCoin] = useState<Coin | null>(null);
+  const [reserve, setReserve] = useState<Reserve | null>(null);
   const [missing, setMissing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -48,11 +108,12 @@ export function CoinView({ mint }: { mint: string }) {
             return null;
           }
           if (!r.ok) throw new Error('coin unavailable');
-          return r.json() as Promise<{ coin: Coin }>;
+          return r.json() as Promise<{ coin: Coin; reserve: Reserve | null }>;
         })
         .then((body) => {
           if (live && body?.coin) {
             setCoin(body.coin);
+            setReserve(body.reserve);
             setMissing(false);
           }
         })
@@ -95,6 +156,7 @@ export function CoinView({ mint }: { mint: string }) {
               </div>
             </div>
             <PriceChart points={coin.spark} label={`${coin.symbol} price in SV151`} />
+            {reserve && <ReservePanel r={reserve} />}
             <h2 className="pad-sub">Trades</h2>
             {coin.trades.length === 0 ? (
               <p className="ow-empty">No indexed trades yet. The tape fills as swaps land on the pool.</p>
