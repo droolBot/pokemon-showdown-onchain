@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { MechanicModule, MechanicDemoProps } from '../launch/types.js';
 import { RESERVE_FEE_BPS } from '../launch/cardReserve';
+import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '../launch/cluster';
 
 /**
  * Card reserve — a coin is a normal token themed on a Pokémon; half of the fees
@@ -16,7 +17,9 @@ const meta = {
   requiresWallet: false,
 };
 
-type Preview = { target: string; scanned: number; card: { mint: string; name: string; image: string; priceSol: number } | null };
+type Preview = { target: string; card: { kind?: string; mint: string; name: string; image: string; priceSol: number } | null };
+
+const WHERE = PAD_ON_DEVNET ? 'devnet card market' : 'Magic Eden (Collector Crypt)';
 
 function Demo(_props: MechanicDemoProps) {
   const [target, setTarget] = useState('Charizard');
@@ -45,9 +48,16 @@ function Demo(_props: MechanicDemoProps) {
         <li>You launch a coin themed on a Pokémon — e.g. &ldquo;I&apos;d rather die Charizard&rdquo; — and pick <b>Charizard</b> as its reserve card.</li>
         <li>People buy and sell it like any other token. They get the token, not a slice of a card.</li>
         <li>Every trade pays the pool fee. {RESERVE_FEE_BPS / 100}% of what the pad earns from your coin goes to its reserve; the rest goes to the platform.</li>
-        <li>When the reserve can afford it, the server buys the cheapest graded Charizard listed on Magic Eden (Collector Crypt) and locks it in the reserve.</li>
-        <li>The coin page shows the reserve: SV151 saved, the next card it will buy, and every card bought with its transaction.</li>
+        <li>When the reserve can afford it, the server buys the cheapest Charizard card on the {WHERE} and locks it in the reserve.</li>
+        <li>The coin page shows the reserve: {QUOTE_SYMBOL} saved, the next card it will buy, and every card bought with its transaction.</li>
       </ol>
+
+      <div className="pad-note" style={{ display: 'grid', gap: 6, margin: '12px 0' }}>
+        <div><b>Reserve:</b> the coin&apos;s savings jar plus its card shelf. Fees fill the jar; the jar buys one specific card at a time and the card stays on the shelf. It backs the coin with real cards, the way Phygitals backs each NFT with a card in its vault.</div>
+        <div><b>Gacha:</b> a random pull: you pay and get whatever card comes out. The reserve never gambles; it buys the exact Pokémon the creator picked.</div>
+        <div><b>Vault:</b> the app&apos;s custodial wallet. On devnet it holds the market&apos;s stock and listed cards and signs each sale. On mainnet the physical cards sit in Phygitals&apos; / Collector Crypt&apos;s vaults and the NFT is the claim on them.</div>
+        {PAD_ON_DEVNET && <div>Right now everything runs on <b>devnet</b>: test SOL, test cards, nothing real is bought.</div>}
+      </div>
 
       <div className="ow-form">
         <label className="ow-field">
@@ -61,15 +71,20 @@ function Demo(_props: MechanicDemoProps) {
         </div>
         {err && <p className="ow-mech-status ow-status-err">{err}</p>}
         {res && !res.card && (
-          <p className="ow-empty">No {res.target} card among the {res.scanned} cheapest Collector Crypt listings right now.</p>
+          <p className="ow-empty">No {res.target} card on the {WHERE} right now.</p>
         )}
         {res?.card && (
-          <a className="pad-reserve-next" href={`https://magiceden.io/item-details/${res.card.mint}`} target="_blank" rel="noreferrer">
+          <a
+            className="pad-reserve-next"
+            href={PAD_ON_DEVNET ? `/market?q=${encodeURIComponent(res.target)}` : `https://magiceden.io/item-details/${res.card.mint}`}
+            target={PAD_ON_DEVNET ? undefined : '_blank'}
+            rel="noreferrer"
+          >
             {res.card.image && <img src={res.card.image} alt="" width={72} height={100} />}
             <span>
               <b>{res.card.name}</b>
               <br />
-              {res.card.priceSol.toFixed(3)} SOL on Magic Eden
+              {res.card.priceSol.toFixed(3)} SOL {PAD_ON_DEVNET ? (res.card.kind === 'player' ? '· player listing' : '· house print') : 'on Magic Eden'}
             </span>
           </a>
         )}

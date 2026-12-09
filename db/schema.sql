@@ -171,6 +171,37 @@ CREATE TABLE IF NOT EXISTS devnet_market_purchases (
 );
 CREATE INDEX IF NOT EXISTS idx_devnet_purchases_buyer ON devnet_market_purchases(buyer_pubkey);
 
+-- Player listings (card escrowed in the vault until sold/cancelled) + sales log
+-- (house prints and player sales). Also created on first use by the repository.
+CREATE TABLE IF NOT EXISTS devnet_market_listings (
+  id              BIGSERIAL PRIMARY KEY,
+  asset_id        TEXT NOT NULL,
+  seller_pubkey   TEXT NOT NULL,
+  name            TEXT NOT NULL,
+  image           TEXT,
+  price_lamports  BIGINT NOT NULL CHECK (price_lamports > 0),
+  status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','sold','cancelled')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_devnet_listing_open ON devnet_market_listings(asset_id) WHERE status IN ('pending','active');
+CREATE INDEX IF NOT EXISTS idx_devnet_listing_status ON devnet_market_listings(status, price_lamports);
+
+CREATE TABLE IF NOT EXISTS devnet_market_sales (
+  id              BIGSERIAL PRIMARY KEY,
+  kind            TEXT NOT NULL CHECK (kind IN ('print','player')),
+  ref             TEXT NOT NULL,
+  name            TEXT NOT NULL,
+  image           TEXT,
+  buyer_pubkey    TEXT NOT NULL,
+  seller_pubkey   TEXT,
+  asset_id        TEXT NOT NULL,
+  tx_signature    TEXT NOT NULL UNIQUE,
+  lamports        BIGINT NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_devnet_sales_recent ON devnet_market_sales(created_at DESC);
+
 -- ---------------------------------------------------------------------------
 -- On-chain escrow (custodial SOL wagers on devnet/mainnet). Both players'
 -- stakes land in the escrow hot wallet before battle; settlement pays the

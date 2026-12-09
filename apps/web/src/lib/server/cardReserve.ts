@@ -9,12 +9,18 @@
  *
  * Needs RESERVE_SECRET_KEY (that wallet), NEXT_PUBLIC_DBC_CONFIG and
  * MAGICEDEN_API_KEY. Without them the loop never starts / never buys.
+ *
+ * While the pad runs on DEVNET (the default) none of that is used: fees arrive
+ * as test SOL in a reserve wallet derived from the vault key, and step 3 buys
+ * from the devnet card market (a player's listing, else a house print) —
+ * see runDevnetBuy. Nothing real is bought.
  */
 import BN from 'bn.js';
 import {
   Connection,
   Keypair,
   PublicKey,
+  SystemProgram,
   Transaction,
   VersionedTransaction,
 } from '@solana/web3.js';
@@ -29,15 +35,20 @@ import {
   BUY_BUFFER_LAMPORTS,
   cheapestMatch,
   emptyReserve,
+  LAMPORTS_PER_SOL,
   sizeSwapIn,
   splitFees,
   type CardListing,
   type ReserveState,
 } from '@/lib/launch/cardReserve';
 import { getLaunch, listLaunches, upsertLaunch, type LaunchRecord } from '@/lib/launch/padStore';
-import { LAUNCH_CLUSTER, mainnetConnection } from '@/lib/launch/readMarkets';
+import { LAUNCH_CLUSTER, launchConnection } from '@/lib/launch/readMarkets';
 import { getDbcClient, getLaunchpadTreasuryWallet, getQuoteMint, peekLaunchpadConfig } from '@/lib/meteora/dbc';
 import { buildBuyTx } from './magicEden';
+import { PAD_ON_DEVNET } from '@/lib/launch/cluster';
+import { cheapestOffer, type Offer } from '@/lib/market/devnetOffers';
+import { buildOfferBuy, searchOffers, settleOfferBuy } from './cardMarket';
+import { loadDevnetReserveKeypair, loadVaultKeypair } from './vault';
 
 const ME_LISTINGS = 'https://api-mainnet.magiceden.dev/v2/collections/collector_crypt/listings';
 const JUP = 'https://lite-api.jup.ag/swap/v1';
@@ -50,6 +61,7 @@ const LISTINGS_TTL_MS = 10 * 60_000;
 const MAX_PAGES = 10;
 
 export function loadReserveKeypair(): Keypair | null {
+  if (PAD_ON_DEVNET) return loadDevnetReserveKeypair();
   const s = process.env.RESERVE_SECRET_KEY?.trim();
   if (!s) return null;
   try {
@@ -113,8 +125,43 @@ export async function cardListings(): Promise<CardListing[]> {
   return listingsLoading;
 }
 
+/* ----------------------- devnet market offers (read) ----------------------- */
+
+const offerAsListing = (o: Offer): CardListing => ({
+  tokenMint: o.ref,
+  name: o.name,
+  cardName: o.name,
+  image: o.image ?? '',
+  priceLamports: o.priceLamports,
+  source: o.kind,
+});
+
+const offerCache = new Map<string, { at: number; offer: Offer | null }>();
+async function nextDevnetOffer(target: string): Promise<Offer | null> {
+  const key = target.toLowerCase();
+  const hit = offerCache.get(key);
+  if (hit && Date.now() - hit.at < LISTINGS_TTL_MS) return hit.offer;
+  const offer = cheapestOffer(await searchOffers(target), target);
+  offerCache.set(key, { at: Date.now(), offer });
+  return offer;
+}
+
+/** The card a reserve for `target` would buy next (either cluster). */
+export async function nextCardFor(target: string): Promise<CardListing | null> {
+  if (PAD_ON_DEVNET) {
+    const o = await nextDevnetOffer(target);
+    return o && offerAsListing(o);
+  }
+  return cheapestMatch(await cardListings(), target);
+}
+
 /** Cached-only lookup for page views: never blocks a request on Magic Eden. */
 export function peekNextCard(target: string): CardListing | null | undefined {
+  if (PAD_ON_DEVNET) {
+    const hit = offerCache.get(target.toLowerCase());
+    if (!hit || Date.now() - hit.at >= LISTINGS_TTL_MS) void nextDevnetOffer(target).catch(() => {});
+    return hit ? hit.offer && offerAsListing(hit.offer) : undefined;
+  }
   if (!listingsCache || Date.now() - listingsCache.at >= LISTINGS_TTL_MS) {
     void cardListings().catch(() => {});
     if (!listingsCache) return undefined; // still loading
@@ -178,6 +225,12 @@ async function claimFees(conn: Connection, kp: Keypair, pool: PublicKey): Promis
 }
 
 async function sendToTreasury(conn: Connection, kp: Keypair, amount: bigint): Promise<string> {
+  if (PAD_ON_DEVNET) {
+    const tx = new Transaction().add(
+      SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: getLaunchpadTreasuryWallet(), lamports: amount }),
+    );
+    return sendLegacy(conn, tx, kp);
+  }
   const mint = getQuoteMint(LAUNCH_CLUSTER);
   const programId = (await conn.getAccountInfo(mint))?.owner;
   if (!programId) throw new Error('SV151 mint not found');
@@ -261,6 +314,7 @@ async function runForLaunch(conn: Connection, kp: Keypair, launch: LaunchRecord,
   }
 
   // 3. buy the cheapest card of the target once affordable
+  if (PAD_ON_DEVNET) return runDevnetBuy(conn, kp, launch, reserve);
   const card = cheapestMatch(await cardListings(), target);
   if (!card) {
     reserve.lastNote = `No ${target} card listed among the cheapest Collector Crypt cards right now.`;
@@ -301,6 +355,60 @@ async function runForLaunch(conn: Connection, kp: Keypair, launch: LaunchRecord,
   await save(launch, reserve);
 }
 
+/** Devnet tx fee headroom booked with each buy (the reserve wallet pays the fee). */
+const DEVNET_TX_FEE = 10_000;
+
+/** Devnet step 3: the reserve already holds test SOL — buy straight from the devnet market. */
+async function runDevnetBuy(conn: Connection, kp: Keypair, launch: LaunchRecord, reserve: ReserveState): Promise<void> {
+  const target = launch.reserveTarget!;
+  offerCache.delete(target.toLowerCase());
+  const offer = await nextDevnetOffer(target);
+  if (!offer) {
+    reserve.lastNote = `No ${target} card on the devnet market right now.`;
+    return save(launch, reserve);
+  }
+  const cost = BigInt(offer.priceLamports + DEVNET_TX_FEE);
+  const saved = BigInt(reserve.reserveRaw);
+  if (saved < cost) {
+    reserve.lastNote = `Saving up for ${offer.name} — ${(Number(saved) / LAMPORTS_PER_SOL).toFixed(4)} of ${(Number(cost) / LAMPORTS_PER_SOL).toFixed(4)} SOL.`;
+    return save(launch, reserve);
+  }
+  // Book the spend first: a crash mid-buy can only under-spend, never double-spend.
+  const before = { ...reserve };
+  reserve.reserveRaw = (saved - cost).toString();
+  await save(launch, reserve);
+  let sig: string | null = null;
+  let assetId: string;
+  try {
+    const built = await buildOfferBuy(offer.kind, offer.ref, kp.publicKey);
+    assetId = built.assetId;
+    built.tx.partialSign(kp);
+    sig = await conn.sendRawTransaction(built.tx.serialize(), { maxRetries: 3 });
+    await confirmSig(conn, sig);
+  } catch (e) {
+    // Give the money back only if the buy surely didn't happen; a confirm timeout may still land.
+    if (!sig || /failed/.test(e instanceof Error ? e.message : '')) await save(launch, before);
+    throw e;
+  }
+  // The card is ours on-chain now; logging the sale is best-effort (indexer lag).
+  const settled = await settleOfferBuy({ kind: offer.kind, ref: offer.ref, buyer: kp.publicKey.toBase58(), signature: sig, assetId }).catch(() => null);
+  reserve.cards = [
+    ...reserve.cards,
+    { mint: settled?.assetId ?? assetId, name: offer.name, image: offer.image ?? '', priceLamports: offer.priceLamports, signature: sig, at: new Date().toISOString() },
+  ];
+  reserve.lastNote = `Bought ${offer.name} (${offer.kind === 'player' ? 'from a player' : 'house print'}).`;
+  offerCache.delete(target.toLowerCase());
+  await save(launch, reserve);
+}
+
+/** Devnet only: keep the reserve wallet in fee money by topping it up from the vault. */
+async function ensureDevnetGas(conn: Connection, kp: Keypair): Promise<void> {
+  const vault = loadVaultKeypair();
+  if (!vault || (await conn.getBalance(kp.publicKey, 'confirmed')) >= 10_000_000) return;
+  const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: kp.publicKey, lamports: 50_000_000 }));
+  await sendLegacy(conn, tx, vault);
+}
+
 let running = false;
 
 export async function runReserveCycle(): Promise<void> {
@@ -308,10 +416,12 @@ export async function runReserveCycle(): Promise<void> {
   if (!kp || !peekLaunchpadConfig() || running) return;
   running = true; // ponytail: one web instance; use a Redis lock if this ever scales out
   try {
-    const conn = mainnetConnection();
+    const conn = launchConnection();
+    const launches = (await listLaunches()).filter((l) => l.status === 'live' && l.reserveTarget && l.pool);
+    if (launches.length === 0) return;
+    if (PAD_ON_DEVNET) await ensureDevnetGas(conn, kp);
     const hasMeKey = Boolean(loadServerConfig().magicEdenApiKey);
-    for (const launch of await listLaunches()) {
-      if (launch.status !== 'live' || !launch.reserveTarget || !launch.pool) continue;
+    for (const launch of launches) {
       try {
         await runForLaunch(conn, kp, launch, hasMeKey);
       } catch (e) {

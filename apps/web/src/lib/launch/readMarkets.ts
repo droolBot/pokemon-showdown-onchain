@@ -1,19 +1,23 @@
 /**
- * Read SV151-quoted DBC pools for the board, coin page, and stats.
+ * Read the pad's DBC pools (test-SOL quote on devnet, SV151 on mainnet) for the
+ * board, coin page, and stats.
  * getProgramAccounts needs Helius; the registry covers pools this app launched
  * even when the public RPC refuses a full scan.
  */
-import { Connection, PublicKey } from '@solana/web3.js';
+import { Connection, PublicKey, type TokenBalance } from '@solana/web3.js';
 import { loadServerConfig } from '@battler/server-kit';
 import { LAUNCHPAD_CURVE_INPUT } from '@/lib/meteora/curve';
 import {
+  DBC_POOL_AUTHORITY,
   DBC_PROGRAM_ID,
   SV151_MINT,
   getDbcClient,
+  getQuoteMint,
   getLaunchpadTreasuryWallet,
   peekLaunchpadConfig,
 } from '@/lib/meteora/dbc';
 import { quoteUiPerToken } from '@/lib/meteora/price';
+import { LAUNCH_CLUSTER, QUOTE_DECIMALS, type LaunchCluster } from '@/lib/launch/cluster';
 import {
   getCandles,
   listLaunches,
@@ -22,23 +26,42 @@ import {
   type LaunchRecord,
 } from '@/lib/launch/padStore';
 
-export const LAUNCH_CLUSTER = 'mainnet-beta' as const;
+export { LAUNCH_CLUSTER };
 const SUPPLY = LAUNCHPAD_CURVE_INPUT.totalTokenSupply;
+const QUOTE_UNIT = 10 ** QUOTE_DECIMALS;
 
-const PUBLIC_RPC = 'https://api.mainnet-beta.solana.com';
-
-export function mainnetRpc(): string {
+/** RPC for the cluster the pad runs on (Helius when configured). */
+export function launchRpc(): string {
+  const devnet = LAUNCH_CLUSTER === 'devnet';
   try {
     const cfg = loadServerConfig();
-    if (cfg.heliusRpcUrl) return cfg.heliusRpcUrl;
+    const url = devnet ? cfg.heliusDevnetRpcUrl : cfg.heliusRpcUrl;
+    if (url) return url;
   } catch {
     /* env-only fallback */
   }
-  return process.env.HELIUS_RPC_URL || process.env.NEXT_PUBLIC_RPC || PUBLIC_RPC;
+  return devnet
+    ? process.env.HELIUS_DEVNET_RPC_URL || 'https://api.devnet.solana.com'
+    : process.env.HELIUS_RPC_URL || process.env.NEXT_PUBLIC_RPC || 'https://api.mainnet-beta.solana.com';
 }
 
-export function mainnetConnection(): Connection {
-  return new Connection(mainnetRpc(), 'confirmed');
+export function launchConnection(): Connection {
+  return new Connection(launchRpc(), 'confirmed');
+}
+
+/**
+ * Wait for a signature to confirm by polling (~90s). Server-relayed wallet txs
+ * carry no lastValidBlockHeight after deserializing, which makes
+ * confirmTransaction's block-height strategy give up immediately.
+ */
+export async function confirmSignature(conn: Connection, sig: string): Promise<void> {
+  for (let i = 0; i < 45; i++) {
+    const { value } = await conn.getSignatureStatus(sig, { searchTransactionHistory: false });
+    if (value?.err) throw new Error(`transaction failed: ${JSON.stringify(value.err)}`);
+    if (value?.confirmationStatus === 'confirmed' || value?.confirmationStatus === 'finalized') return;
+    await new Promise((r) => setTimeout(r, 2_000));
+  }
+  throw new Error(`transaction ${sig} was not confirmed in time`);
 }
 
 export type MarketView = {
@@ -81,7 +104,7 @@ export type TradeView = {
 export type BoardPayload = {
   configSet: boolean;
   config: string | null;
-  cluster: typeof LAUNCH_CLUSTER;
+  cluster: LaunchCluster;
   quoteMint: string;
   treasury: string;
   sv151Usd: number | null;
@@ -112,6 +135,7 @@ let usdCache: { at: number; usd: number | null } = { at: 0, usd: null };
 let tradeCache = new Map<string, { at: number; trades: TradeView[] }>();
 
 export async function sv151UsdPrice(): Promise<number | null> {
+  if (LAUNCH_CLUSTER === 'devnet') return null; // test SOL has no dollar price
   if (Date.now() - usdCache.at < 60_000) return usdCache.usd;
   try {
     const res = await fetch(
@@ -137,7 +161,7 @@ function bn(value: { toString(): string } | undefined): bigint {
   }
 }
 
-function snapFromAccount(pool: string, account: {
+type PoolFields = {
   creator?: PublicKey;
   baseMint?: PublicKey;
   sqrtPrice?: { toString(): string };
@@ -146,7 +170,11 @@ function snapFromAccount(pool: string, account: {
   partnerQuoteFee?: { toString(): string };
   protocolQuoteFee?: { toString(): string };
   metrics?: { totalTradingQuoteFee?: { toString(): string } };
-}): PoolSnap | null {
+};
+
+/** DBC SDK ≥1.5 nests a pool's fields under `poolState`; older builds didn't. */
+function snapFromAccount(pool: string, raw: PoolFields & { poolState?: PoolFields }): PoolSnap | null {
+  const account = raw.poolState ?? raw;
   if (!account.baseMint) return null;
   const fees = bn(account.partnerQuoteFee) + bn(account.protocolQuoteFee);
   return {
@@ -216,6 +244,7 @@ async function tradesFor(connection: Connection, pool: string, mint: string): Pr
   const hit = tradeCache.get(pool);
   if (hit && Date.now() - hit.at < 30_000) return hit.trades;
   const trades: TradeView[] = [];
+  const quoteMint = getQuoteMint(LAUNCH_CLUSTER).toBase58();
   try {
     const sigs = await connection.getSignaturesForAddress(new PublicKey(pool), { limit: 24 });
     const parsed = await connection.getParsedTransactions(
@@ -224,21 +253,16 @@ async function tradesFor(connection: Connection, pool: string, mint: string): Pr
     );
     parsed.forEach((tx, i) => {
       if (!tx?.meta) return;
+      // The trader's side, read off the pool's own vaults (owned by the DBC pool
+      // authority): works for SV151 and for native SOL, whose wrapped account
+      // the trader opens and closes inside the same transaction.
+      const vaultOwner = DBC_POOL_AUTHORITY.toBase58();
       const delta = (token: string) => {
-        const pre = tx.meta?.preTokenBalances ?? [];
-        const post = tx.meta?.postTokenBalances ?? [];
-        const owners = new Set<string>();
-        for (const b of [...pre, ...post]) if (b.mint === token && b.owner) owners.add(b.owner);
-        let best = 0;
-        for (const owner of owners) {
-          const before = pre.find((b) => b.mint === token && b.owner === owner)?.uiTokenAmount.uiAmount ?? 0;
-          const after = post.find((b) => b.mint === token && b.owner === owner)?.uiTokenAmount.uiAmount ?? 0;
-          const d = after - before;
-          if (Math.abs(d) > Math.abs(best)) best = d;
-        }
-        return best;
+        const amt = (list: TokenBalance[] | null | undefined) =>
+          list?.find((b) => b.mint === token && b.owner === vaultOwner)?.uiTokenAmount.uiAmount ?? 0;
+        return amt(tx.meta?.preTokenBalances) - amt(tx.meta?.postTokenBalances);
       };
-      const quoteUi = delta(SV151_MINT.toBase58());
+      const quoteUi = delta(quoteMint);
       const baseUi = delta(mint);
       if (!quoteUi || !baseUi) return;
       const price = Math.abs(quoteUi / baseUi);
@@ -286,7 +310,7 @@ async function toView(
   const mint = snap?.mint ?? row?.mint;
   const pool = snap?.pool ?? row?.pool;
   if (!mint || !pool) return null;
-  const priceQuote = snap && snap.sqrtPrice > 0n ? quoteUiPerToken(snap.sqrtPrice) : null;
+  const priceQuote = snap && snap.sqrtPrice > 0n ? quoteUiPerToken(snap.sqrtPrice, LAUNCHPAD_CURVE_INPUT.tokenBaseDecimal, QUOTE_DECIMALS) : null;
   const migrated = Boolean(snap?.migrated);
   const trades = withDetail ? await tradesFor(connection, pool, mint) : [];
   const vol = volume24h(trades);
@@ -300,8 +324,8 @@ async function toView(
   }
   candles.sort((a, b) => a.t - b.t);
   const spark = candles.slice(-48).map((c) => c.price);
-  const quoteReserveUi = snap ? Number(snap.quoteReserveRaw) / 1e6 : null;
-  const feesQuote = snap ? Number(snap.feesQuoteRaw) / 1e6 : null;
+  const quoteReserveUi = snap ? Number(snap.quoteReserveRaw) / QUOTE_UNIT : null;
+  const feesQuote = snap ? Number(snap.feesQuoteRaw) / QUOTE_UNIT : null;
   return {
     mint,
     pool,
@@ -334,7 +358,7 @@ async function toView(
 export async function readBoard(): Promise<BoardPayload> {
   const config = peekLaunchpadConfig();
   const usd = await sv151UsdPrice();
-  const connection = mainnetConnection();
+  const connection = launchConnection();
   const saved = (await listLaunches()).filter((l) => l.status === 'live' || l.pool);
   const chain = await poolsFromChain(connection, config);
   const byMint = new Map<string, { row: LaunchRecord | null; snap: PoolSnap | null }>();
@@ -358,7 +382,7 @@ export async function readBoard(): Promise<BoardPayload> {
     configSet: Boolean(config),
     config: config?.toBase58() ?? null,
     cluster: LAUNCH_CLUSTER,
-    quoteMint: SV151_MINT.toBase58(),
+    quoteMint: getQuoteMint(LAUNCH_CLUSTER).toBase58(),
     treasury: getLaunchpadTreasuryWallet().toBase58(),
     sv151Usd: usd,
     initialMarketCap: LAUNCHPAD_CURVE_INPUT.initialMarketCap,
@@ -381,7 +405,7 @@ export async function readCoin(mint: string): Promise<MarketView | null> {
   } catch {
     return null;
   }
-  const connection = mainnetConnection();
+  const connection = launchConnection();
   const usd = await sv151UsdPrice();
   const saved = (await listLaunches()).find((l) => l.mint === mint) ?? null;
   let snap = saved?.pool ? await snapByPool(connection, saved.pool) : null;
@@ -405,7 +429,7 @@ export async function readCoin(mint: string): Promise<MarketView | null> {
 export function curveConstants() {
   return {
     cluster: LAUNCH_CLUSTER,
-    quoteMint: SV151_MINT.toBase58(),
+    quoteMint: getQuoteMint(LAUNCH_CLUSTER).toBase58(),
     treasury: getLaunchpadTreasuryWallet().toBase58(),
     config: peekLaunchpadConfig()?.toBase58() ?? null,
     configSet: Boolean(peekLaunchpadConfig()),

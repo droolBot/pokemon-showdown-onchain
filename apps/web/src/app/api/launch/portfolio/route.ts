@@ -1,7 +1,7 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
-import { readBoard, mainnetConnection } from '@/lib/launch/readMarkets';
+import { readBoard, launchConnection } from '@/lib/launch/readMarkets';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'owner wallet is required' }, { status: 400 });
   }
   const board = await readBoard();
-  const connection: Connection = mainnetConnection();
+  const connection: Connection = launchConnection();
   const holdings = [];
   for (const market of board.markets) {
     try {

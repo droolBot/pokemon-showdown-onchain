@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { readCoin } from '@/lib/launch/readMarkets';
+import { DEVNET_RESERVE_WALLET } from '@/lib/meteora/dbc';
+import { PAD_ON_DEVNET, QUOTE_DECIMALS } from '@/lib/launch/cluster';
 import { getLaunch, type LaunchRecord } from '@/lib/launch/padStore';
 import { emptyReserve, LAMPORTS_PER_SOL, RESERVE_FEE_BPS } from '@/lib/launch/cardReserve';
 import { peekNextCard } from '@/lib/server/cardReserve';
@@ -18,8 +20,8 @@ function reserveView(launch: LaunchRecord) {
   return {
     target,
     feeSharePct: RESERVE_FEE_BPS / 100,
-    wallet: process.env.RESERVE_WALLET?.trim() || null,
-    savedSv151: Number(r.reserveRaw) / 1e6,
+    wallet: PAD_ON_DEVNET ? DEVNET_RESERVE_WALLET.toBase58() : process.env.RESERVE_WALLET?.trim() || null,
+    saved: Number(r.reserveRaw) / 10 ** QUOTE_DECIMALS,
     savedSol: r.solLamports / LAMPORTS_PER_SOL,
     cards: r.cards.map((c) => ({ ...c, image: proxiedCardImage(c.image), priceSol: c.priceLamports / LAMPORTS_PER_SOL })),
     next: next

@@ -26,9 +26,9 @@ export type ReserveCard = {
 };
 
 export type ReserveState = {
-  /** SV151 (raw, 6 decimals) credited to this coin's reserve and not spent yet. */
+  /** Quote token (raw) credited to this coin's reserve and not spent yet: SOL lamports on devnet, SV151 (6 decimals) on mainnet. */
   reserveRaw: string;
-  /** SV151 (raw) of this coin's fees sent to the platform treasury, all-time. */
+  /** Quote token (raw) of this coin's fees sent to the platform treasury, all-time. */
   platformRaw: string;
   /** SOL already swapped for a card buy that has not landed yet. */
   solLamports: number;

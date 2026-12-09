@@ -2820,6 +2820,10 @@ html, body {
 .pad-reserve-cards { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
 .pad-reserve-cards li { display: grid; gap: 4px; font-size: 12px; }
 @media (max-width: 480px) { .pad-reserve dl { grid-template-columns: minmax(0, 1fr); } }
+.pad-trade { display: grid; gap: 10px; margin: 0 0 14px; padding: 14px; border: 2px solid var(--ow-ink, #1a1a1a); background: var(--ow-card, rgba(255,255,255,0.5)); }
+.pad-trade-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ow-ink, #1a1a1a); }
+.pad-trade-tabs button { padding: 8px; font: inherit; font-weight: 700; background: transparent; color: inherit; border: 0; cursor: pointer; }
+.pad-trade-tabs button.on { background: var(--ow-ink, #1a1a1a); color: var(--ow-paper, #fff); }
 .pad-up { color: #15803d; }
 .pad-down { color: #b91c1c; }
 .pad-quote-card { display: grid; gap: 10px; padding: 16px; color: inherit; text-decoration: none; }
@@ -2839,3 +2843,25 @@ html, body {
 @media (max-width: 900px) {
   .pad-stats, .pad-coin, .pad-docs, .pad-quote-card dl { grid-template-columns: 1fr; }
 }
+
+/* ---- devnet card market (CardMarket.tsx) ---- */
+.cm { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
+.cm-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.cm-head h2, .cm-stock-title { margin: 0 0 4px; font-size: 22px; }
+.cm-head p { margin: 0; max-width: 560px; font-size: 14px; }
+.cm-search { max-width: 360px; }
+.cm-tag { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.cm-tag.player { color: var(--accent, #e3350d); }
+.cm-list { display: flex; flex-direction: column; gap: 8px; }
+.cm-row { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 2fr) auto; gap: 12px; align-items: center; font-size: 14px; }
+.cm-row-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-row-actions { display: flex; gap: 6px; }
+.cm-stock-title { margin-bottom: 12px; }
+@media (max-width: 560px) {
+  .cm-search { max-width: none; }
+  .cm-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+.cm-sell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.cm-sell .input { width: 96px; flex: 1; }
+.cm-sell-err { flex-basis: 100%; font-size: 12px; color: var(--danger); }
+.card-sell { margin-top: 8px; }

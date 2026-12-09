@@ -22,6 +22,7 @@ import {
   BaseFeeMode,
   type BaseFeeParams,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { LAUNCH_CLUSTER, type LaunchCluster } from '../launch/cluster';
 
 /** Input shape for the safe-defaults curve builder (all amounts in UI units). */
 export interface BuildLaunchCurveInput {
@@ -68,7 +69,7 @@ export interface BuildLaunchCurveInput {
  * (PONSTONK; identical to other live SOL standard configs e.g. HELEKET).
  * Quote mint / feeClaimer stay ours (SV151 + treasury), not PerpsPad’s.
  */
-export const LAUNCHPAD_CURVE_INPUT: BuildLaunchCurveInput = {
+export const MAINNET_CURVE_INPUT: BuildLaunchCurveInput = {
   totalTokenSupply: 1_000_000_000,
   tokenBaseDecimal: 6,
   tokenQuoteDecimal: 6,
@@ -100,9 +101,27 @@ export const LAUNCHPAD_CURVE_INPUT: BuildLaunchCurveInput = {
   activationType: ActivationType.Slot,
 };
 
+/**
+ * Devnet curve: same fee schedule, quoted in test SOL (9 decimals) and sized so
+ * faucet SOL goes a long way (opens at ~20 SOL market cap, graduates at ~200).
+ */
+export const DEVNET_CURVE_INPUT: BuildLaunchCurveInput = {
+  ...MAINNET_CURVE_INPUT,
+  tokenQuoteDecimal: 9,
+  initialMarketCap: 20,
+  migrationMarketCap: 200,
+};
+
+export function curveInputFor(cluster: LaunchCluster): BuildLaunchCurveInput {
+  return cluster === 'devnet' ? DEVNET_CURVE_INPUT : MAINNET_CURVE_INPUT;
+}
+
+/** The curve of the cluster the pad runs on. */
+export const LAUNCHPAD_CURVE_INPUT = curveInputFor(LAUNCH_CLUSTER);
+
 /** `ConfigParameters` for the one partner PoolConfig (admin `createConfig`). */
-export function buildLaunchpadConfigParameters(): ConfigParameters {
-  return buildLaunchCurve(LAUNCHPAD_CURVE_INPUT);
+export function buildLaunchpadConfigParameters(cluster: LaunchCluster = LAUNCH_CLUSTER): ConfigParameters {
+  return buildLaunchCurve(curveInputFor(cluster));
 }
 
 /**

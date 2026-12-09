@@ -18,6 +18,8 @@
  */
 import BN from 'bn.js';
 import { Connection, Keypair, PublicKey, type Transaction } from '@solana/web3.js';
+import { NATIVE_MINT } from '@solana/spl-token';
+import { LAUNCH_CLUSTER, type LaunchCluster } from '../launch/cluster';
 import {
   DynamicBondingCurveClient,
   deriveDbcPoolAddress,
@@ -37,20 +39,39 @@ export const DBC_POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZn
 const MISSING_DBC_CONFIG =
   'NEXT_PUBLIC_DBC_CONFIG is not set. Create the launchpad PoolConfig once (apps/web/scripts/create-launchpad-config.ts) and set NEXT_PUBLIC_DBC_CONFIG to that pubkey. Product launches use createPool against that shared config — do not create a new config per token.';
 
-/** Devnet override: a substitute SV151 SPL token (set via env for testing). */
-export function getQuoteMint(cluster: 'mainnet-beta' | 'devnet'): PublicKey {
+/**
+ * Quote mint per cluster: SV151 on mainnet; native SOL on devnet (SV151 doesn't
+ * exist there — the DBC SDK wraps/unwraps SOL itself), unless a substitute
+ * SV151 test token is set via NEXT_PUBLIC_SV151_MINT.
+ */
+export function getQuoteMint(cluster: LaunchCluster): PublicKey {
   if (cluster === 'devnet') {
     const dev = process.env.NEXT_PUBLIC_SV151_MINT;
     if (dev && dev !== 'SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g') {
       return new PublicKey(dev);
     }
+    return NATIVE_MINT;
   }
   return SV151_MINT;
 }
 
+/**
+ * Devnet launchpad PoolConfig (test SOL quote, fee claimer = the devnet reserve
+ * wallet). Public addresses — created once by scripts/create-launchpad-config.ts.
+ */
+export const DEVNET_DBC_CONFIG = '76HQqadT2GWfVd9SsRCZ2Lgjy2bpfqvivSxbDKYcSHbZ';
+/** Derived from the vault key — see loadDevnetReserveKeypair() in lib/server/vault.ts. */
+export const DEVNET_RESERVE_WALLET = new PublicKey('C9JgatFCsr9XhKQg1y1aRwj6narQHNVZXkaeQGLZeLyD');
+
+function configEnv(cluster: LaunchCluster): string {
+  return cluster === 'devnet'
+    ? (process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET?.trim() || DEVNET_DBC_CONFIG)
+    : (process.env.NEXT_PUBLIC_DBC_CONFIG?.trim() ?? '');
+}
+
 /** True when the partner PoolConfig pubkey is present (non-empty). */
-export function hasLaunchpadConfig(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_DBC_CONFIG?.trim());
+export function hasLaunchpadConfig(cluster: LaunchCluster = LAUNCH_CLUSTER): boolean {
+  return Boolean(configEnv(cluster));
 }
 
 /** Fee claimer + leftover receiver for the partner PoolConfig (public treasury). */
@@ -66,14 +87,15 @@ export function getLaunchpadTreasuryWallet(): PublicKey {
  * PoolConfig `feeClaimer`: the card-reserve hot wallet when RESERVE_WALLET is set
  * (so the server can claim each coin's fees and auto-buy its card), else the treasury.
  */
-export function getLaunchpadFeeClaimer(): PublicKey {
+export function getLaunchpadFeeClaimer(cluster: LaunchCluster = LAUNCH_CLUSTER): PublicKey {
+  if (cluster === 'devnet') return DEVNET_RESERVE_WALLET;
   const raw = process.env.RESERVE_WALLET?.trim();
   return raw ? new PublicKey(raw) : getLaunchpadTreasuryWallet();
 }
 
-/** `NEXT_PUBLIC_DBC_CONFIG` when set and parseable; does not throw. */
-export function peekLaunchpadConfig(): PublicKey | null {
-  const raw = process.env.NEXT_PUBLIC_DBC_CONFIG?.trim();
+/** The cluster's PoolConfig when set and parseable; does not throw. */
+export function peekLaunchpadConfig(cluster: LaunchCluster = LAUNCH_CLUSTER): PublicKey | null {
+  const raw = configEnv(cluster);
   if (!raw) return null;
   try {
     return new PublicKey(raw);
@@ -343,8 +365,8 @@ export async function getGraduationStatus(
   pool: PublicKey,
 ): Promise<GraduationStatus> {
   const client = getDbcClient(connection);
-  const virtualPool = await client.state.getPool(pool);
-  const data = virtualPool as unknown as {
+  const virtualPool = (await client.state.getPool(pool)) as { poolState?: unknown } | null;
+  const data = (virtualPool?.poolState ?? virtualPool) as unknown as {
     quoteMint?: PublicKey;
     baseMint?: PublicKey;
     config?: PublicKey;

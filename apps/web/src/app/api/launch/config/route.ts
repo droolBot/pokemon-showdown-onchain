@@ -13,8 +13,8 @@ import {
   getQuoteMint,
   launchpadConfigAccountExists,
   peekLaunchpadConfig,
-  SV151_MINT,
 } from '@/lib/meteora/dbc';
+import { LAUNCH_CLUSTER } from '@/lib/launch/cluster';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,7 @@ function secretsMatch(provided: string, expected: string): boolean {
 }
 
 function clusterFrom(req: NextRequest, bodyCluster?: string): 'mainnet-beta' | 'devnet' {
-  const raw = bodyCluster ?? req.nextUrl.searchParams.get('cluster') ?? process.env.NEXT_PUBLIC_CLUSTER;
+  const raw = bodyCluster ?? req.nextUrl.searchParams.get('cluster') ?? LAUNCH_CLUSTER;
   return raw === 'devnet' ? 'devnet' : 'mainnet-beta';
 }
 
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   const cluster = clusterFrom(req, body.cluster);
   const connection = new Connection(rpcFor(cluster), 'confirmed');
-  const existing = peekLaunchpadConfig();
+  const existing = peekLaunchpadConfig(cluster);
   if (existing && (await launchpadConfigAccountExists(connection, existing))) {
     return NextResponse.json({ config: existing.toBase58(), existing: true });
   }
@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'LAUNCHPAD_AUTHORITY is invalid' }, { status: 500 });
   }
 
-  const quoteMint = cluster === 'devnet' ? getQuoteMint('devnet') : SV151_MINT;
+  const quoteMint = getQuoteMint(cluster);
   const treasury = getLaunchpadTreasuryWallet();
   const client = getDbcClient(connection);
 
@@ -116,8 +116,8 @@ export async function POST(req: NextRequest) {
       payer: authority.publicKey,
       quoteMint,
       connection,
-      configParameters: buildLaunchpadConfigParameters(),
-      feeClaimer: getLaunchpadFeeClaimer(),
+      configParameters: buildLaunchpadConfigParameters(cluster),
+      feeClaimer: getLaunchpadFeeClaimer(cluster),
       leftoverReceiver: treasury,
     });
     transaction.partialSign(authority);
@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       config: config.toBase58(),
       signature: sig,
-      feeClaimer: getLaunchpadFeeClaimer().toBase58(),
+      feeClaimer: getLaunchpadFeeClaimer(cluster).toBase58(),
       quoteMint: quoteMint.toBase58(),
     });
   } catch (e) {

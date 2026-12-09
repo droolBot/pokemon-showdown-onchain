@@ -18,7 +18,7 @@
  *   pnpm --filter @battler/web exec tsx scripts/create-launchpad-config.ts \
  *     --rpc https://api.mainnet-beta.solana.com --mainnet
  */
-import { Connection, Keypair, Transaction } from '@solana/web3.js';
+import { Connection, Keypair, Transaction, VersionedTransaction } from '@solana/web3.js';
 import * as fs from 'node:fs';
 import { keypairFromSecret } from '@battler/settlement';
 import {
@@ -29,7 +29,6 @@ import {
   getQuoteMint,
   launchpadConfigAccountExists,
   peekLaunchpadConfig,
-  SV151_MINT,
 } from '../src/lib/meteora/dbc';
 import { buildLaunchpadConfigParameters } from '../src/lib/meteora/curve';
 
@@ -68,7 +67,7 @@ async function sendOrSimulate(
   for (const s of extraSigners) tx.partialSign(s);
   const raw = tx.serialize();
   if (dryRun) {
-    const sim = await connection.simulateTransaction(raw);
+    const sim = await connection.simulateTransaction(VersionedTransaction.deserialize(raw), { sigVerify: true });
     console.log(`  [sim] ${label}: logs=${sim.value.logs?.length ?? 0} unitsConsumed=${sim.value.unitsConsumed ?? '?'}`);
     if (sim.value.err) console.log(`  [sim] ${label} ERROR: ${JSON.stringify(sim.value.err)}`);
     return 'SIMULATED';
@@ -85,7 +84,7 @@ async function sendOrSimulate(
 async function main(): Promise<void> {
   const args = parseArgs();
   const connection = new Connection(args.rpc, 'confirmed');
-  const existing = peekLaunchpadConfig();
+  const existing = peekLaunchpadConfig(args.cluster);
   if (existing && (await launchpadConfigAccountExists(connection, existing))) {
     console.log(`already on-chain: ${existing.toBase58()}`);
     console.log(`NEXT_PUBLIC_DBC_CONFIG=${existing.toBase58()}`);
@@ -93,13 +92,13 @@ async function main(): Promise<void> {
   }
 
   const payer = loadAuthority(args.keypair);
-  const quoteMint = args.cluster === 'devnet' ? getQuoteMint('devnet') : SV151_MINT;
+  const quoteMint = getQuoteMint(args.cluster);
   const treasury = getLaunchpadTreasuryWallet();
 
   console.log(`create-launchpad-config — rpc=${args.rpc} dryRun=${args.dryRun} cluster=${args.cluster}`);
   console.log(`payer (LAUNCHPAD_AUTHORITY): ${payer.publicKey.toBase58()}`);
   console.log(`quoteMint: ${quoteMint.toBase58()}`);
-  console.log(`feeClaimer: ${getLaunchpadFeeClaimer().toBase58()} · leftoverReceiver: ${treasury.toBase58()}`);
+  console.log(`feeClaimer: ${getLaunchpadFeeClaimer(args.cluster).toBase58()} · leftoverReceiver: ${treasury.toBase58()}`);
   console.log('DBC program: dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
 
   const client = getDbcClient(connection);
@@ -107,8 +106,8 @@ async function main(): Promise<void> {
     payer: payer.publicKey,
     quoteMint,
     connection,
-    configParameters: buildLaunchpadConfigParameters(),
-    feeClaimer: getLaunchpadFeeClaimer(),
+    configParameters: buildLaunchpadConfigParameters(args.cluster),
+    feeClaimer: getLaunchpadFeeClaimer(args.cluster),
     leftoverReceiver: treasury,
   });
 

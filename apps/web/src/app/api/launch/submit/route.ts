@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { payloadHasSecret } from '@/lib/launch/guard';
 import { getLaunch, upsertLaunch } from '@/lib/launch/padStore';
-import { mainnetConnection } from '@/lib/launch/readMarkets';
+import { confirmSignature, launchConnection } from '@/lib/launch/readMarkets';
 import { peekLaunchpadConfig } from '@/lib/meteora/dbc';
 
 export const runtime = 'nodejs';
@@ -76,18 +76,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'pending pool address is invalid' }, { status: 400 });
   }
 
-  const connection = mainnetConnection();
+  const connection = launchConnection();
   try {
     const raw = tx.serialize();
     const signature = await connection.sendRawTransaction(raw, { skipPreflight: false });
-    await connection.confirmTransaction(
-      {
-        signature,
-        blockhash: tx.recentBlockhash!,
-        lastValidBlockHeight: tx.lastValidBlockHeight!,
-      },
-      'confirmed',
-    );
+    await confirmSignature(connection, signature);
     await upsertLaunch({ ...pending, status: 'live', signature });
     return NextResponse.json({
       signature,

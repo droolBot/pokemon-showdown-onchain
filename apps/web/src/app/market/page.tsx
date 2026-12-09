@@ -3,37 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { Transaction, VersionedTransaction, type Connection } from '@solana/web3.js';
+import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useSession, useNetwork } from '@/components/Providers';
 import { apiClient, type CollectionStats, type RosterCard } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
 import { PageShell, PageHero, EmptyState, Button, Pill } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
-
-/**
- * Wait for a signature to reach confirmed/finalized by polling status ourselves.
- * web3.js's `confirmTransaction(sig)` hard-fails after ~30s, but devnet often
- * needs longer — and the payment is usually fine. We poll tolerantly and never
- * throw on timeout (the server re-verifies on-chain before crediting); we only
- * throw if the chain reports the tx itself failed.
- */
-async function waitForConfirmation(connection: Connection, signature: string, timeoutMs = 90_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const { value } = await connection.getSignatureStatuses([signature]);
-      const s = value[0];
-      if (s?.err) throw new Error('Transaction failed on-chain.');
-      if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) return;
-    } catch (e) {
-      if (e instanceof Error && /failed on-chain/.test(e.message)) throw e;
-      /* transient RPC hiccup — keep polling */
-    }
-    await new Promise((r) => setTimeout(r, 2500));
-  }
-  // Timed out waiting — fall through; the server is the source of truth.
-}
+import { CardMarket, waitForConfirmation } from '@/components/market/CardMarket';
 
 /** Credit the purchase via the server (authoritative — it re-verifies on-chain), retrying through devnet lag. */
 async function confirmPurchaseWithRetry(listingId: string, signature: string, assetId: string): Promise<void> {
@@ -239,6 +216,9 @@ export default function MarketPage() {
         </div>
       )}
       {err && <div className="alert danger">{err}</div>}
+
+      {isDevnet && <CardMarket onToast={setToast} />}
+      {isDevnet && cards.length > 0 && <h2 className="cm-stock-title">Vault stock</h2>}
 
       {loading && cards.length === 0 ? (
         <div className="market-grid skeleton-grid" aria-hidden>

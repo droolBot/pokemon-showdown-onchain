@@ -6,7 +6,7 @@ import {
   MigrationFeeOption,
   TokenAuthorityOption,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { buildLaunchpadConfigParameters, LAUNCHPAD_CURVE_INPUT } from '../curve';
+import { buildLaunchpadConfigParameters, MAINNET_CURVE_INPUT as LAUNCHPAD_CURVE_INPUT } from '../curve';
 import { quoteUiPerToken } from '../price';
 
 describe('PerpsPad-copied launchpad PoolConfig curve input', () => {
@@ -36,7 +36,7 @@ describe('PerpsPad-copied launchpad PoolConfig curve input', () => {
   });
 
   it('buildLaunchpadConfigParameters matches on-chain PerpsPad fee/LP/migration encoding', () => {
-    const cfg = buildLaunchpadConfigParameters();
+    const cfg = buildLaunchpadConfigParameters('mainnet-beta');
     expect(cfg.tokenDecimal).toBe(6);
     expect(cfg.tokenType).toBe(0);
     expect(cfg.collectFeeMode).toBe(CollectFeeMode.QuoteToken);
@@ -59,7 +59,7 @@ describe('PerpsPad-copied launchpad PoolConfig curve input', () => {
   });
 
   it('sqrt start price matches the SV151 initial market cap', () => {
-    const cfg = buildLaunchpadConfigParameters();
+    const cfg = buildLaunchpadConfigParameters('mainnet-beta');
     const price = quoteUiPerToken(BigInt(cfg.sqrtStartPrice.toString()));
     const expected = LAUNCHPAD_CURVE_INPUT.initialMarketCap / LAUNCHPAD_CURVE_INPUT.totalTokenSupply;
     expect(Math.abs(price - expected) / expected).toBeLessThan(0.02);

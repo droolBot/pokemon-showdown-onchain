@@ -16,5 +16,5 @@ export type { AssetRecord, UpsertAssetInput } from './assets.js';
 export type { MatchRecord, CreateMatchInput } from './matches.js';
 export type { FlagType } from './anticheat.js';
 export type { MockCardRow } from './mockCards.js';
-export type { CatalogListing } from './devnetMarket.js';
+export type { CatalogListing, PlayerListing, MarketSale, ListingStatus } from './devnetMarket.js';
 export type { WonderTradeRow } from './wonderTrades.js';

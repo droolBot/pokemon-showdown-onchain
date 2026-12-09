@@ -9,6 +9,7 @@ import { UnsupportedTile } from '@/components/UnsupportedTile';
 import { PageShell, PageHero, EmptyState, Button, Badge } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { apiClient } from '@/lib/api';
+import { SellButton } from '@/components/market/CardMarket';
 
 type Sort = 'name' | 'level' | 'rarity';
 
@@ -20,6 +21,7 @@ export default function CollectionPage() {
   const [authPubkey, setAuthPubkey] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('level');
   const [selectedSet, setSelectedSet] = useState<string>('all');
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!signedIn) {
@@ -115,6 +117,12 @@ export default function CollectionPage() {
         </div>
       )}
 
+      {notice && (
+        <div className="alert good" style={{ marginBottom: 16 }}>
+          {notice} <Link href="/market">View market →</Link>
+        </div>
+      )}
+
       {showDevnetHint && (
         <div className="alert" style={{ marginBottom: 16 }}>
           The app is on <strong>devnet</strong> for public testing. Mainnet Phygitals cNFTs in your wallet
@@ -177,6 +185,17 @@ export default function CollectionPage() {
                       <HoverLift>
                         <CardTile card={c} profile={data.profiles[c.assetId]} />
                       </HoverLift>
+                      {onDevnet && (
+                        <div className="card-sell">
+                          <SellButton
+                            assetId={c.assetId}
+                            onListed={(msg) => {
+                              setNotice(msg);
+                              void refreshAssets(true).catch(() => {});
+                            }}
+                          />
+                        </div>
+                      )}
                     </StaggerItem>
                   ))}
                 </StaggerChildren>

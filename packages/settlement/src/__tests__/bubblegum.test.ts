@@ -246,3 +246,47 @@ describe('OnChainSettlementService — card (cNFT) escrow → winner', () => {
     expect(ixs[2]!.programId.equals(SystemProgram.programId)).toBe(true); // fee
   });
 });
+
+describe('buildBubblegumMintIx', () => {
+  it('encodes mint_v1 exactly like mpl-bubblegum and derives the same asset id', async () => {
+    const { buildBubblegumMintIx, deriveLeafAssetId } = await import('../bubblegum.js');
+    const mpl = await import('@metaplex-foundation/mpl-bubblegum');
+    const { publicKey: umiKey } = await import('@metaplex-foundation/umi');
+    const tree = b58();
+    const owner = b58();
+    const meta = { name: '1999 Charizard Base #4', symbol: 'PKMN', uri: 'https://example.com/api/market/card-meta/base1-4' };
+    const ix = buildBubblegumMintIx({ merkleTree: tree, treeCreator: b58(), payer: b58(), leafOwner: owner, ...meta });
+    const expected = mpl.getMintV1InstructionDataSerializer().serialize({
+      metadata: {
+        ...meta,
+        sellerFeeBasisPoints: 0,
+        primarySaleHappened: false,
+        isMutable: true,
+        editionNonce: null,
+        tokenStandard: mpl.TokenStandard.NonFungible,
+        collection: null,
+        uses: null,
+        tokenProgramVersion: mpl.TokenProgramVersion.Original,
+        creators: [],
+      },
+    });
+    expect(Buffer.from(ix.data).equals(Buffer.from(expected))).toBe(true);
+    expect(ix.keys).toHaveLength(9);
+    expect(ix.keys[1]!.pubkey.toBase58()).toBe(owner);
+
+    const { createUmi } = await import('@metaplex-foundation/umi-bundle-defaults');
+    const umi = createUmi('http://127.0.0.1:8899').use(mpl.mplBubblegum());
+    const [pda] = mpl.findLeafAssetIdPda(umi, {
+      merkleTree: umiKey(tree),
+      leafIndex: 7,
+    });
+    expect(deriveLeafAssetId(new PublicKey(tree), 7n).toBase58()).toBe(pda);
+  });
+
+  it('rejects a name over 32 bytes', async () => {
+    const { buildBubblegumMintIx } = await import('../bubblegum.js');
+    expect(() =>
+      buildBubblegumMintIx({ merkleTree: b58(), treeCreator: b58(), payer: b58(), leafOwner: b58(), name: 'x'.repeat(33), symbol: 'P', uri: 'u' }),
+    ).toThrow(/name/);
+  });
+});

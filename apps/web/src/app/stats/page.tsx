@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
+import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Board = {
   configSet?: boolean;
@@ -38,9 +39,9 @@ export default function StatsPage() {
             <div className="pad-stat"><span>Markets</span><strong>{board.totals?.count ?? 0}</strong><small>{graduated} graduated · {filling} trading</small></div>
             <div className="pad-stat"><span>24h volume</span><strong>{fmtUsd(board.totals?.volume24hUsd)}</strong><small>Indexed trades</small></div>
             <div className="pad-stat"><span>Value locked</span><strong>{fmtUsd(board.totals?.tvlUsd)}</strong><small>Quote reserves</small></div>
-            <div className="pad-stat"><span>Fees</span><strong>{fmtQuote(board.totals?.feesQuote)}</strong><small>SV151 unclaimed</small></div>
-            <div className="pad-stat"><span>SV151</span><strong>{fmtUsd(board.sv151Usd)}</strong><small>Jupiter print</small></div>
-            <div className="pad-stat"><span>Launches</span><strong>{board.configSet ? 'Open' : 'Soon'}</strong><small>{board.configSet ? 'SV151 pool live' : 'Not open yet'}</small></div>
+            <div className="pad-stat"><span>Fees</span><strong>{fmtQuote(board.totals?.feesQuote)}</strong><small>{QUOTE_SYMBOL} unclaimed</small></div>
+            <div className="pad-stat"><span>{QUOTE_SYMBOL}</span><strong>{fmtUsd(board.sv151Usd)}</strong><small>Jupiter print</small></div>
+            <div className="pad-stat"><span>Launches</span><strong>{board.configSet ? 'Open' : 'Soon'}</strong><small>{board.configSet ? 'Pools live' : 'Not open yet'}</small></div>
           </div>
           <p className="pad-note">Source: Meteora DBC accounts for the shared config, plus launches saved by this app. Volume only includes trades the RPC returned.</p>
         </>

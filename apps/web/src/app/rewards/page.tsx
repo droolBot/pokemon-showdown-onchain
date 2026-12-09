@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
+import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Board = {
   totals?: { feesQuote: number; count: number };
@@ -24,8 +25,8 @@ export default function RewardsPage() {
       lede="Fees on this pad follow the shared PoolConfig. They are not a commodity payout."
     >
       <div className="pad-stats">
-        <div className="pad-stat"><span>Unclaimed fees</span><strong>{fmtQuote(fees)}</strong><small>SV151 on pools</small></div>
-        <div className="pad-stat"><span>USD estimate</span><strong>{fmtUsd(usd)}</strong><small>At the latest SV151 print</small></div>
+        <div className="pad-stat"><span>Unclaimed fees</span><strong>{fmtQuote(fees)}</strong><small>{QUOTE_SYMBOL} on pools</small></div>
+        <div className="pad-stat"><span>USD estimate</span><strong>{fmtUsd(usd)}</strong><small>At the latest {QUOTE_SYMBOL} print</small></div>
         <div className="pad-stat"><span>Markets</span><strong>{board?.totals?.count ?? '—'}</strong><small>Sharing one config</small></div>
       </div>
       <section className="pad-prose">

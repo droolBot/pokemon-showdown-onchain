@@ -83,6 +83,25 @@ function mapCard(c: any): TcgCard | null {
   };
 }
 
+/**
+ * GET the TCG API as JSON. It intermittently answers with an HTML error page or a
+ * 5xx, so retry a couple of times. Returns null when it never gave JSON; 404 → status only.
+ */
+async function tcgJson(url: string): Promise<{ status: number; json: any } | null> {
+  // ponytail: ~half of calls fail some days; 5 tries ≈ 3% miss. Cache harder if it gets worse.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const res = await fetch(url, { headers: apiHeaders, signal: AbortSignal.timeout(15_000) });
+      if (res.status === 404) return { status: 404, json: null };
+      if (res.ok) return { status: res.status, json: await res.json() };
+    } catch {
+      /* HTML instead of JSON, timeout, network — retry */
+    }
+    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+  }
+  return null;
+}
+
 /** Search real TCG cards by (partial) name, newest sets first. */
 export async function searchCards(rawName: string, limit = 24): Promise<TcgCard[]> {
   const name = rawName.trim().toLowerCase().replace(/[^a-z0-9 .'-]/g, '').slice(0, 40);
@@ -92,16 +111,25 @@ export async function searchCards(rawName: string, limit = 24): Promise<TcgCard[
 
   const q = encodeURIComponent(`name:"${name}*"`);
   const url = `${API}?q=${q}&pageSize=${limit}&orderBy=-set.releaseDate&select=id,name,number,rarity,set,images`;
-  try {
-    const res = await fetch(url, { headers: apiHeaders });
-    if (!res.ok) return cached?.cards ?? [];
-    const json = (await res.json()) as { data?: any[] };
-    const cards = (json.data ?? []).map(mapCard).filter((c): c is TcgCard => !!c);
-    searchCache.set(name, { at: Date.now(), cards });
-    return cards;
-  } catch {
-    return cached?.cards ?? [];
-  }
+  const got = await tcgJson(url);
+  if (!got?.json) return cached?.cards ?? [];
+  const cards = ((got.json as { data?: any[] }).data ?? []).map(mapCard).filter((c): c is TcgCard => !!c);
+  if (cards.length) searchCache.set(name, { at: Date.now(), cards }); // the API sometimes answers empty under load
+  return cards;
+}
+
+const byIdCache = new Map<string, { at: number; card: TcgCard | null }>();
+/** One real TCG card by its id (e.g. "base1-4"); null if unknown. */
+export async function getCardById(rawId: string): Promise<TcgCard | null> {
+  const id = rawId.trim().toLowerCase();
+  if (!/^[a-z0-9.]+-[a-z0-9.]+$/.test(id) || id.length > 40) return null;
+  const hit = byIdCache.get(id);
+  if (hit && Date.now() - hit.at < TTL) return hit.card;
+  const got = await tcgJson(`${API}/${encodeURIComponent(id)}?select=id,name,number,rarity,set,images`);
+  if (!got) return hit?.card ?? null;
+  const card = got.status === 404 ? null : mapCard((got.json as { data?: unknown }).data);
+  byIdCache.set(id, { at: Date.now(), card });
+  return card;
 }
 
 export interface BrowseResult {

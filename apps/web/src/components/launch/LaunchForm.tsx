@@ -7,6 +7,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { Transaction } from '@solana/web3.js';
 import { Icon } from '@/components/Icon';
 import { normalizeTarget, RESERVE_FEE_BPS } from '@/lib/launch/cardReserve';
+import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Status = {
   configSet: boolean;
@@ -147,7 +148,7 @@ export function LaunchForm({
     <section id="form" className="ow-sec">
       <div className="ow-sec-head">
         <span className="ow-sec-kicker">■ DBC LAUNCH</span>
-        <h2 className="ow-h2">{embedded ? 'Launch this mechanic vs SV151' : 'Launch a token · paired vs SV151'}</h2>
+        <h2 className="ow-h2">{embedded ? `Launch this mechanic vs ${QUOTE_SYMBOL}` : `Launch a token · paired vs ${QUOTE_SYMBOL}`}</h2>
         <span className="ow-rule" />
       </div>
 
@@ -156,7 +157,7 @@ export function LaunchForm({
       {status && !configReady && (
         <p className="ow-empty">
           Launches aren&apos;t open yet. You can fill in the form and preview your curve — the launch
-          button switches on as soon as the SV151 pool goes live.
+          button switches on as soon as the pool goes live.
         </p>
       )}
 
@@ -177,8 +178,8 @@ export function LaunchForm({
           <span>Reserve card · Pokémon</span>
           <input value={reserveTarget} onChange={(e) => setReserveTarget(e.target.value)} placeholder="e.g. Charizard" maxLength={24} />
           <small>
-            {RESERVE_FEE_BPS / 100}% of the trading fees your coin earns automatically buy the cheapest graded{' '}
-            {reserveTarget.trim() || 'Pokémon'} card listed on Magic Eden (Collector Crypt) and lock it in the coin&apos;s reserve.
+            {RESERVE_FEE_BPS / 100}% of the trading fees your coin earns automatically buy the cheapest{PAD_ON_DEVNET ? '' : ' graded'}{' '}
+            {reserveTarget.trim() || 'Pokémon'} card on the {PAD_ON_DEVNET ? 'devnet card market' : 'Magic Eden (Collector Crypt)'} and lock it in the coin&apos;s reserve.
             Buyers just get the token — the reserve is public on the coin page.
           </small>
         </label>
@@ -206,9 +207,12 @@ export function LaunchForm({
           </label>
         </div>
         <label className="ow-field">
-          <span>Optional dev buy (SV151)</span>
+          <span>Optional dev buy ({QUOTE_SYMBOL})</span>
           <input value={devBuy} onChange={(e) => setDevBuy(e.target.value)} inputMode="decimal" placeholder="0" />
-          <small>Leave empty to launch with no first buy. You need SV151 in the signing wallet.</small>
+          <small>
+            Leave empty to launch with no first buy. You need {QUOTE_SYMBOL} in the signing wallet.
+            {PAD_ON_DEVNET && <> Devnet: <a href="https://faucet.solana.com" target="_blank" rel="noreferrer">get free test SOL</a>.</>}
+          </small>
         </label>
 
         {/* Per-launch supply / init mcap / grad mcap / fee sliders belong on the
@@ -235,13 +239,13 @@ export function LaunchForm({
             {image ? <img src={image} alt="" width={48} height={48} /> : <span className="pad-avatar">{(symbol || '??').slice(0, 2)}</span>}
             <span>
               <b>{symbol || 'TICKER'}</b>
-              <small>{name || 'Name'} · paired with SV151{reserveTarget.trim() ? ` · reserve: ${reserveTarget.trim()} cards` : ''}</small>
+              <small>{name || 'Name'} · paired with {QUOTE_SYMBOL}{reserveTarget.trim() ? ` · reserve: ${reserveTarget.trim()} cards` : ''}</small>
             </span>
           </div>
           {description && <p>{description}</p>}
           {status && (
             <small>
-              Curve {status.initialMarketCap.toLocaleString()} → {status.migrationMarketCap.toLocaleString()} SV151
+              Curve {status.initialMarketCap.toLocaleString()} → {status.migrationMarketCap.toLocaleString()} {QUOTE_SYMBOL}
               · supply {status.supply.toLocaleString()}
               {status.sv151Usd != null ? ` · SV151 $${status.sv151Usd.toFixed(4)}` : ''}
             </small>

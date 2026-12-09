@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
-import { cheapestMatch, LAMPORTS_PER_SOL, normalizeTarget } from '@/lib/launch/cardReserve';
-import { cardListings } from '@/lib/server/cardReserve';
+import { LAMPORTS_PER_SOL, normalizeTarget } from '@/lib/launch/cardReserve';
+import { nextCardFor } from '@/lib/server/cardReserve';
 import { proxiedCardImage } from '@/lib/server/tcg';
 
 export const runtime = 'nodejs';
@@ -13,13 +13,12 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
   const target = normalizeTarget(req.nextUrl.searchParams.get('target'));
   if (!target) return NextResponse.json({ error: 'enter a Pokémon name' }, { status: 400 });
-  const listings = await cardListings().catch(() => null);
-  if (!listings) return NextResponse.json({ error: 'card listings are unavailable right now' }, { status: 502 });
-  const card = cheapestMatch(listings, target);
+  const card = await nextCardFor(target).catch(() => undefined);
+  if (card === undefined) return NextResponse.json({ error: 'card listings are unavailable right now' }, { status: 502 });
   return NextResponse.json({
     target,
-    scanned: listings.length,
     card: card && {
+      kind: card.source,
       mint: card.tokenMint,
       name: card.name,
       image: proxiedCardImage(card.image),

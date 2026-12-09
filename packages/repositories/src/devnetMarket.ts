@@ -235,3 +235,203 @@ export async function purchaseExists(signature: string): Promise<boolean> {
   );
   return parseInt(res.rows[0]?.c ?? '0', 10) > 0;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Player listings + sales log (devnet marketplace).                          */
+/* A listed card sits in the vault until it sells (buyer pays the seller in   */
+/* the same transaction the vault hands over the card) or the seller cancels. */
+/* ------------------------------------------------------------------------- */
+
+const MARKET_DDL = `
+CREATE TABLE IF NOT EXISTS devnet_market_listings (
+  id              BIGSERIAL PRIMARY KEY,
+  asset_id        TEXT NOT NULL,
+  seller_pubkey   TEXT NOT NULL,
+  name            TEXT NOT NULL,
+  image           TEXT,
+  price_lamports  BIGINT NOT NULL CHECK (price_lamports > 0),
+  status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','sold','cancelled')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_devnet_listing_open ON devnet_market_listings(asset_id) WHERE status IN ('pending','active');
+CREATE INDEX IF NOT EXISTS idx_devnet_listing_status ON devnet_market_listings(status, price_lamports);
+CREATE TABLE IF NOT EXISTS devnet_market_sales (
+  id              BIGSERIAL PRIMARY KEY,
+  kind            TEXT NOT NULL CHECK (kind IN ('print','player')),
+  ref             TEXT NOT NULL,
+  name            TEXT NOT NULL,
+  image           TEXT,
+  buyer_pubkey    TEXT NOT NULL,
+  seller_pubkey   TEXT,
+  asset_id        TEXT NOT NULL,
+  tx_signature    TEXT NOT NULL UNIQUE,
+  lamports        BIGINT NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_devnet_sales_recent ON devnet_market_sales(created_at DESC);`;
+
+let marketTablesReady: Promise<void> | null = null;
+/** Create the listing/sales tables on first use (also in db/schema.sql). */
+function ensureMarketTables(): Promise<void> {
+  marketTablesReady ??= query(MARKET_DDL).then(
+    () => undefined,
+    (e) => {
+      marketTablesReady = null;
+      throw e;
+    },
+  );
+  return marketTablesReady;
+}
+
+export type ListingStatus = 'pending' | 'active' | 'sold' | 'cancelled';
+
+export interface PlayerListing {
+  id: string;
+  assetId: string;
+  seller: string;
+  name: string;
+  image: string | null;
+  priceLamports: number;
+  status: ListingStatus;
+  createdAt: string;
+}
+
+interface ListingRow {
+  id: string;
+  asset_id: string;
+  seller_pubkey: string;
+  name: string;
+  image: string | null;
+  price_lamports: string;
+  status: ListingStatus;
+  created_at: Date;
+}
+
+const toPlayerListing = (r: ListingRow): PlayerListing => ({
+  id: String(r.id),
+  assetId: r.asset_id,
+  seller: r.seller_pubkey,
+  name: r.name,
+  image: r.image,
+  priceLamports: Number(r.price_lamports),
+  status: r.status,
+  createdAt: new Date(r.created_at).toISOString(),
+});
+
+/** New pending listing (replaces a stale pending one for the same card). Null if the card is already listed. */
+export async function createListing(input: {
+  assetId: string;
+  seller: string;
+  name: string;
+  image: string | null;
+  priceLamports: number;
+}): Promise<PlayerListing | null> {
+  await ensureMarketTables();
+  return withTransaction(async (client) => {
+    await client.query(`DELETE FROM devnet_market_listings WHERE asset_id = $1 AND status = 'pending'`, [input.assetId]);
+    const res = await client.query<ListingRow>(
+      `INSERT INTO devnet_market_listings (asset_id, seller_pubkey, name, image, price_lamports)
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT DO NOTHING
+       RETURNING *`,
+      [input.assetId, input.seller, input.name, input.image, input.priceLamports],
+    );
+    return res.rows[0] ? toPlayerListing(res.rows[0]) : null;
+  });
+}
+
+export async function getPlayerListing(id: string): Promise<PlayerListing | null> {
+  if (!/^\d{1,18}$/.test(id)) return null;
+  await ensureMarketTables();
+  const res = await query<ListingRow>('SELECT * FROM devnet_market_listings WHERE id = $1', [id]);
+  return res.rows[0] ? toPlayerListing(res.rows[0]) : null;
+}
+
+/** Active listings, cheapest first; `nameLike` narrows by card name (case-insensitive substring). */
+export async function listActiveListings(nameLike?: string, limit = 60): Promise<PlayerListing[]> {
+  await ensureMarketTables();
+  const res = nameLike
+    ? await query<ListingRow>(
+        `SELECT * FROM devnet_market_listings WHERE status = 'active' AND name ILIKE $1 ORDER BY price_lamports, id LIMIT $2`,
+        [`%${nameLike.replace(/[\\%_]/g, (c) => `\\${c}`)}%`, limit],
+      )
+    : await query<ListingRow>(
+        `SELECT * FROM devnet_market_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1`,
+        [limit],
+      );
+  return res.rows.map(toPlayerListing);
+}
+
+export async function listSellerListings(seller: string): Promise<PlayerListing[]> {
+  await ensureMarketTables();
+  const res = await query<ListingRow>(
+    `SELECT * FROM devnet_market_listings WHERE seller_pubkey = $1 AND status IN ('pending','active') ORDER BY created_at DESC`,
+    [seller],
+  );
+  return res.rows.map(toPlayerListing);
+}
+
+/** Move a listing between states; only from `from`. Returns false if it wasn't in that state. */
+export async function setListingStatus(id: string, from: ListingStatus, to: ListingStatus): Promise<boolean> {
+  await ensureMarketTables();
+  const res = await query(
+    `UPDATE devnet_market_listings SET status = $3, updated_at = NOW() WHERE id = $1 AND status = $2`,
+    [id, from, to],
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
+export interface MarketSale {
+  kind: 'print' | 'player';
+  ref: string;
+  name: string;
+  image: string | null;
+  buyer: string;
+  seller: string | null;
+  assetId: string;
+  signature: string;
+  lamports: number;
+  at?: string;
+}
+
+/** Record a sale once per signature; a player sale also closes its listing. False if already recorded. */
+export async function recordSale(sale: MarketSale): Promise<boolean> {
+  await ensureMarketTables();
+  return withTransaction(async (client) => {
+    const ins = await client.query(
+      `INSERT INTO devnet_market_sales (kind, ref, name, image, buyer_pubkey, seller_pubkey, asset_id, tx_signature, lamports)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (tx_signature) DO NOTHING`,
+      [sale.kind, sale.ref, sale.name, sale.image, sale.buyer, sale.seller, sale.assetId, sale.signature, sale.lamports],
+    );
+    if ((ins.rowCount ?? 0) === 0) return false;
+    if (sale.kind === 'player') {
+      await client.query(
+        `UPDATE devnet_market_listings SET status = 'sold', updated_at = NOW() WHERE id = $1 AND status = 'active'`,
+        [sale.ref],
+      );
+    }
+    return true;
+  });
+}
+
+export async function recentSales(limit = 20): Promise<MarketSale[]> {
+  await ensureMarketTables();
+  const res = await query<{
+    kind: 'print' | 'player'; ref: string; name: string; image: string | null; buyer_pubkey: string;
+    seller_pubkey: string | null; asset_id: string; tx_signature: string; lamports: string; created_at: Date;
+  }>('SELECT * FROM devnet_market_sales ORDER BY created_at DESC LIMIT $1', [limit]);
+  return res.rows.map((r) => ({
+    kind: r.kind,
+    ref: r.ref,
+    name: r.name,
+    image: r.image,
+    buyer: r.buyer_pubkey,
+    seller: r.seller_pubkey,
+    assetId: r.asset_id,
+    signature: r.tx_signature,
+    lamports: Number(r.lamports),
+    at: new Date(r.created_at).toISOString(),
+  }));
+}

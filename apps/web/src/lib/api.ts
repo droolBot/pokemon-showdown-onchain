@@ -121,6 +121,31 @@ export interface TcgCard {
 }
 
 /** Marketplace card — devnet catalog or mainnet-owned inventory. */
+export type { Offer, OfferKind } from '@/lib/market/devnetOffers';
+import type { Offer, OfferKind } from '@/lib/market/devnetOffers';
+export interface PlayerListing {
+  id: string;
+  assetId: string;
+  seller: string;
+  name: string;
+  image: string | null;
+  priceLamports: number;
+  status: 'pending' | 'active' | 'sold' | 'cancelled';
+  createdAt: string;
+}
+export interface MarketSale {
+  kind: OfferKind;
+  ref: string;
+  name: string;
+  image: string | null;
+  buyer: string;
+  seller: string | null;
+  assetId: string;
+  signature: string;
+  lamports: number;
+  at?: string;
+}
+
 export interface RosterCard {
   mint: string;
   name: string;
@@ -211,6 +236,29 @@ export const apiClient = {
       '/api/market/devnet-confirm',
       { method: 'POST', body: JSON.stringify({ listingId, signature, assetId }) },
     ),
+  // ---- devnet card market: house prints + player listings ----
+  marketOffers: (q: string) => api<{ offers: Offer[]; sales: MarketSale[] }>(`/api/market/offers?q=${encodeURIComponent(q)}`),
+  offerBuyTx: (kind: OfferKind, ref: string) =>
+    api<{ txBase64: string; assetId: string; offer: Offer }>('/api/market/offer-buy', {
+      method: 'POST',
+      body: JSON.stringify({ kind, ref }),
+    }),
+  offerBuyConfirm: (kind: OfferKind, ref: string, signature: string, assetId: string) =>
+    api<{ assetId: string; name: string; lamports: number }>(
+      '/api/market/offer-buy',
+      { method: 'POST', body: JSON.stringify({ kind, ref, signature, assetId }) },
+      60_000,
+    ),
+  myListings: () => api<{ listings: PlayerListing[] }>('/api/market/listings'),
+  listCardTx: (assetId: string, priceSol: number) =>
+    api<{ listing: PlayerListing; txBase64: string }>('/api/market/listings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'list', assetId, priceSol }),
+    }),
+  activateListing: (id: string) =>
+    api<{ listing: PlayerListing }>('/api/market/listings', { method: 'POST', body: JSON.stringify({ action: 'activate', id }) }, 60_000),
+  cancelListing: (id: string) =>
+    api<{ returnSignature: string | null }>('/api/market/listings', { method: 'POST', body: JSON.stringify({ action: 'cancel', id }) }, 60_000),
   marketBuyTx: (mint: string) =>
     api<{ txBase64: string; versioned: boolean; price: number }>('/api/market/buy-tx', {
       method: 'POST',

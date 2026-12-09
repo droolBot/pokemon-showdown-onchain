@@ -135,6 +135,86 @@ export function buildBubblegumTransferIx(
   return new TransactionInstruction({ programId: BUBBLEGUM_PROGRAM_ID, keys, data });
 }
 
+/** Discriminator for Bubblegum's `mint_v1` instruction. */
+export const MINT_V1_DISCRIMINATOR = anchorDiscriminator('mint_v1');
+
+function borshString(s: string): Buffer {
+  const b = Buffer.from(s, 'utf8');
+  return Buffer.concat([u32le(b.length), b]);
+}
+
+export interface CnftMintInput {
+  merkleTree: string;
+  /** Tree creator (or delegate) — must sign. */
+  treeCreator: string;
+  /** Signs + pays; may equal the tree creator. */
+  payer: string;
+  /** Who receives the new card (also its leaf delegate). */
+  leafOwner: string;
+  /** ≤ 32 bytes. */
+  name: string;
+  /** ≤ 10 bytes. */
+  symbol: string;
+  /** ≤ 200 bytes — off-chain metadata JSON. */
+  uri: string;
+}
+
+/**
+ * Bubblegum `mint_v1`: append a new leaf to `merkleTree`, owned by `leafOwner`.
+ * No collection and no creators — same shape as the devnet clone script's mints,
+ * so the cards stay recognised by tree id. Built by hand like the transfer.
+ */
+export function buildBubblegumMintIx(m: CnftMintInput): TransactionInstruction {
+  const merkleTree = new PublicKey(m.merkleTree);
+  const leafOwner = new PublicKey(m.leafOwner);
+  const creator = new PublicKey(m.treeCreator);
+  const payer = new PublicKey(m.payer);
+  for (const [label, v, max] of [['name', m.name, 32], ['symbol', m.symbol, 10], ['uri', m.uri, 200]] as const) {
+    if (Buffer.byteLength(v, 'utf8') > max) throw new Error(`${label} exceeds ${max} bytes`);
+  }
+  const keys = [
+    { pubkey: deriveTreeAuthority(merkleTree), isSigner: false, isWritable: true },
+    { pubkey: leafOwner, isSigner: false, isWritable: false },
+    { pubkey: leafOwner, isSigner: false, isWritable: false }, // leaf delegate
+    { pubkey: merkleTree, isSigner: false, isWritable: true },
+    { pubkey: payer, isSigner: true, isWritable: false },
+    { pubkey: creator, isSigner: true, isWritable: false },
+    { pubkey: SPL_NOOP_PROGRAM_ID, isSigner: false, isWritable: false },
+    { pubkey: SPL_ACCOUNT_COMPRESSION_PROGRAM_ID, isSigner: false, isWritable: false },
+    { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+  ];
+  const data = Buffer.concat([
+    MINT_V1_DISCRIMINATOR,
+    borshString(m.name),
+    borshString(m.symbol),
+    borshString(m.uri),
+    Buffer.from([0, 0]), // seller_fee_basis_points: u16 = 0
+    Buffer.from([0]), // primary_sale_happened = false
+    Buffer.from([1]), // is_mutable = true
+    Buffer.from([0]), // edition_nonce = None
+    Buffer.from([1, 0]), // token_standard = Some(NonFungible)
+    Buffer.from([0]), // collection = None
+    Buffer.from([0]), // uses = None
+    Buffer.from([0]), // token_program_version = Original
+    u32le(0), // creators = []
+  ]);
+  return new TransactionInstruction({ programId: BUBBLEGUM_PROGRAM_ID, keys, data });
+}
+
+/** Asset id of the leaf minted with `nonce` (= the tree's num_minted before the mint). */
+export function deriveLeafAssetId(merkleTree: PublicKey, nonce: bigint): PublicKey {
+  const n = Buffer.alloc(8);
+  n.writeBigUInt64LE(nonce);
+  return PublicKey.findProgramAddressSync([Buffer.from('asset'), merkleTree.toBuffer(), n], BUBBLEGUM_PROGRAM_ID)[0];
+}
+
+/** The tree's `num_minted` (TreeConfig: 8 disc + creator 32 + delegate 32 + capacity 8 → offset 80). */
+export async function readTreeNumMinted(connection: Connection, merkleTree: PublicKey): Promise<bigint> {
+  const info = await connection.getAccountInfo(deriveTreeAuthority(merkleTree), 'confirmed');
+  if (!info || info.data.length < 88) throw new Error('Bubblegum tree config not found');
+  return info.data.readBigUInt64LE(80);
+}
+
 type FetchLike = typeof fetch;
 
 async function dasRpc<T>(rpcUrl: string, method: string, params: unknown, fetchImpl: FetchLike): Promise<T> {

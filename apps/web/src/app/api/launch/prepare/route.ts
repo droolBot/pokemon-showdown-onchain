@@ -4,7 +4,8 @@ import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { payloadHasSecret } from '@/lib/launch/guard';
 import { normalizeTarget } from '@/lib/launch/cardReserve';
 import { upsertLaunch } from '@/lib/launch/padStore';
-import { LAUNCH_CLUSTER, mainnetConnection } from '@/lib/launch/readMarkets';
+import { LAUNCH_CLUSTER, launchConnection } from '@/lib/launch/readMarkets';
+import { QUOTE_DECIMALS } from '@/lib/launch/cluster';
 import { LAUNCHPAD_CURVE_INPUT } from '@/lib/meteora/curve';
 import {
   buildServerPoolTransaction,
@@ -67,7 +68,7 @@ function minBaseOut(buyUi: number): bigint {
 
 /**
  * POST /api/launch/prepare — server builds createPool against the shared
- * SV151 PoolConfig. The mint keypair never leaves this process.
+ * PoolConfig of the pad's cluster. The mint keypair never leaves this process.
  */
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, 'launch-prepare', 8, 60_000);
@@ -125,7 +126,7 @@ export async function POST(req: NextRequest) {
     imageFields.image === 'hosted' ? `${origin}/api/launch/meta/${mint}/image` : imageFields.image;
   const uri = `${origin}/api/launch/meta/${mint}`;
 
-  const connection = mainnetConnection();
+  const connection = launchConnection();
   const quoteMint = getQuoteMint(LAUNCH_CLUSTER);
   try {
     const built = await buildServerPoolTransaction(getDbcClient(connection), {
@@ -137,7 +138,7 @@ export async function POST(req: NextRequest) {
       config,
       connection,
       baseMint,
-      devBuyRaw: devBuyUi > 0 ? uiToRaw(String(body.devBuy ?? devBuyUi)) : 0n,
+      devBuyRaw: devBuyUi > 0 ? uiToRaw(String(body.devBuy ?? devBuyUi), QUOTE_DECIMALS) : 0n,
       minimumAmountOut: devBuyUi > 0 ? minBaseOut(devBuyUi) : 1n,
     });
     const tx = Buffer.from(

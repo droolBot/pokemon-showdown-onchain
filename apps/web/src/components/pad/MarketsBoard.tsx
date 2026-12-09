@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkline } from '@/components/Sparkline';
 import { PadFrame, fmtPct, fmtQuote, fmtUsd, shortKey } from '@/components/pad/PadChrome';
+import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Market = {
   mint: string;
@@ -95,23 +96,23 @@ export function MarketsBoard() {
 
   return (
     <PadFrame
-      kicker="■ SV151 PAD"
+      kicker={`■ ${QUOTE_SYMBOL} PAD`}
       title="Markets"
-      lede="Coins launched against SV151. Search, sort, and see which curves are filling."
+      lede={`Coins launched against ${QUOTE_SYMBOL}. Search, sort, and see which curves are filling.`}
     >
       {board && board.configSet === false && (
         <p className="ow-empty">
-          Launches aren&apos;t open yet — coins will show up here as soon as the first SV151 pool goes live.
+          Launches aren&apos;t open yet — coins will show up here as soon as the first pool goes live.
         </p>
       )}
       {board?.indexNote && <p className="ow-empty">{board.indexNote}</p>}
       {err && <p className="ow-empty">{err}</p>}
 
       <div className="pad-stats">
-        <Stat label="Markets" value={totals ? String(totals.count) : '—'} note="SV151 pairs" />
+        <Stat label="Markets" value={totals ? String(totals.count) : '—'} note={`${QUOTE_SYMBOL} pairs`} />
         <Stat label="24h volume" value={fmtUsd(totals?.volume24hUsd)} note="From indexed trades" />
         <Stat label="Value locked" value={fmtUsd(totals?.tvlUsd)} note="Quote sitting in curves" />
-        <Stat label="Fees on pools" value={fmtQuote(totals?.feesQuote)} note="SV151, unclaimed" />
+        <Stat label="Fees on pools" value={fmtQuote(totals?.feesQuote)} note={`${QUOTE_SYMBOL}, unclaimed`} />
       </div>
 
       <div className="pad-toolbar">
@@ -150,7 +151,7 @@ export function MarketsBoard() {
       {!board && !err && <p className="ow-empty">Loading markets…</p>}
       {board && rows.length === 0 && (
         <p className="ow-empty">
-          {q ? 'No markets match that search.' : 'No launches yet. Be the first to launch a coin against SV151.'}
+          {q ? 'No markets match that search.' : `No launches yet. Be the first to launch a coin against ${QUOTE_SYMBOL}.`}
           {' '}
           <Link href="/launch">Launch a coin</Link>
         </p>

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Keypair } from '@solana/web3.js';
@@ -27,4 +28,17 @@ export function loadVaultKeypair(): Keypair | null {
   }
   cached = null;
   return null;
+}
+
+/**
+ * Devnet card-reserve wallet: derived from the vault key, so devnet needs no
+ * extra secret. It is the devnet PoolConfig's fee claimer and holds every
+ * coin's reserve (test SOL + the cards bought with it).
+ * ponytail: devnet only — mainnet uses its own RESERVE_SECRET_KEY.
+ */
+export function loadDevnetReserveKeypair(): Keypair | null {
+  const vault = loadVaultKeypair();
+  if (!vault) return null;
+  const seed = createHash('sha256').update(vault.secretKey).update('pokemon-card-reserve/devnet').digest();
+  return Keypair.fromSeed(seed);
 }
