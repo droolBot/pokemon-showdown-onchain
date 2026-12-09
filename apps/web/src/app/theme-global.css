@@ -244,6 +244,9 @@ body:has(.pdx) .nav .navlink.active { color: #fff !important; background: var(--
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
+  /* the Pokéball is position:absolute, so with the wordmark hidden the link
+     box collapsed to 0px and the ball sat on top of LAUNCH */
+  .nav .brand { flex-shrink: 0; min-width: 40px; min-height: 40px; }
   .nav .navlink { padding: 8px 9px !important; font-size: 11px !important; white-space: nowrap; }
   .nav .new-badge-dot { right: 1px; }
 }
