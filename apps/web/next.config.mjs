@@ -60,15 +60,11 @@ const nextConfig = {
       '@pkmn/dex',
     ],
   },
-  images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '**.helius-rpc.com' },
-      { protocol: 'https', hostname: '**.phygitals.com' },
-      { protocol: 'https', hostname: 'play.pokemonshowdown.com' },
-      { protocol: 'https', hostname: 'images.pokemontcg.io' },
-      { protocol: 'https', hostname: 'images.scrydex.com' },
-    ],
-  },
+  // The app never uses next/image. Turning the optimizer off makes /_next/image
+  // 404 before any decoding — it carried unauthenticated-RCE advisories on every
+  // Next 14 release (GHSA-2xp9-vwfh-vxw4 AVIF, GHSA-2464-fhr4-w9xw SVG) and could
+  // fetch attacker files via our own /api/cardimg proxy.
+  images: { unoptimized: true },
   // Our workspace packages are NodeNext TS source: they import siblings with a
   // `.js` extension (e.g. `export * from './config.js'`). tsx resolves that to
   // `.ts` automatically; webpack does not, so map `.js` requests to TS sources

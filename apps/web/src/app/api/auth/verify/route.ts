@@ -48,7 +48,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'invalid signature' }, { status: 401 });
   }
 
-  await redis.del(nonceKey); // single-use → replay prevention
+  // Single-use nonce. DEL is atomic, so of two concurrent verifies carrying the
+  // same signed message only one sees 1 — get-then-del alone let both through.
+  if ((await redis.del(nonceKey)) !== 1) {
+    authFailures.inc();
+    return NextResponse.json({ error: 'nonce already used' }, { status: 401 });
+  }
   await users.ensureUser(body.pubkey);
 
   const token = signSession(body.pubkey);

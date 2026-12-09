@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './premium.css';
 import './pokedex/pokedex.css';
@@ -14,11 +14,20 @@ import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
 import TargetCursor from '@/components/reactbits/TargetCursor';
 
+const DESCRIPTION =
+  'Pokémon Showdown onchain — wager SOL or stake cards in 6v6 battles. Your team is the cNFTs in your Solana wallet.';
+
 export const metadata: Metadata = {
-  title: 'Pokémon Showdown Onchain',
-  description:
-    'Pokémon Showdown onchain — wager SOL or stake cards in 6v6 battles. Your team is the cNFTs in your Solana wallet.',
+  // Absolute base for the OG/Twitter image URLs (the public front door).
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://pktcg.vercel.app'),
+  title: { default: 'Pokémon Showdown Onchain', template: '%s · Pokémon Showdown Onchain' },
+  description: DESCRIPTION,
+  applicationName: 'Pokémon Showdown Onchain',
+  openGraph: { type: 'website', siteName: 'Pokémon Showdown Onchain', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
+
+export const viewport: Viewport = { themeColor: '#e9e3d1' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
