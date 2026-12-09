@@ -12,7 +12,8 @@ export function generateStaticParams() {
   return MECHANIC_ROUTES.map((r) => ({ mechanic: r.slug }));
 }
 
-export default function MechanicRoutePage({ params }: { params: { mechanic: string } }) {
-  if (!MECHANIC_ROUTES.some((r) => r.slug === params.mechanic)) notFound();
-  return <MechanicPage slug={params.mechanic} />;
+export default async function MechanicRoutePage({ params }: { params: Promise<{ mechanic: string }> }) {
+  const { mechanic } = await params;
+  if (!MECHANIC_ROUTES.some((r) => r.slug === mechanic)) notFound();
+  return <MechanicPage slug={mechanic} />;
 }

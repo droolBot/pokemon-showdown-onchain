@@ -9,8 +9,8 @@ export const runtime = 'nodejs';
  * its SHA-256 hash, the server signature, and (for ES256) the public key so
  * anyone can independently verify the result was not tampered with.
  */
-export async function GET(_req: Request, ctx: { params: { id: string } }) {
-  const { id } = ctx.params;
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
   const record = await matches.getMatchVerification(id);
   if (!record || !record.battleLogHash) {
     return NextResponse.json({ error: 'match not found or not completed' }, { status: 404 });

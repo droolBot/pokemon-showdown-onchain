@@ -4,11 +4,12 @@ import { getLaunch } from '@/lib/launch/padStore';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Ctx = { params: { mint: string } };
+type Ctx = { params: Promise<{ mint: string }> };
 
 /** Metaplex-style metadata JSON stored for a launch. */
 export async function GET(_req: NextRequest, { params }: Ctx) {
-  const row = await getLaunch(params.mint);
+  const { mint } = await params;
+  const row = await getLaunch(mint);
   if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json({
     name: row.name,

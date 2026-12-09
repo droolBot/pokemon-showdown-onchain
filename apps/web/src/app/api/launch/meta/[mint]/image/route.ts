@@ -4,10 +4,11 @@ import { getLaunch } from '@/lib/launch/padStore';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Ctx = { params: { mint: string } };
+type Ctx = { params: Promise<{ mint: string }> };
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
-  const row = await getLaunch(params.mint);
+  const { mint } = await params;
+  const row = await getLaunch(mint);
   if (!row?.imageB64 || !row.imageMime) {
     return NextResponse.json({ error: 'no image' }, { status: 404 });
   }

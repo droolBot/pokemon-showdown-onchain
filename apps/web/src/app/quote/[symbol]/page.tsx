@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { PriceChart } from '@/components/pad/PriceChart';
 import { PadFrame, fmtPct, fmtUsd, shortKey } from '@/components/pad/PadChrome';
 
@@ -16,8 +16,9 @@ type Quote = {
   note: string;
 };
 
-export default function QuoteDetailPage({ params }: { params: { symbol: string } }) {
-  const symbol = params.symbol.toLowerCase();
+export default function QuoteDetailPage({ params }: { params: Promise<{ symbol: string }> }) {
+  const { symbol: rawSymbol } = use(params);
+  const symbol = rawSymbol.toLowerCase();
   const known = symbol === 'sv151';
   const [quote, setQuote] = useState<Quote | null>(null);
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function QuoteDetailPage({ params }: { params: { symbol: string }
     return (
       <PadFrame kicker="■ QUOTE" title="Quote not listed">
         <p className="ow-empty">
-          {params.symbol} is not a quote on this pad. Launches pair with SV151 only.{' '}
+          {rawSymbol} is not a quote on this pad. Launches pair with SV151 only.{' '}
           <Link href="/quote">Back to the quote</Link>
         </p>
       </PadFrame>

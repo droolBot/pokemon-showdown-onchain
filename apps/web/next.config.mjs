@@ -49,17 +49,15 @@ const nextConfig = {
     '@battler/repositories',
     '@battler/server-kit',
   ],
-  experimental: {
-    // Keep heavy / native server-only deps out of the bundle (required at runtime).
-    serverComponentsExternalPackages: [
-      'pg',
-      'ioredis',
-      'pino',
-      'prom-client',
-      '@pkmn/sim',
-      '@pkmn/dex',
-    ],
-  },
+  // Keep heavy / native server-only deps out of the bundle (required at runtime).
+  serverExternalPackages: [
+    'pg',
+    'ioredis',
+    'pino',
+    'prom-client',
+    '@pkmn/sim',
+    '@pkmn/dex',
+  ],
   // The app never uses next/image. Turning the optimizer off makes /_next/image
   // 404 before any decoding — it carried unauthenticated-RCE advisories on every
   // Next 14 release (GHSA-2xp9-vwfh-vxw4 AVIF, GHSA-2464-fhr4-w9xw SVG) and could

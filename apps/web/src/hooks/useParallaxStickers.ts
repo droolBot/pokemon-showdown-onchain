@@ -7,7 +7,7 @@ export function useParallaxStickers(enabled: boolean, strength = 0.018) {
   const layerRef = useRef<HTMLDivElement>(null);
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0 });
-  const raf = useRef<number>();
+  const raf = useRef<number | undefined>(undefined);
 
   const onMove = useCallback(
     (e: MouseEvent) => {
