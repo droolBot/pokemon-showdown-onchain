@@ -361,13 +361,6 @@ html :is(.pdx-btn-load, .pdx-btn-accent) {
 html .pdx-btn-load { color: var(--c-ink) !important; background: var(--c-surface) !important; border-color: var(--c-line-2) !important; }
 html .pdx-btn-accent { color: #fff !important; background: var(--c-red) !important; }
 html .pdx-btn:hover:not(:disabled) { transform: none !important; filter: none !important; box-shadow: none !important; }
-html .pdx-lightbox-backdrop { background: rgba(52, 40, 24, 0.55) !important; -webkit-backdrop-filter: blur(6px) !important; backdrop-filter: blur(6px) !important; }
-html .pdx-lightbox-panel { background: var(--c-surface) !important; border: 0 !important; border-radius: var(--r-xl) !important; box-shadow: var(--e-3) !important; }
-html .pdx-lightbox-meta h3 { color: var(--c-ink) !important; font-family: var(--font-display) !important; }
-html :is(.pdx-lightbox-close, .pdx-pc-close) {
-  color: var(--c-ink) !important; background: var(--c-sunken) !important; border: 0 !important; border-radius: 999px !important;
-}
-html :is(.pdx-lightbox-close, .pdx-pc-close):hover { background: var(--c-line) !important; color: var(--c-ink) !important; }
 html .pdx-tag {
   font: 600 12px/1 var(--font-ui) !important; text-transform: none !important; letter-spacing: 0 !important;
   color: var(--c-red-2) !important; background: var(--c-red-soft) !important; border: 0 !important; border-radius: 999px !important;

@@ -1,6 +1,6 @@
 'use client';
 
-import type { AssetsResponse, DasSettingsResponse } from './api';
+import { activeWallet, type AssetsResponse, type DasSettingsResponse } from './api';
 
 const KEYS = {
   assets: 'battler_assets_v1',
@@ -9,10 +9,13 @@ const KEYS = {
   market: 'battler_market_v1',
 } as const;
 
+/** Cached per wallet, so a wallet switch never shows the previous wallet's cards. */
+const forWallet = (key: string) => `${key}:${activeWallet() ?? '-'}`;
+
 function read<T>(key: string): T | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = sessionStorage.getItem(key);
+    const raw = sessionStorage.getItem(forWallet(key));
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -21,7 +24,7 @@ function read<T>(key: string): T | null {
 
 function write(key: string, data: unknown): void {
   try {
-    sessionStorage.setItem(key, JSON.stringify(data));
+    sessionStorage.setItem(forWallet(key), JSON.stringify(data));
   } catch {
     /* quota */
   }
@@ -37,7 +40,7 @@ export const clientCache = {
   getMarket: () => read<{ cards: unknown[]; marketMode: string }>(KEYS.market),
   setMarket: (d: { cards: unknown[]; marketMode: string }) => write(KEYS.market, d),
   clearAll: () => {
-    for (const k of Object.values(KEYS)) sessionStorage.removeItem(k);
+    for (const k of Object.values(KEYS)) sessionStorage.removeItem(forWallet(k));
   },
 };
 

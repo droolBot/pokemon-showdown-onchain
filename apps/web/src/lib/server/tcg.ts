@@ -23,6 +23,12 @@ export interface TcgCard {
   year: string | null;
   image: string; // official scan (hi-res when available)
   thumb: string;
+  /** Pokédex detail (browse only): "4/102", "Stage 2 · Fire · 120 HP", the illustrator */
+  printedTotal?: number | null;
+  stage?: string | null;
+  types?: string[];
+  hp?: string | null;
+  artist?: string | null;
 }
 
 const TTL = 1000 * 60 * 60; // 1h
@@ -77,10 +83,15 @@ function mapCard(c: any): TcgCard | null {
     name: String(c.name ?? ''),
     number: c.number ?? null,
     rarity: c.rarity ?? null,
-    set: c.set?.name ?? null,
+    set: c.set?.name === 'Base' ? 'Base Set' : (c.set?.name ?? null), // the API calls the 1999 set just "Base"
     year: yearOf(c.set?.releaseDate),
     image,
     thumb: c.images?.small ?? image,
+    printedTotal: c.set?.printedTotal ?? null,
+    stage: c.subtypes?.[0] ?? null,
+    types: Array.isArray(c.types) ? c.types.map(String) : [],
+    hp: c.hp ?? null,
+    artist: c.artist ?? null,
   };
 }
 
@@ -170,8 +181,8 @@ export async function browseCards(opts: {
   const name = (opts.q ?? '').trim().toLowerCase().replace(/[^a-z0-9 .'-]/g, '').slice(0, 40);
   const filter = opts.filter && FILTER_Q[opts.filter] !== undefined ? opts.filter : 'all';
 
-  // v2 = chronological order (bumped to bust v1 newest-first cache entries).
-  const cacheKey = `v2|${name}|${filter}|${page}|${pageSize}`;
+  // v3 = adds stage/types/hp/artist (bumped so cached pages without them aren't served).
+  const cacheKey = `v3|${name}|${filter}|${page}|${pageSize}`;
   const cached = browseCache.get(cacheKey);
   if (cached && Date.now() - cached.at < BROWSE_TTL) return cached.result;
   const redisKey = `tcgbrowse:${cacheKey}`;
@@ -195,7 +206,7 @@ export async function browseCards(opts: {
   // Chronological: oldest sets first (Base Set 1999 → newest), then card number.
   const url =
     `${API}?q=${q}&page=${page}&pageSize=${pageSize}` +
-    `&orderBy=set.releaseDate,number&select=id,name,number,rarity,set,images`;
+    `&orderBy=set.releaseDate,number&select=id,name,number,rarity,set,images,subtypes,types,hp,artist`;
 
   // ponytail: the upstream answers ~half of requests with a 500/502 (measured), so 4 tries with a short
   // backoff (~6% still fail, then the page offers "Try again"); set POKEMONTCG_API_KEY for its higher limits

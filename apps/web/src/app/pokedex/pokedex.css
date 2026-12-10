@@ -1,6 +1,6 @@
 /* ============================================================================
    POKÉDEX  ·  official-TCG-style card database (navy / indigo + gold)
-   Namespaced under `.pdx` (+ `.pdx-lightbox` for the portal) so it never leaks
+   Namespaced under `.pdx` (+ `.pdx-insp` for the card portal) so it never leaks
    into the rest of the app.
    ============================================================================ */
 .pdx {
@@ -154,7 +154,7 @@
 
 /* ============================ GRID ============================ */
 .pdx-results { margin-top: clamp(22px, 3vw, 36px); }
-.pdx-count { text-align: center; color: var(--pdx-mut); font-size: 13px; font-weight: 600; margin: 0 0 18px; }
+.pdx-count { color: var(--pdx-mut); font-size: 13px; font-weight: 600; margin: 0 0 14px; }
 .pdx-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: clamp(14px, 2vw, 24px);
@@ -227,44 +227,85 @@
 .pdx-btn-accent { color: #fff; background: linear-gradient(180deg, #ff5a52, var(--pdx-red)); box-shadow: 0 14px 30px -12px rgba(227,18,11,0.65); text-decoration: none; }
 .pdx-btn-accent:hover { transform: translateY(-2px); filter: brightness(1.05); }
 
-/* ============================ LIGHTBOX ============================ */
-.pdx-lightbox { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 24px;
-  --pdx-ink: #f4f6ff; --pdx-mut: #aab2dd; --pdx-gold: #f6c945; --pdx-red: #e3120b; --pdx-line: rgba(255,255,255,0.12); }
-.pdx-lightbox-backdrop { position: absolute; inset: 0; background: rgba(5,6,18,0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: pdxFade 0.3s ease; }
-@keyframes pdxFade { from { opacity: 0; } to { opacity: 1; } }
-.pdx-lightbox-panel {
-  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 340px);
-  gap: clamp(20px, 4vw, 44px); align-items: center; width: min(760px, 100%); padding: clamp(20px, 3vw, 36px);
-  border-radius: 24px; background: linear-gradient(165deg, rgba(28,32,72,0.96), rgba(10,12,32,0.98));
-  border: 1px solid var(--pdx-line); box-shadow: 0 50px 120px -30px #000, 0 0 80px -30px rgba(246,201,69,0.4);
-  animation: pdxPop 0.4s var(--pdx-ease) both;
+/* ============================ CARD INSPECT (portal, outside .pdx) ============================ */
+/* As in the landing's Pokédex film (scripts/video/studio.css .lbx): the card lifts out of the grid
+   to a large scan, turns in the light once, and its details slide in on the right. */
+.pdx-insp {
+  position: fixed; inset: 0; z-index: 320; cursor: zoom-out;
+  display: flex; align-items: center; justify-content: center; gap: clamp(40px, 5vw, 80px); padding: 24px;
 }
-@keyframes pdxPop { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
-.pdx-lightbox-close { position: absolute; top: 12px; right: 12px; z-index: 4; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(255,255,255,0.08); border: 1px solid var(--pdx-line); transition: all 0.2s; }
-.pdx-lightbox-close:hover { background: var(--pdx-red); border-color: transparent; transform: rotate(90deg); }
-.pdx-lightbox-card { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px -22px #000; }
-.pdx-lightbox-card img { width: 100%; height: auto; display: block; }
-.pdx-lightbox-meta h3 { margin: 8px 0 0; font-family: var(--font-display), sans-serif; font-weight: 800; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; color: #fff; }
-.pdx-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pdx-mut); }
-.pdx-lightbox-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
-.pdx-tag { font-size: 12px; font-weight: 700; color: #1f1b17; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); padding: 4px 11px; border-radius: 999px; }
-.pdx-tag.ghost { color: var(--pdx-mut); background: none; border: 1px solid var(--pdx-line); }
+.pdx-insp::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: rgba(28, 24, 20, 0.68); animation: pdxInspFade 0.4s ease both;
+}
+.pdx-insp-card {
+  position: relative; display: block; flex: none; transform-origin: 0 0;
+  height: min(66vh, 40vw * 1.397, 760px); aspect-ratio: 63 / 88;
+}
+.pdx-insp-turn {
+  position: absolute; inset: 0; display: block; border-radius: 4.6% / 3.3%;
+  box-shadow: 0 44px 90px -34px rgba(0, 0, 0, 0.75);
+}
+.pdx-insp-turn img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: cover; border-radius: inherit;
+}
+.pdx-insp-turn img + img { opacity: 0; transition: opacity 0.3s; }
+.pdx-insp-turn img.on { opacity: 1; }
+.pdx-insp-turn .glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: overlay;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.55) 47%, rgba(255, 236, 190, 0.3) 53%, transparent 68%)
+    100% 100% / 260% 260%;
+}
+.pdx-insp-info {
+  flex: none; width: min(360px, 34vw); color: #efe7da; cursor: auto;
+  animation: pdxInspIn 0.6s 0.47s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pdx-insp-info h2 { margin: 0; font: 700 clamp(34px, 3.7vw, 58px)/1.1 var(--font-display); color: #fbf8f2; }
+.pdx-insp-info p { margin: 10px 0 0; font: 400 clamp(15px, 1.2vw, 18px)/1.55 var(--font-ui); color: #d8cfc1; }
+.pdx-insp-pill {
+  display: inline-block; margin-top: 18px; padding: 7px 13px;
+  font: 500 clamp(12.5px, 1vw, 14px)/1.2 var(--font-ui); color: #efe7da;
+  border: 1px solid rgba(251, 248, 242, 0.3); border-radius: 999px;
+}
+/* the film's caption, once: on the first card opened */
+.pdx-insp-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0;
+  display: flex; align-items: center; gap: 10px; padding: 11px 18px; white-space: nowrap; pointer-events: none;
+  font: 500 15px/1.3 var(--font-ui); color: #1f1b17; background: #fff; border-radius: 3px;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  animation: pdxInspToast 2.6s 0.7s ease both;
+}
+.pdx-insp-toast::before { content: ''; flex: none; width: 8px; height: 8px; background: #c8351d; }
+/* keyboard only: mouse and touch close by clicking anywhere */
+.pdx-insp-close {
+  position: fixed; top: 18px; right: 20px; padding: 8px 16px; cursor: pointer;
+  font: 600 14px/1 var(--font-ui); color: #1f1b17; background: #fff; border: 0; border-radius: 999px;
+  opacity: 0; pointer-events: none;
+}
+.pdx-insp-close:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid #fbf8f2; outline-offset: 2px; }
+.pdx-insp.is-closing::before,
+.pdx-insp.is-closing :is(.pdx-insp-info, .pdx-insp-toast) { animation: pdxInspOut 0.25s ease both; }
+@keyframes pdxInspFade { from { opacity: 0; } }
+@keyframes pdxInspIn { from { opacity: 0; transform: translateX(30px); } }
+@keyframes pdxInspToast {
+  0% { opacity: 0; transform: translate(-50%, 10px); }
+  12%, 85% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@keyframes pdxInspOut { to { opacity: 0; } }
 
-/* ============================ PROFILECARD LIGHTBOX (card click → holographic tilt) ============================ */
-.pdx-pc-lightbox { position: fixed; inset: 0; z-index: 320; display: grid; place-items: center; padding: 28px; }
-.pdx-pc-holder { position: relative; z-index: 1; width: min(380px, 86vw); animation: pdxPop 0.45s var(--pdx-ease) both; }
-.pdx-pc-close {
-  position: fixed; top: 20px; right: 22px; z-index: 4; display: grid; place-items: center;
-  width: 42px; height: 42px; border-radius: 50%; cursor: pointer; color: #fff;
-  background: rgba(255,255,255,0.1); border: 1px solid var(--pdx-line);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: all 0.2s;
+@media (max-width: 760px) {
+  .pdx-insp { flex-direction: column; gap: 20px; padding: 20px 20px 92px; }
+  .pdx-insp-card { height: min(52vh, 64vw * 1.397); }
+  .pdx-insp-info { width: auto; text-align: center; }
+  .pdx-insp-info h2 { font-size: 34px; }
+  .pdx-insp-info p { margin-top: 6px; }
+  .pdx-insp-toast { bottom: 22px; font-size: 13.5px; }
 }
-.pdx-pc-close:hover { background: var(--pdx-red); border-color: transparent; transform: rotate(90deg); }
-/* Show the REAL card in full colour (override ProfileCard's luminosity avatar blend),
-   and let the holo shine/glare ride over the actual scan. */
-.pdx-pc .pc-avatar-content { mix-blend-mode: normal; }
-.pdx-pc .pc-avatar-content .avatar { object-fit: contain; }
-.pdx-pc .pc-card { background: #0a0e20; }
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .pdx-insp::before, .pdx-insp-info { animation: none; }
+}
 
 /* ============================ ROUTE CHROME ============================ */
 body:has(.pdx) .app-main { padding-top: 0; padding-bottom: 0; }
@@ -276,8 +317,6 @@ body:has(.pdx) .app-main > .shine-banner { display: none !important; }
 @media (max-width: 720px) {
   .pdx-gallery { height: 340px; }
   .pdx-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
-  .pdx-lightbox-panel { grid-template-columns: 1fr; max-width: 340px; }
-  .pdx-lightbox-card { max-width: 220px; margin: 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

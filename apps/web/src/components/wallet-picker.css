@@ -1,0 +1,34 @@
+/* "Detected wallets" pane (WalletPicker): opens under the sign-in button. */
+.wp-anchor { position: relative; }
+.wp {
+  position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0;
+  padding: 14px; text-align: left; color: var(--c-text);
+  background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: var(--r-lg);
+  box-shadow: var(--e-3);
+  animation: wpIn 0.18s ease both;
+}
+@keyframes wpIn { from { opacity: 0; transform: translateY(-4px); } }
+.wp-h { margin: 0 0 10px; font: 600 14px/1.3 var(--font-ui); color: var(--c-ink); }
+.wp-sub { margin: 12px 0 8px; font: 500 12.5px/1.3 var(--font-ui); color: var(--c-mute); }
+.wp ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wp li button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; cursor: pointer;
+  font: 500 15px/1.2 var(--font-ui); color: var(--c-ink); text-align: left;
+  background: var(--c-subtle); border: 1px solid var(--c-line); border-radius: var(--r);
+  transition: border-color 0.15s, background 0.15s;
+}
+.wp li button:hover:not(:disabled) { border-color: var(--c-ink); background: #fff; }
+.wp li button:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; }
+.wp li button:disabled { cursor: progress; opacity: 0.75; }
+.wp li img { flex: none; width: 28px; height: 28px; border-radius: 7px; }
+.wp li span { flex: 1; min-width: 0; }
+.wp li small { font: 500 12.5px/1 var(--font-ui); color: var(--c-green); }
+.wp li small.is-busy { color: var(--c-blue); }
+.wp-none { margin: 0; font: 400 14px/1.5 var(--font-ui); color: var(--c-text); }
+.wp-get { margin: 12px 0 0; font: 400 13px/1.5 var(--font-ui); color: var(--c-mute); }
+.wp-get a { color: var(--c-blue); text-decoration: underline; text-underline-offset: 2px; }
+.wp-err {
+  margin: 12px 0 0; padding: 9px 11px; font: 400 13.5px/1.45 var(--font-ui); color: var(--c-red-2);
+  background: var(--c-red-soft); border-radius: var(--r);
+}
+@media (prefers-reduced-motion: reduce), (max-width: 760px) { .wp { animation: none; } }

@@ -1,12 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/Icon';
 import { CardReel } from '@/components/CardReel';
-
-const ProfileCard = dynamic(() => import('@/components/reactbits/ProfileCard'), { ssr: false });
 
 interface PdxCard {
   id: string;
@@ -17,6 +14,11 @@ interface PdxCard {
   year: string | null;
   image: string;
   thumb: string;
+  printedTotal?: number | null;
+  stage?: string | null;
+  types?: string[];
+  hp?: string | null;
+  artist?: string | null;
 }
 
 /** Curated iconic Base Set holos for the WebGL hero gallery (always available). */
@@ -43,41 +45,91 @@ const FILTERS = [
   { id: 'special', label: 'Special Art' },
 ] as const;
 
-/** Clicking a card opens it as a holographic, 3D-tilting ProfileCard. */
-function CardLightbox({ card, onClose }: { card: PdxCard; onClose: () => void }) {
+const STILL = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // phones open without the flight
+
+/**
+ * Opening a card, as in the landing's Pokédex film: it lifts out of the grid to a large scan,
+ * turns in the light once, and its details slide in beside it. Click anywhere or Esc to put it back.
+ */
+function CardInspect({ card, from, hint, onClose }: { card: PdxCard; from: HTMLElement | null; hint: boolean; onClose: () => void }) {
+  const cardRef = useRef<HTMLSpanElement>(null);
+  const turnRef = useRef<HTMLSpanElement>(null);
+  const [hi, setHi] = useState(false);
+  const [closing, setClosing] = useState(false);
+
+  // the thumbnail → card offset, as a transform on the card in its final spot
+  const offset = () => {
+    const a = from!.getBoundingClientRect();
+    const b = cardRef.current!.getBoundingClientRect();
+    return `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`;
+  };
+  const still = () => !from || window.matchMedia(STILL).matches;
+
+  useLayoutEffect(() => {
+    if (from) from.style.visibility = 'hidden';
+    if (!still()) {
+      cardRef.current!.animate([{ transform: offset() }, { transform: 'none' }], {
+        duration: 750, easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+      });
+      // once it lands: a slow turn in the light, the glare sweeping across the scan
+      const turn = { delay: 770, duration: 2400, easing: 'ease-in-out' };
+      turnRef.current!.animate(
+        [0, -16, 13, -6, 0].map((y, i) => ({ transform: `perspective(1100px) rotateY(${y}deg) rotateX(${[0, 7, -5, 3, 0][i]}deg)` })),
+        turn,
+      );
+      turnRef.current!.querySelector('.glare')!.animate(
+        [{ backgroundPosition: '100% 100%' }, { backgroundPosition: '0% 0%' }],
+        { ...turn, easing: 'ease-in-out' },
+      );
+    }
+    return () => { if (from) from.style.visibility = ''; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const close = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    if (still()) return onClose();
+    const run = cardRef.current!.animate([{ transform: 'none' }, { transform: offset() }], {
+      duration: 340, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards',
+    });
+    run.onfinish = onClose;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing, onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, [close]);
+
+  const num = card.number ? (card.printedTotal ? `${card.number}/${card.printedTotal}` : card.number) : null;
+  const facts = [card.stage, card.types?.join(' / '), card.hp && `${card.hp} HP`].filter(Boolean);
+
   return (
-    <div className="pdx-pc-lightbox" role="dialog" aria-modal="true" aria-label={`${card.name} card`}>
-      <div className="pdx-lightbox-backdrop" onClick={onClose} aria-hidden />
-      <button type="button" className="pdx-lightbox-close pdx-pc-close" onClick={onClose} aria-label="Close">
-        <Icon name="close" size={20} />
-      </button>
-      <div className="pdx-pc-holder">
-        <ProfileCard
-          className="pdx-pc"
-          avatarUrl={card.image}
-          miniAvatarUrl={card.thumb}
-          name={card.name}
-          title={`${card.set ?? 'Pokémon TCG'}${card.year ? ` · ${card.year}` : ''}`}
-          handle={(card.number ?? '—').replace(/\s+/g, '')}
-          status={card.rarity ?? 'Trading Card'}
-          contactText="Battle with this"
-          showUserInfo
-          enableTilt
-          innerGradient="linear-gradient(145deg, rgba(58,82,214,0.5) 0%, rgba(246,201,69,0.30) 100%)"
-          behindGlowColor="rgba(125,190,255,0.6)"
-          behindGlowSize="55%"
-          onContactClick={() => { window.location.href = '/login'; }}
-        />
+    <div className={`pdx-insp${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pdx-insp-h" onClick={close}>
+      <span className="pdx-insp-card" ref={cardRef}>
+        <span className="pdx-insp-turn" ref={turnRef}>
+          {/* the thumbnail is already loaded; the full scan fades in over it */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.thumb} alt="" aria-hidden />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.image} alt={`${card.name}, full card scan`} className={hi ? 'on' : ''} onLoad={() => setHi(true)} />
+          <span className="glare" aria-hidden />
+        </span>
+      </span>
+      <div className="pdx-insp-info">
+        <h2 id="pdx-insp-h">{card.name}</h2>
+        <p>{[card.set ?? 'Pokémon TCG', card.rarity, num].filter(Boolean).join(' · ')}</p>
+        {facts.length > 0 && <p>{facts.join(' · ')}</p>}
+        {card.artist && <span className="pdx-insp-pill">Illustrated by {card.artist}</span>}
       </div>
+      {hint && <p className="pdx-insp-toast">Open any card to inspect the real scan.</p>}
+      <button type="button" className="pdx-insp-close" onClick={close} autoFocus>Close</button>
     </div>
   );
 }
@@ -91,7 +143,8 @@ export default function PokedexPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false); // the card database didn't answer (≠ no matches)
-  const [active, setActive] = useState<PdxCard | null>(null);
+  const [active, setActive] = useState<{ card: PdxCard; from: HTMLElement | null; hint: boolean } | null>(null);
+  const hinted = useRef(false); // the "open any card" hint shows on the first card only
   const [mounted, setMounted] = useState(false);
   const reqId = useRef(0);
 
@@ -106,7 +159,7 @@ export default function PokedexPage() {
       const id = ++reqId.current;
       setLoading(true);
       try {
-        const url = `/api/pokedex?q=${encodeURIComponent(q)}&filter=${filter}&page=${nextPage}&pageSize=24`;
+        const url = `/api/pokedex?q=${encodeURIComponent(q)}&filter=${filter}&page=${nextPage}&pageSize=24&v=3`; // v: busts browser-cached pages from before card details
         const res = await fetch(url);
         if (!res.ok) throw new Error(`pokedex ${res.status}`);
         const data = (await res.json()) as { cards: PdxCard[]; hasMore: boolean; totalCount: number };
@@ -147,7 +200,7 @@ export default function PokedexPage() {
           <h1 className="pdx-title">POKÉ<span>DEX</span></h1>
           <p className="pdx-lede">
             Every Pokémon Trading Card Game card, in one place. Drag the reel, then search the full
-            archive below — tap any card to inspect the real scan.
+            archive below. Tap any card to inspect the real scan.
           </p>
         </div>
         <div className="pdx-gallery">
@@ -201,7 +254,10 @@ export default function PokedexPage() {
               type="button"
               className="pdx-card"
               style={{ animationDelay: `${(i % 24) * 28}ms` }}
-              onClick={() => setActive(c)}
+              onClick={(e) => {
+                setActive({ card: c, from: e.currentTarget.querySelector('.pdx-card-inner'), hint: !hinted.current });
+                hinted.current = true;
+              }}
               aria-label={`Inspect ${c.name}`}
             >
               <span className="pdx-card-inner">
@@ -246,7 +302,10 @@ export default function PokedexPage() {
         )}
       </section>
 
-      {mounted && active && createPortal(<CardLightbox card={active} onClose={() => setActive(null)} />, document.body)}
+      {mounted && active && createPortal(
+        <CardInspect card={active.card} from={active.from} hint={active.hint} onClose={() => setActive(null)} />,
+        document.body,
+      )}
     </div>
   );
 }

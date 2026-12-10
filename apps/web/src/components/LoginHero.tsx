@@ -1,71 +1,50 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { Pokeball } from '@/components/Pokeball';
 import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/motion';
-import { useNetwork } from '@/components/Providers';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-
-const WalletMultiButton = dynamic(
-  () => import('@solana/wallet-adapter-react-ui').then((m) => m.WalletMultiButton),
-  { ssr: false },
-);
+import { useNetwork, useSession } from '@/components/Providers';
+import { WalletPicker } from '@/components/WalletPicker';
 
 const FEATURES = [
-  { ico: 'cards', h: 'Cards become Pokémon', p: 'Phygitals cNFTs sync via Helius DAS into battle-ready monsters.' },
-  { ico: 'sword', h: '6v6 Showdown battles', p: 'Server-authoritative matches with real-time wager negotiation.' },
-  { ico: 'spark', h: 'Stake crypto or cards', p: 'Winner takes the pot — lose the bet, lose the card.' },
-];
+  { ico: 'cards', h: 'Your cards fight', p: 'Each Pokémon card cNFT in your wallet battles as that Pokémon.' },
+  { ico: 'sword', h: '6v6 battles', p: 'Pokémon Showdown rules, played live against another trainer.' },
+  { ico: 'spark', h: 'Stake SOL or a card', p: 'Escrow holds the stakes and pays the winner when the battle ends.' },
+] as const;
 
-export function LoginHero({
-  pubkey,
-  signedIn,
-  signingIn,
-  error,
-  onSignIn,
-}: {
-  pubkey: string | null;
-  signedIn: boolean;
-  signingIn: boolean;
-  error: string | null;
-  onSignIn: () => void;
-}) {
-  const walletConnected = !!pubkey;
-  const reduced = useReducedMotion();
+/** Sign-in: pick a wallet from the ones this browser has, approve one message, done. */
+export function LoginHero() {
+  const { pubkey, signedIn, signingIn, pending } = useSession();
+  const { wallet, connected } = useWallet();
   const network = useNetwork();
-  const netLabel =
-    network?.mode === 'mainnet'
-      ? 'Cards load from Solana mainnet'
-      : network?.mode === 'devnet'
-        ? 'Cards load from Solana devnet'
-        : 'Demo collection';
+  const [open, setOpen] = useState(false);
+
+  const label = signingIn
+    ? 'Approve the message in your wallet…'
+    : pending
+      ? `Connecting ${pending}…`
+      : signedIn
+        ? 'Signed in'
+        : 'Choose a wallet';
 
   return (
     <div className="login-page fx-content">
       <div className="login-split">
         <FadeIn className="login-hero-panel">
           <h1>Your cards.<br />Your arena.</h1>
-          <p className="lede">
-            Connect a Solana wallet, sign in once, and your Pokémon card cNFTs become your battle roster.
-          </p>
+          <p className="lede">Sign in with the Solana wallet that holds your Pokémon cards.</p>
           <div className="login-features">
-            {FEATURES.map((f, i) => (
-              <motion.div
-                key={f.h}
-                className="login-feature"
-                initial={reduced ? false : { opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: reduced ? 0 : 0.1 + i * 0.08 }}
-              >
-                <span className="login-feature-ico"><Icon name={f.ico as 'cards'} size={18} /></span>
+            {FEATURES.map((f) => (
+              <div key={f.h} className="login-feature">
+                <span className="login-feature-ico"><Icon name={f.ico} size={18} /></span>
                 <div>
                   <strong>{f.h}</strong>
                   <div className="muted" style={{ fontSize: 13 }}>{f.p}</div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </FadeIn>
@@ -73,61 +52,48 @@ export function LoginHero({
         <FadeIn delay={0.12}>
           <div className="login-card-premium">
             <Pokeball size={56} className={signedIn ? 'wobble' : undefined} style={{ margin: '0 auto', display: 'block' }} />
-            <h2>Enter the arena</h2>
-            <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 320, fontSize: 14 }}>
-              Sign in with your Solana wallet to load cNFTs and start battling.
+            <h2>Sign in</h2>
+            <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 330, fontSize: 14 }}>
+              Your wallet signs one message to prove it&apos;s yours. It&apos;s free and sends no transaction.
+              {network && <> Cards load from Solana {network.mode}.</>}
             </p>
 
-            {network && (
-              <div className="login-net" style={{ margin: '2px auto 0' }}>
-                <span className={`pill ${network.mode}`}>
-                  <span className={`dot ${network.onChain ? 'live' : ''}`} />
-                  {network.mode}
-                </span>
-                <span className="muted" style={{ fontSize: 12 }}>{netLabel}</span>
-              </div>
-            )}
-
             <div className="login-steps">
-              <div className={`login-step ${walletConnected ? 'done' : ''}`}>
-                <span className="n">{walletConnected ? '✓' : '1'}</span>
+              <div className={`login-step ${connected ? 'done' : ''}`}>
+                <span className="n">{connected ? '✓' : '1'}</span>
                 <div>
-                  <strong>Connect wallet</strong>
+                  <strong>Pick your wallet</strong>
                   <div className="muted" style={{ fontSize: 12 }}>
-                    {walletConnected ? `${pubkey!.slice(0, 4)}…${pubkey!.slice(-4)}` : 'Phantom, Solflare & more'}
+                    {connected && pubkey ? `${wallet?.adapter.name ?? 'Wallet'} · ${pubkey.slice(0, 4)}…${pubkey.slice(-4)}` : 'From the wallets this browser has'}
                   </div>
                 </div>
               </div>
               <div className={`login-step ${signedIn ? 'done' : ''}`}>
                 <span className="n">{signedIn ? '✓' : '2'}</span>
                 <div>
-                  <strong>Sign in with Solana</strong>
-                  <div className="muted" style={{ fontSize: 12 }}>One-time nonce — no gas fee</div>
+                  <strong>Approve the sign-in message</strong>
+                  <div className="muted" style={{ fontSize: 12 }}>Each wallet keeps its own cards, team and history here</div>
                 </div>
               </div>
             </div>
 
-            <div className="stack" style={{ gap: 10, marginTop: 14 }}>
-              <WalletMultiButton />
+            <div className="wp-anchor" style={{ marginTop: 14 }}>
               <button
+                type="button"
                 className="btn accent block"
-                onClick={onSignIn}
-                disabled={!walletConnected || signingIn}
+                data-wp-trigger
+                aria-expanded={open}
+                aria-haspopup="dialog"
+                disabled={signedIn}
+                onClick={() => setOpen((o) => !o)}
               >
-                {signingIn ? 'Signing in…' : signedIn ? 'Signed in' : 'Sign in with Solana'}
+                {label}
               </button>
+              {open && !signedIn && <WalletPicker onClose={() => setOpen(false)} />}
             </div>
 
-            {error && <div className="alert danger" style={{ marginTop: 14 }}>{error}</div>}
-
-            <div className="login-trust">
-              <span className="login-trust-item"><Icon name="shield" size={14} /> Secured by SIWS</span>
-              <span className="login-trust-item"><Icon name="bolt" size={14} /> No gas for sign-in</span>
-            </div>
-
-            <p className="muted" style={{ marginTop: 14, fontSize: 12, textAlign: 'center' }}>
-              No cards yet? Buy on the <Link href="/market">devnet marketplace</Link>, <Link href="/add-card">add a card</Link>, or get cNFTs on{' '}
-              <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>.
+            <p className="muted" style={{ marginTop: 16, fontSize: 12, textAlign: 'center' }}>
+              No cards yet? Buy one on the <Link href="/market">market</Link> once you&apos;re in.
             </p>
           </div>
         </FadeIn>

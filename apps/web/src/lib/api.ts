@@ -3,17 +3,56 @@
 import type { CollectionCard, UnsupportedAsset } from '@battler/das';
 import type { BattleProfile, Negotiation } from '@battler/core';
 
-const TOKEN_KEY = 'battler_token';
+/**
+ * Sessions are per wallet: each wallet that signs in keeps its own token, and the app acts as
+ * one wallet at a time (the one connected, else the last one used). Switching wallets switches
+ * sessions; it never shows one wallet's data under another.
+ */
+const TOKENS_KEY = 'battler_tokens'; // { walletPubkey: jwt }
+const ACTIVE_KEY = 'battler_wallet';
 
+function readTokens(): Record<string, string> {
+  try {
+    return JSON.parse(window.localStorage.getItem(TOKENS_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function expired(jwt: string): boolean {
+  try {
+    const { exp } = JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return !!exp && exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+
+/** The wallet the app is acting as. */
+export function activeWallet(): string | null {
+  return typeof window === 'undefined' ? null : window.localStorage.getItem(ACTIVE_KEY);
+}
+export function setActiveWallet(pubkey: string): void {
+  window.localStorage.setItem(ACTIVE_KEY, pubkey);
+}
+/** The active wallet's token, if it has an unexpired one. */
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  const w = activeWallet();
+  const t = w ? readTokens()[w] : undefined;
+  return t && !expired(t) ? t : null;
 }
-export function setToken(token: string): void {
-  window.localStorage.setItem(TOKEN_KEY, token);
+export function setToken(pubkey: string, token: string): void {
+  window.localStorage.setItem(TOKENS_KEY, JSON.stringify({ ...readTokens(), [pubkey]: token }));
+  setActiveWallet(pubkey);
 }
+/** Forget the active wallet's token (sign-out or a 401). */
 export function clearToken(): void {
-  window.localStorage.removeItem(TOKEN_KEY);
+  const w = activeWallet();
+  if (!w) return;
+  const rest = readTokens();
+  delete rest[w];
+  window.localStorage.setItem(TOKENS_KEY, JSON.stringify(rest));
 }
 
 async function api<T>(path: string, init: RequestInit = {}, timeoutMs = 20_000): Promise<T> {

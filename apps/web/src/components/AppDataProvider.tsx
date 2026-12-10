@@ -49,7 +49,7 @@ const Ctx = createContext<AppDataCtx>({
 export const useAppData = () => useContext(Ctx);
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
-  const { signedIn } = useSession();
+  const { token } = useSession(); // per wallet: a wallet switch reloads everything below
   // Empty on the server AND the first client render — the sessionStorage cache is
   // browser-only, so reading it here mismatched SSR. The signed-in effect below
   // applies the cache immediately after mount.
@@ -104,13 +104,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!signedIn) {
-      setAssets(null);
-      setTeamIds([]);
-      setSettings(null);
-      setAssetsError(null);
-      return;
-    }
+    setAssets(null);
+    setTeamIds([]);
+    setSettings(null);
+    setAssetsError(null);
+    if (!token) return;
 
     const cachedAssets = clientCache.getAssets();
     const cachedTeam = clientCache.getTeam();
@@ -126,7 +124,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       await refreshAssets(false);
       void refreshAssets(true);
     })();
-  }, [signedIn, refreshAssets, refreshTeam, refreshSettings]);
+  }, [token, refreshAssets, refreshTeam, refreshSettings]);
 
   useEffect(() => {
     const onRefresh = (ev: Event) => {

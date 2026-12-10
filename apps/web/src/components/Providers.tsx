@@ -11,11 +11,12 @@ import {
 } from 'react';
 import { ConnectionProvider, WalletProvider, useWallet } from '@solana/wallet-adapter-react';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
+import type { WalletError, WalletName } from '@solana/wallet-adapter-base';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import bs58 from 'bs58';
 import { clientConfig, endpointForCluster } from '@/lib/clientConfig';
-import { apiClient, clearToken, getToken, setToken, type DasNetwork } from '@/lib/api';
+import { activeWallet, apiClient, clearToken, getToken, setActiveWallet, setToken, type DasNetwork } from '@/lib/api';
 import { warmSessionCaches } from '@/lib/clientCache';
 import { DAS_SETTINGS_CHANGED, readNetworkChangeDetail } from '@/lib/networkEvents';
 import '@solana/wallet-adapter-react-ui/styles.css';
@@ -34,11 +35,16 @@ export const useNetwork = () => useContext(NetworkContext);
 /* ---------------- session (SIWS) ---------------- */
 
 interface SessionCtx {
+  /** The connected wallet, else the wallet whose session is active. */
   pubkey: string | null;
   token: string | null;
   signedIn: boolean;
   signingIn: boolean;
   signIn: () => Promise<void>;
+  /** Connect the wallet the user picked, then sign in with it (skipped if it already has a session). */
+  login: (wallet: WalletName) => void;
+  /** The wallet being connected from the picker. */
+  pending: string | null;
   signOut: () => void;
   error: string | null;
 }
@@ -49,73 +55,109 @@ const SessionContext = createContext<SessionCtx>({
   signedIn: false,
   signingIn: false,
   signIn: async () => {},
+  login: () => {},
+  pending: null,
   signOut: () => {},
   error: null,
 });
 
 export const useSession = () => useContext(SessionContext);
 
-function SessionProvider({ children }: { children: ReactNode }) {
-  const { publicKey, signMessage, disconnect } = useWallet();
-  // Start null on BOTH server and first client render, then hydrate from
-  // localStorage in the effect below — reading it in the initializer made the
-  // first client render differ from SSR (hydration error on every signed-in
-  // page load, full client re-render).
-  const [token, setTok] = useState<string | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** Wallet errors in words a player can act on. */
+function walletMessage(e: unknown): string {
+  const m = e instanceof Error ? e.message || e.name : String(e);
+  if (/reject|denied|cancel|closed/i.test(m)) return 'You closed the request in your wallet. Pick the wallet again to retry.';
+  if (/locked|unlock/i.test(m)) return 'Unlock your wallet, then pick it again.';
+  return m || 'The wallet did not respond. Pick it again to retry.';
+}
 
-  useEffect(() => setTok(getToken()), []);
+function SessionProvider({ children }: { children: ReactNode }) {
+  const { publicKey, signMessage, disconnect, select, connect, wallet, connected } = useWallet();
+  // Null on the server and the first client render (localStorage is browser-only).
+  const [token, setTok] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const connectedPk = publicKey?.toBase58() ?? null;
+
+  // On load, resume the last wallet's session; when a wallet connects (or the user switches
+  // accounts inside it), act as that wallet, with its own session or none.
+  useEffect(() => {
+    if (connectedPk) setActiveWallet(connectedPk);
+    setActive(activeWallet());
+    setTok(getToken());
+  }, [connectedPk]);
 
   useEffect(() => {
     if (!token) return;
     void import('@/lib/clientCache').then(({ warmSessionCaches }) => warmSessionCaches());
   }, [token]);
 
-  // A stale/expired token (cleared by the api client on a 401) drops us back to
-  // the signed-out state so the user can re-authenticate instead of looping on
-  // "unauthorized" while the nav still shows them signed in.
+  // A token the API rejected (cleared by the api client on a 401) drops us to signed out.
   useEffect(() => {
     const onExpired = () => setTok(null);
+    const onWalletError = (e: Event) => {
+      setError(walletMessage((e as CustomEvent<WalletError>).detail));
+      setPending(null);
+    };
     window.addEventListener('session-expired', onExpired);
-    return () => window.removeEventListener('session-expired', onExpired);
+    window.addEventListener('wallet-error', onWalletError);
+    return () => {
+      window.removeEventListener('session-expired', onExpired);
+      window.removeEventListener('wallet-error', onWalletError);
+    };
   }, []);
-
-  const pubkey = publicKey?.toBase58() ?? null;
 
   const signIn = useCallback(async () => {
     setError(null);
-    if (!publicKey || !signMessage) {
-      setError('Connect a wallet first');
-      return;
-    }
+    if (!publicKey) return setError('Pick a wallet first.');
+    if (!signMessage) return setError('This wallet can’t sign messages. Pick another one.');
     setSigningIn(true);
     try {
       const pk = publicKey.toBase58();
       const { message } = await apiClient.nonce(pk);
       const sig = await signMessage(new TextEncoder().encode(message));
       const { token: jwt } = await apiClient.verify({ pubkey: pk, message, signature: bs58.encode(sig) });
-      setToken(jwt);
+      setToken(pk, jwt);
+      setActive(pk);
       setTok(jwt);
       void warmSessionCaches();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Sign-in failed';
-      setError(msg);
+      setError(walletMessage(e));
     } finally {
       setSigningIn(false);
     }
   }, [publicKey, signMessage]);
 
+  const login = useCallback(
+    (name: WalletName) => {
+      setError(null);
+      setPending(name);
+      if (wallet?.adapter.name !== name) select(name); // autoConnect connects it
+      else if (!connected) connect().catch(() => {}); // the failure arrives as a 'wallet-error'
+    },
+    [wallet, connected, select, connect],
+  );
+
+  // Once the picked wallet is connected: sign in, unless it already has a session.
+  useEffect(() => {
+    if (!pending || !connected || !connectedPk || wallet?.adapter.name !== pending) return;
+    setPending(null);
+    if (!getToken()) void signIn();
+  }, [pending, connected, connectedPk, wallet, signIn]);
+
   const signOut = useCallback(() => {
+    void import('@/lib/clientCache').then(({ clientCache }) => clientCache.clearAll());
     clearToken();
     setTok(null);
-    void import('@/lib/clientCache').then(({ clientCache }) => clientCache.clearAll());
     void disconnect();
   }, [disconnect]);
 
+  const pubkey = connectedPk ?? (token ? active : null);
   const value = useMemo<SessionCtx>(
-    () => ({ pubkey, token, signedIn: !!token, signingIn, signIn, signOut, error }),
-    [pubkey, token, signingIn, signIn, signOut, error],
+    () => ({ pubkey, token, signedIn: !!token, signingIn, signIn, login, pending, signOut, error }),
+    [pubkey, token, signingIn, signIn, login, pending, signOut, error],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -193,7 +235,11 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <NetworkContext.Provider value={network}>
       <ConnectionProvider endpoint={endpoint}>
-        <WalletProvider wallets={wallets} autoConnect={false}>
+        <WalletProvider
+          wallets={wallets}
+          autoConnect
+          onError={(e) => window.dispatchEvent(new CustomEvent('wallet-error', { detail: e }))}
+        >
           <WalletModalProvider>
             <SessionProvider>{children}</SessionProvider>
           </WalletModalProvider>
