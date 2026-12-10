@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
-import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
+import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Board = {
   totals?: { feesQuote: number; count: number };
@@ -25,20 +25,20 @@ export default function RewardsPage() {
     >
       <div className="pad-stats">
         <div className="pad-stat"><span>Unclaimed fees</span><strong>{fmtQuote(fees)}</strong><small>{QUOTE_SYMBOL} on pools</small></div>
-        <div className="pad-stat"><span>USD estimate</span><strong>{fmtUsd(usd)}</strong><small>At the latest {QUOTE_SYMBOL} print</small></div>
+        {!PAD_ON_DEVNET && <div className="pad-stat"><span>USD estimate</span><strong>{fmtUsd(usd)}</strong><small>At the latest {QUOTE_SYMBOL} print</small></div>}
         <div className="pad-stat"><span>Markets</span><strong>{board?.totals?.count ?? '—'}</strong><small>Sharing one config</small></div>
       </div>
       <section className="pad-prose">
         <h2>Where a swap fee goes</h2>
-        <p>The curve starts at 4% and steps down toward 2.5%. Dynamic fee is on. The creator trading-fee share is 0, so the partner fee claimer — the treasury — receives the DBC trading fee.</p>
+        <p>The curve starts at 4% and steps down toward 2.5%. Dynamic fee is on. The creator trading-fee share is 0, so the whole DBC trading fee goes to the card-reserve wallet, which claims it and splits it:</p>
         <ul>
-          <li>Holders — no automatic on-chain split on this config</li>
-          <li>Creator — 0% of the DBC trading fee</li>
-          <li>Treasury fee claimer — 100% of the partner trading fee</li>
-          <li>Liquidity — 50% partner locked and 50% creator locked at migration</li>
+          <li>Half goes to the treasury.</li>
+          <li>Half stays in the coin&apos;s reserve and buys the card its creator picked.</li>
+          <li>Holders and the creator get no automatic share.</li>
+          <li>At migration, liquidity is locked 50% partner and 50% creator.</li>
         </ul>
         <h2>Payout history</h2>
-        <p className="ow-empty">No holder payouts yet. This config does not push a timed holder distribution. Fees stay with the treasury fee claimer until someone claims them.</p>
+        <p className="ow-empty">None. This config pays no holder distribution.</p>
         <h2>Your wallet</h2>
         <p>Connect on the portfolio page to see coins you hold. A claim button is not shown, because there is nothing to claim from a holder epoch.</p>
       </section>

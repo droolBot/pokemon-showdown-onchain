@@ -38,13 +38,23 @@ export default function DocsPage() {
           </section>
           <section id="curve">
             <h2>Curve and graduation</h2>
-            <p>Supply is 1,000,000,000 tokens with 6 decimals. The curve opens at a market cap of about 8,567.5 SV151 and graduates at about 228,466.6 SV151. Those quote units are the $3,000 and $80,000 targets at the SV151 price used when the numbers were chosen. A later SV151 price does not rewrite a config that was already created.</p>
+            {PAD_ON_DEVNET ? (
+              <p>Supply is 1,000,000,000 tokens with 6 decimals. On devnet the curve opens at a market cap of about 20 SOL and graduates at about 200 SOL, so faucet SOL goes a long way.</p>
+            ) : (
+              <p>Supply is 1,000,000,000 tokens with 6 decimals. The curve opens at a market cap of about 8,567.5 SV151 and graduates at about 228,466.6 SV151. Those quote units are the $3,000 and $80,000 targets at the SV151 price used when the numbers were chosen. A later SV151 price does not rewrite a config that was already created.</p>
+            )}
             <p>The coin page shows price, market cap, volume, and how full the curve is. At graduation the pool can move to a Meteora DAMM v2 pool. Liquidity there is 50% partner permanent and 50% creator permanent.</p>
           </section>
           <section id="quote">
             <h2>Quote asset</h2>
-            <p>The quote mint is SV151 <code>SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g</code>. There is no second quote, and there is no peg desk that mints a synthetic commodity. The quote page is the SV151 card: price, and the markets paired with it.</p>
-            <p>USD figures on the board use a Jupiter price print. If that print is missing, quote amounts still show and dollar amounts stay blank.</p>
+            {PAD_ON_DEVNET ? (
+              <p>On devnet every coin is paired with test SOL from the faucet. Test SOL has no price, so the board shows no dollar amounts.</p>
+            ) : (
+              <>
+                <p>The quote mint is SV151 <code>SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g</code>. There is no second quote. The quote page is the SV151 card: price, and the markets paired with it.</p>
+                <p>USD figures on the board use a Jupiter price print. If that print is missing, quote amounts still show and dollar amounts stay blank.</p>
+              </>
+            )}
           </section>
           <section id="trading">
             <h2>Trading</h2>

@@ -53,7 +53,11 @@ export interface ServerToClientEvents {
   }) => void;
   'negotiation:locked': (p: { challengeId: string; roomId: string; wager: WagerTerms; startsAt: number }) => void;
   /** Server → client: an on-chain wager needs each player to stake to escrow first. */
-  'wager:awaiting-deposit': (p: { roomId: string; escrow: string; lamports: number; cluster: string }) => void;
+  'wager:awaiting-deposit': (p: {
+    roomId: string; escrow: string; lamports: number; cluster: string;
+    /** Card wager: the staked card; `cardTx` (unsigned deposit) goes only to its owner. */
+    assetId?: string; cardTx?: string;
+  }) => void;
   /** Server → client: deposit progress + battle start once both have staked. */
   'wager:deposit-update': (p: { roomId: string; youDeposited: boolean; bothDeposited: boolean; message?: string }) => void;
   /** Server → client: unsigned Wonder Trade deposit tx to sign + send. */

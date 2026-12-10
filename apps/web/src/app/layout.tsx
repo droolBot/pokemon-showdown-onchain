@@ -8,7 +8,6 @@ import { Providers } from '@/components/Providers';
 import { AppDataProvider } from '@/components/AppDataProvider';
 import { NavBar } from '@/components/NavBar';
 import { PokeLoader } from '@/components/PokeLoader';
-import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { BackendBanner } from '@/components/BackendBanner';
 import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
@@ -58,7 +57,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <NavBar />
             <div className="container app-main">
               <BackendBanner />
-              <AnnouncementBanner />
               <main id="main-content">{children}</main>
             </div>
             <BottomNav />

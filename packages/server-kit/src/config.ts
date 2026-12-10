@@ -115,8 +115,9 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     throw new Error('TREASURY_WALLET must be set in production');
   }
 
+  // The devnet card tree the app mints its own cards into always counts (cardMarket.ts DEVNET_CARD_TREE).
   const supportedCollections = new Set(
-    (e.PHYGITALS_COLLECTION_MINTS ?? '')
+    `${e.PHYGITALS_COLLECTION_MINTS ?? ''},${process.env.DEVNET_CARD_TREE?.trim() || '4r8x1xffx4ZiepZfWHeXa84mVH1TzLBX612GWKNuy8vB'}`
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),

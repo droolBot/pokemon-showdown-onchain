@@ -14,6 +14,7 @@ import {
   confirmCnftOwner,
   getAssetWithProof,
   transferCnftFromEscrow,
+  verifyCnftDeposit,
   type CnftEscrowConfig,
 } from '@battler/settlement';
 import { clusterForNetwork, logger } from '@battler/server-kit';
@@ -87,6 +88,16 @@ export class WonderTrade {
     try {
       if (!this.escrow) throw new Error('Wonder Trade is unavailable — escrow is not configured');
       const rpc = await this.rpcUrl();
+      // The signature must be THIS player's transfer of THIS card into escrow: the escrow also
+      // holds the market's stock, so custody alone would let anyone queue a card they never owned.
+      const conn = new Connection(rpc, 'confirmed');
+      const want = { signature, assetId, from: pubkey, to: this.escrow.publicKey.toBase58() };
+      let dep = await verifyCnftDeposit(conn, want);
+      for (let i = 0; i < 12 && !dep.ok && dep.pending; i++) {
+        await sleep(2_500);
+        dep = await verifyCnftDeposit(conn, want);
+      }
+      if (!dep.ok) throw new Error(dep.reason);
       // DAS indexing lags the transfer by a few seconds — poll before giving up.
       let held = false;
       for (let i = 0; i < 10 && !held; i++) {

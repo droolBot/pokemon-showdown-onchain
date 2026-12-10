@@ -45,15 +45,12 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   background: var(--c-bg) var(--paper); background-size: 560px; background-blend-mode: overlay;
 }
 
-/* ---- live strip: real counts, the latest sale, card search ---- */
+/* ---- top strip: card search ---- */
 .wh-live {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; padding-block: 9px;
   font: 400 13.5px/1.4 var(--font-ui); color: var(--c-mute);
   border-bottom: 1px solid var(--c-line);
 }
-.wh-live b { font-weight: 700; color: var(--sumi); font-variant-numeric: tabular-nums; }
-.wh-live-tag { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--sumi); }
-.wh-live-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--shu); }
 .wh-search {
   display: flex; align-items: center; gap: 8px; width: min(320px, 100%); margin-left: auto;
   padding: 3px 3px 3px 12px; color: var(--c-mute);
@@ -271,9 +268,9 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .wh-reel i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: left; transform: scaleX(var(--prog, 0)); }
 .wh-cap { margin: 0; min-height: 2.9em; max-width: 46ch; text-align: center; text-wrap: balance; font: 500 clamp(15px, 1.1vw, 17px)/1.45 var(--font-display); color: var(--sumi); }
 
-/* ---- the four guarantees ---- */
+/* ---- the three guarantees ---- */
 .wh-proof {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px clamp(20px, 3vw, 48px);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px clamp(20px, 3vw, 48px);
   margin: 0; padding-block: 22px 30px; list-style: none; border-top: 1px solid var(--c-line);
 }
 .wh-proof li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; row-gap: 4px; }
@@ -525,7 +522,6 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 @media (max-width: 1000px) {
   .wh-main { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .wh-ball { width: min(100%, 520px); }
-  .wh-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fm-ch, .fm-ch.is-flip { grid-template-columns: minmax(0, 1fr); }
   .fm-ch.is-flip .fm-media { order: 0; }
   .fm-lede { max-width: 60ch; }

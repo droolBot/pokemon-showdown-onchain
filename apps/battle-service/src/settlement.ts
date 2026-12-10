@@ -12,7 +12,7 @@ import {
 import type { SettlementProvider, SettlementResult, SettlementOutcome } from '@battler/core';
 import { loadServerConfig, clusterForNetwork, logger } from '@battler/server-kit';
 import { getEffectiveDasSettings } from '@battler/ingest';
-import { matches as matchRepo } from '@battler/repositories';
+import { assets, matches as matchRepo } from '@battler/repositories';
 import { PgEscrowStore, PgCardEscrowStore } from './escrowStore.js';
 
 /**
@@ -52,7 +52,9 @@ export class NetworkAwareSettlement implements SettlementProvider {
     const onChain = !!eff.activeRpcUrl;
     const rpcUrl = clusterForNetwork(eff.mode) === 'mainnet-beta' ? eff.heliusRpcUrl : eff.heliusDevnetRpcUrl;
     const match = await matchRepo.getMatch(result.matchId);
-    const cryptoWager = match?.wager?.type === 'crypto' && (match.wager.amount ?? 0) > 0;
+    // Real stakes (SOL or a card in escrow) settle on-chain or not at all — a ledger fallback
+    // would only pretend to move them.
+    const cryptoWager = (match?.wager?.type === 'crypto' && (match.wager.amount ?? 0) > 0) || match?.wager?.type === 'card';
 
     if (onChain && escrowKeypair && rpcUrl && cfg.treasuryWallet) {
       const cluster = clusterForNetwork(eff.mode);
@@ -70,7 +72,10 @@ export class NetworkAwareSettlement implements SettlementProvider {
         card,
       );
       try {
-        return await svc.settle(result);
+        const out = await svc.settle(result);
+        // keep the asset DB truthful so lobbies and teams see the card's new owner
+        if (out.cardTransferred) await assets.updateOwner(out.cardTransferred.assetId, out.cardTransferred.to).catch(() => {});
+        return out;
       } catch (e) {
         logger.error({ err: e, matchId: result.matchId }, 'on-chain settle failed');
         if (cryptoWager) throw e;

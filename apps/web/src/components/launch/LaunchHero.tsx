@@ -30,7 +30,7 @@ export function LaunchHero({ variant = 'product' }: { variant?: 'product' | 'lab
         {PAD_ON_DEVNET ? (
           <>
             Pair a coin with <strong>test SOL</strong> on Meteora’s Dynamic Bonding Curve. Half of what it earns in
-            trading fees buys real cards into its reserve. Everything runs on devnet, so nothing real is spent.
+            trading fees buys cards into its reserve. Everything runs on devnet, so nothing real is spent.
           </>
         ) : (
           <>

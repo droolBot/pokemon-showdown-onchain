@@ -307,6 +307,41 @@ export async function confirmCnftOwner(
 }
 
 /**
+ * Verify `signature` is a recent, successful Bubblegum transfer of exactly `assetId` from `from`
+ * to `to`. Custody alone (`confirmCnftOwner`) is not proof of a deposit: the escrow also holds the
+ * market's stock, so a player could otherwise claim any card it holds as "theirs". `pending` means
+ * the RPC hasn't seen it yet (poll again); `maxAgeSec` stops an old deposit being replayed.
+ */
+export async function verifyCnftDeposit(
+  connection: Pick<Connection, 'getTransaction'>,
+  opts: { signature: string; assetId: string; from: string; to: string; maxAgeSec?: number },
+): Promise<{ ok: true } | { ok: false; reason: string; pending?: boolean }> {
+  let tx;
+  try {
+    tx = await connection.getTransaction(opts.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : 'RPC error', pending: true };
+  }
+  if (!tx) return { ok: false, reason: 'Transaction not found or not confirmed yet', pending: true };
+  if (tx.meta?.err) return { ok: false, reason: 'The deposit transaction failed on-chain' };
+  if (tx.blockTime && Date.now() / 1000 - tx.blockTime > (opts.maxAgeSec ?? 900)) {
+    return { ok: false, reason: 'That deposit transaction is too old to use' };
+  }
+  const msg = tx.transaction.message;
+  const keys = msg.getAccountKeys({ accountKeysFromLookups: tx.meta?.loadedAddresses });
+  for (const ix of msg.compiledInstructions) {
+    if (!keys.get(ix.programIdIndex)?.equals(BUBBLEGUM_PROGRAM_ID)) continue;
+    const data = Buffer.from(ix.data);
+    if (data.length < 116 || !data.subarray(0, 8).equals(TRANSFER_DISCRIMINATOR)) continue;
+    const acct = (i: number) => keys.get(ix.accountKeyIndexes[i] ?? -1);
+    if (acct(1)?.toBase58() !== opts.from || acct(3)?.toBase58() !== opts.to) continue;
+    const tree = acct(4);
+    if (tree && deriveLeafAssetId(tree, data.readBigUInt64LE(104)).toBase58() === opts.assetId) return { ok: true };
+  }
+  return { ok: false, reason: 'That transaction did not move this card into escrow' };
+}
+
+/**
  * Build an UNSIGNED deposit transaction transferring the staked cNFT from its
  * owner (the staker) into the escrow wallet. The web client sets the staker as
  * fee payer and has the wallet sign it. `feePayer` defaults to the current owner.

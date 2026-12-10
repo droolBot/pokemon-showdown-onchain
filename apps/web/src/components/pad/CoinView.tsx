@@ -134,7 +134,7 @@ function ReservePanel({ r }: { r: Reserve }) {
       <h2 className="pad-sub">Backed by {r.cards.length} {r.target} card{r.cards.length === 1 ? '' : 's'}</h2>
       <p className="pad-note">
         {r.feeSharePct}% of the fees this coin earns go into its reserve. Whenever the reserve can afford one, it buys the
-        cheapest {r.target} card on the {where} and locks it in the reserve wallet, so the coin stays backed by real cards.
+        cheapest {r.target} card on the {where} and locks it in the reserve wallet, so the coin stays backed by cards.
         {PAD_ON_DEVNET && ' Devnet test: test SOL and test cards, not physical ones.'}
       </p>
       <dl>

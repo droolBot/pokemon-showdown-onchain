@@ -3,8 +3,10 @@ import { Keypair, PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL } from
 import {
   anchorDiscriminator,
   buildBubblegumTransferIx,
+  deriveLeafAssetId,
   deriveTreeAuthority,
   getAssetWithProof,
+  verifyCnftDeposit,
   BUBBLEGUM_PROGRAM_ID,
   SPL_NOOP_PROGRAM_ID,
   SPL_ACCOUNT_COMPRESSION_PROGRAM_ID,
@@ -288,5 +290,35 @@ describe('buildBubblegumMintIx', () => {
     expect(() =>
       buildBubblegumMintIx({ merkleTree: b58(), treeCreator: b58(), payer: b58(), leafOwner: b58(), name: 'x'.repeat(33), symbol: 'P', uri: 'u' }),
     ).toThrow(/name/);
+  });
+});
+
+describe('verifyCnftDeposit', () => {
+  const from = b58();
+  const escrow = b58();
+  const tree = Keypair.generate().publicKey;
+  const card = fixture({ owner: from, merkleTree: tree.toBase58(), leafId: 7, assetId: deriveLeafAssetId(tree, 7n).toBase58() });
+  // what getTransaction returns for a confirmed deposit of `d` to `to`
+  const chain = (d: CnftTransferData, to: string, over: Record<string, unknown> = {}) => ({
+    getTransaction: async () => {
+      const tx = new Transaction().add(buildBubblegumTransferIx(d, to));
+      tx.recentBlockhash = b58();
+      tx.feePayer = new PublicKey(d.owner);
+      return { meta: { err: null }, blockTime: Math.floor(Date.now() / 1000), transaction: { message: tx.compileMessage() }, ...over };
+    },
+  }) as never;
+  const opts = { signature: 'sig', assetId: card.assetId, from, to: escrow };
+
+  it('accepts a transfer of exactly this card from the player to escrow', async () => {
+    expect(await verifyCnftDeposit(chain(card, escrow), opts)).toEqual({ ok: true });
+  });
+  it('rejects a card the escrow already held (another asset in the tx)', async () => {
+    expect((await verifyCnftDeposit(chain(card, escrow), { ...opts, assetId: b58() })).ok).toBe(false);
+  });
+  it('rejects a transfer to someone else, a failed tx, an old tx and a missing tx', async () => {
+    expect((await verifyCnftDeposit(chain(card, b58()), opts)).ok).toBe(false);
+    expect((await verifyCnftDeposit(chain(card, escrow, { meta: { err: 'x' } }), opts)).ok).toBe(false);
+    expect((await verifyCnftDeposit(chain(card, escrow, { blockTime: 1 }), opts)).ok).toBe(false);
+    expect(await verifyCnftDeposit({ getTransaction: async () => null } as never, opts)).toMatchObject({ ok: false, pending: true });
   });
 });

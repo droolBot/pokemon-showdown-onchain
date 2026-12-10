@@ -28,7 +28,7 @@ const SLOTS = 8;
 const CHAPTERS = [
   {
     n: '01', k: '収集', h: 'Collect', href: '/collection', cta: 'See your collection', at: [0, 14],
-    p: 'Real Pokémon cards, kept in a vault. The cNFT in your Solana wallet is your claim on one, and a fighter for your team.',
+    p: 'The Pokémon card cNFTs in your Solana wallet, each one a fighter for your team.',
   },
   {
     n: '02', k: '対戦', h: 'Battle', href: '/team', cta: 'Build your team', at: [18, 31],
@@ -44,7 +44,7 @@ const CHAPTERS = [
   },
   {
     n: '05', k: '発行', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
-    p: 'Launch a Pokémon coin. Half of its trading fees buy real cards into a reserve anyone can check.',
+    p: 'Launch a Pokémon coin. Half of its trading fees buy the card you pick, into a reserve anyone can check.',
   },
 ] as const;
 const WORDS = [...CHAPTERS.map((c) => c.h.toUpperCase()), 'SHOWDOWN'];
@@ -115,7 +115,7 @@ const Lockup = ({ className }: { className: string }) => (
 
 const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
-    <p>Real Pokémon cards, battle-ready on Solana. <b>Win the battle, win the card.</b></p>
+    <p>Pokémon cards on Solana, ready to battle. <b>Win the battle, win the card.</b></p>
     <div className="jp-cta">
       <Link href="/login" className="jp-btn is-shu">Connect &amp; play</Link>
       <Link href="/battle" className="jp-btn">Start a battle</Link>

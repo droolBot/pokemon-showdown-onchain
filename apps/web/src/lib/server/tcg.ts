@@ -27,6 +27,7 @@ export interface TcgCard {
 
 const TTL = 1000 * 60 * 60; // 1h
 const searchCache = new Map<string, { at: number; cards: TcgCard[] }>();
+const byIdCache = new Map<string, { at: number; card: TcgCard | null }>();
 const imageCache = new Map<string, string | null>();
 
 // Official TCG card-image CDNs (the API migrated scans to images.scrydex.com)
@@ -115,10 +116,10 @@ export async function searchCards(rawName: string, limit = 24): Promise<TcgCard[
   if (!got?.json) return cached?.cards ?? [];
   const cards = ((got.json as { data?: any[] }).data ?? []).map(mapCard).filter((c): c is TcgCard => !!c);
   if (cards.length) searchCache.set(name, { at: Date.now(), cards }); // the API sometimes answers empty under load
+  // a buy follows a search, so remember each card: the buy then needs no second (flaky) API call
+  for (const c of cards) byIdCache.set(c.id.toLowerCase(), { at: Date.now(), card: c });
   return cards;
 }
-
-const byIdCache = new Map<string, { at: number; card: TcgCard | null }>();
 /** One real TCG card by its id (e.g. "base1-4"); null if unknown. */
 export async function getCardById(rawId: string): Promise<TcgCard | null> {
   const id = rawId.trim().toLowerCase();

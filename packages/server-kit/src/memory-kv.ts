@@ -68,6 +68,10 @@ export class MemoryKv {
     return this.hashes.get(key)?.get(field) ?? null;
   }
 
+  async hvals(key: string): Promise<string[]> {
+    return [...(this.hashes.get(key)?.values() ?? [])];
+  }
+
   async hdel(key: string, ...fields: string[]): Promise<number> {
     const h = this.hashes.get(key);
     if (!h) return 0;

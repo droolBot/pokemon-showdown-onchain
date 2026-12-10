@@ -33,10 +33,10 @@ describe('config — zod validation', () => {
     _resetConfigForTests();
   });
 
-  it('parses PHYGITALS_COLLECTION_MINTS into a set', () => {
+  it('parses PHYGITALS_COLLECTION_MINTS into a set, plus the devnet card tree the app mints into', () => {
     _resetConfigForTests();
     const cfg = loadServerConfig({ PHYGITALS_COLLECTION_MINTS: 'a, b ,c' } as NodeJS.ProcessEnv);
-    expect([...cfg.supportedCollections].sort()).toEqual(['a', 'b', 'c']);
+    expect([...cfg.supportedCollections].sort()).toEqual(['4r8x1xffx4ZiepZfWHeXa84mVH1TzLBX612GWKNuy8vB', 'a', 'b', 'c']);
     _resetConfigForTests();
   });
 });

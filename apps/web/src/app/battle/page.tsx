@@ -19,7 +19,7 @@ import { BattleLobby } from '@/components/battle/BattleLobby';
 import { VsOverlay } from '@/components/battle/VsOverlay';
 import { BattleField } from '@/components/battle/BattleField';
 import { MovePanel } from '@/components/battle/MovePanel';
-import { short, WagerChip } from '@/components/battle/shared';
+import { formatCryptoWager, short, WagerChip } from '@/components/battle/shared';
 import { PageShell, EmptyState, Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 
@@ -290,6 +290,23 @@ export default function BattlePage() {
     }
   }, []);
 
+  /** Card wager: sign + send the server-built deposit of your staked card, then report it. */
+  const stakeCard = useCallback(async (rid: string, txBase64: string) => {
+    const w = walletRef.current;
+    const conn = connRef.current;
+    if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
+    try {
+      setStatus('Putting your card in escrow — approve in your wallet…');
+      const tx = Transaction.from(Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0)));
+      const sig = await w.sendTransaction(tx, conn);
+      socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
+      setStatus('Card sent — confirming it is in escrow…');
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'error';
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake — wager cancelled.' : 'Stake failed: ' + m);
+    }
+  }, []);
+
   /** Wonder Trade: sign + send the server-built cNFT deposit, then hand the sig back. */
   const wonderDeposit = useCallback(async (p: { assetId: string; txBase64: string }) => {
     const w = walletRef.current;
@@ -406,7 +423,9 @@ export default function BattlePage() {
     socket.on('wager:awaiting-deposit', (p) => {
       setSearching(false);
       setNego(null); setChallengeId(null);
-      void depositToEscrow(p.roomId, p.escrow, p.lamports);
+      if (p.cardTx) void stakeCard(p.roomId, p.cardTx);
+      else if (p.assetId) setStatus('Waiting for your opponent to put their card in escrow…');
+      else void depositToEscrow(p.roomId, p.escrow, p.lamports);
     });
     socket.on('wager:deposit-update', (p) => {
       if (p.message) setStatus('Stake not accepted: ' + p.message);
@@ -746,8 +765,8 @@ export default function BattlePage() {
                     {!tie && activeWager.type !== 'none' && (
                       <div style={{ fontSize: 14, marginTop: 8, fontWeight: 600 }}>
                         {activeWager.type === 'crypto'
-                          ? (iWon ? `You won ${(activeWager.amount ?? 0).toLocaleString()} credits (minus fee)` : `You lost ${(activeWager.amount ?? 0).toLocaleString()} credits`)
-                          : (iWon ? 'You won the staked card.' : 'Your staked card transfers to the winner.')}
+                          ? (iWon ? `You won ${formatCryptoWager(activeWager.amount ?? 0, true)} (minus the fee)` : `You lost ${formatCryptoWager(activeWager.amount ?? 0, true)}`)
+                          : (iWon ? 'The staked card is yours.' : 'The staked card goes to the winner.')}
                       </div>
                     )}
                     <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>

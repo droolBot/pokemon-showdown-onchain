@@ -30,6 +30,7 @@ export interface KvClient {
   hset(key: string, field: string, value: string): Promise<number>;
   hget(key: string, field: string): Promise<string | null>;
   hdel(key: string, ...fields: string[]): Promise<number>;
+  hvals(key: string): Promise<string[]>;
   // sorted-set ops (matchmaking queue keyed by join time)
   zadd(key: string, score: number, member: string): Promise<number>;
   zrem(key: string, ...members: string[]): Promise<number>;
@@ -121,6 +122,7 @@ export function getRedis(): KvClient {
     hset: async (key, field, value) => (await getClientPromise()).hset(key, field, value),
     hget: async (key, field) => (await getClientPromise()).hget(key, field),
     hdel: async (key, ...fields) => (await getClientPromise()).hdel(key, ...fields),
+    hvals: async (key) => (await getClientPromise()).hvals(key),
     zadd: async (key, score, member) => (await getClientPromise()).zadd(key, score, member),
     zrem: async (key, ...members) => (await getClientPromise()).zrem(key, ...members),
     zpopmin: async (key, count) => (await getClientPromise()).zpopmin(key, count),
