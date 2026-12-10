@@ -146,7 +146,6 @@ export function BattleLobby({
   return (
     <div className="stack">
       <PageHero
-        kicker="Battle arena"
         title="Arena"
         subtitle="Wager SOL or stake a card. Random matchmaking pairs equal stakes; challenges let you pick your opponent."
         stats={[{ value: '◎', label: 'SOL wagers' }]}

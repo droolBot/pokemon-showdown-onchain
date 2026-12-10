@@ -15,7 +15,7 @@ const SECTIONS = [
 
 export default function DocsPage() {
   return (
-    <PadFrame kicker="■ DOCS" title="How the pad works" lede={`One shared Meteora config. Every coin is quoted in ${QUOTE_SYMBOL}.`}>
+    <PadFrame title="How the pad works" lede={`One shared Meteora config. Every coin is quoted in ${QUOTE_SYMBOL}.`}>
       {PAD_ON_DEVNET && (
         <p className="ow-empty">
           The pad runs on <strong>devnet</strong> right now: coins trade against free test SOL, the curve opens near

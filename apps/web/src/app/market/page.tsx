@@ -177,16 +177,15 @@ export default function MarketPage() {
 
   if (!signedIn) {
     return (
-      <PageShell stickers={3}>
+      <PageShell>
         <EmptyState title="Sign in to browse the market" actions={<Button href="/login" variant="accent">Login</Button>} />
       </PageShell>
     );
   }
 
   return (
-    <PageShell stickers={4}>
+    <PageShell>
       <PageHero
-        kicker={isMainnet ? 'Your collection' : 'Trending cards'}
         title={isMainnet ? 'Your Cards' : 'Devnet Marketplace'}
         subtitle={
           isMainnet

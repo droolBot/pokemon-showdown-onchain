@@ -49,24 +49,25 @@ export default function FriendsPage() {
 
   if (!signedIn) {
     return (
-      <PageShell stickers={2}>
-        <PageHero kicker="Trainers" title="Friends" subtitle="Sign in to add friends and challenge them." />
+      <PageShell>
+        <PageHero title="Friends" subtitle="Sign in to add friends and challenge them." />
         <p className="muted">Connect your wallet and sign in to manage friends.</p>
       </PageShell>
     );
   }
 
   return (
-    <PageShell stickers={3}>
+    <PageShell>
       <PageHero
-        kicker="Trainers"
         title="Friends"
         subtitle="Add trainers by wallet address, give yourself a username, and challenge friends in a tap. Each friend is shown by their username."
       />
 
+      <div className="page-cols">
+      <div className="stack">
       <UsernamePanel />
 
-      <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 760, marginTop: 18 }}>
+      <Panel variant="game" pad="lg" className="stack">
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Add a friend</h3>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
@@ -91,8 +92,9 @@ export default function FriendsPage() {
           {err && <span className="muted" style={{ fontSize: 12, color: 'var(--danger)' }}>{err}</span>}
         </div>
       </Panel>
+      </div>
 
-      <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 760, marginTop: 18 }}>
+      <Panel variant="game" pad="lg" className="stack">
         <div className="row between">
           <h3 style={{ margin: 0 }}>Your friends</h3>
           <span className="badge">{friends.length}</span>
@@ -121,6 +123,7 @@ export default function FriendsPage() {
           </div>
         )}
       </Panel>
+      </div>
     </PageShell>
   );
 }

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShowCard } from './cards';
-import { BALL } from './fx';
 
 /**
  * The landing's WebGL card: the Blender-built model (public/models/card.glb, built by
@@ -40,10 +39,10 @@ const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 // sRGB palette, kept in step with --sumi / --kami / --shu / --ai (washi.css)
-const INK = new THREE.Color(0x131a33);
+const INK = new THREE.Color(0x121829);
 const PAPER = new THREE.Color(0xffffff);
-const SHU = new THREE.Color(0xe5402b);
-const AI = new THREE.Color(0x2553b9);
+const SHU = new THREE.Color(0xe3350d);
+const AI = new THREE.Color(0x2a75bb);
 
 const VERT = /* glsl */ `
   uniform float uMirror;
@@ -182,23 +181,23 @@ const EDGE = /* glsl */ `
   }
 `;
 
-/** Our own card back: indigo seigaiha waves, a paper sun with the pixel ball, the brand. */
+/** Our own card back: navy seigaiha waves, a Poké Ball, the brand. */
 function drawBack(canvas: HTMLCanvasElement) {
   const W = canvas.width;
   const H = canvas.height;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#1b3f8f';
+  g.fillStyle = '#14306e';
   g.fillRect(0, 0, W, H);
 
   const r = 30;
   g.lineWidth = 2.2;
   for (let row = 0, y = -r; y < H + r; row++, y += r / 2) {
     for (let x = (row % 2 ? r : 0) - r; x < W + r; x += r * 2) {
-      g.fillStyle = '#1b3f8f';
+      g.fillStyle = '#14306e';
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = '#2f5cc4';
+      g.strokeStyle = '#2a4f9e';
       for (let k = 1; k <= 4; k++) {
         g.beginPath();
         g.arc(x, y, r * (1.06 - k * 0.22), 0, Math.PI * 2);
@@ -215,36 +214,40 @@ function drawBack(canvas: HTMLCanvasElement) {
 
   const cx = W / 2;
   const cy = H * 0.43;
+  // Poké Ball: red top, white bottom, ink band and button
+  const R = 124;
+  g.lineWidth = 12;
+  g.strokeStyle = '#121829';
+  g.fillStyle = '#e3350d';
+  g.beginPath();
+  g.arc(cx, cy, R, Math.PI, 0);
+  g.fill();
   g.fillStyle = '#ffffff';
   g.beginPath();
-  g.arc(cx, cy, 132, 0, Math.PI * 2);
+  g.arc(cx, cy, R, 0, Math.PI);
   g.fill();
-  g.lineWidth = 6;
-  g.strokeStyle = '#131a33';
+  g.beginPath();
+  g.arc(cx, cy, R, 0, Math.PI * 2);
+  g.moveTo(cx - R, cy);
+  g.lineTo(cx + R, cy);
+  g.stroke();
+  g.beginPath();
+  g.arc(cx, cy, 36, 0, Math.PI * 2);
+  g.fill();
   g.stroke();
 
-  const px = 11;
-  const colors: Record<string, string> = { '#': '#131a33', r: '#e5402b', w: '#ffffff' };
-  BALL.forEach((rowStr, y) => {
-    for (let x = 0; x < rowStr.length; x++) {
-      const c = colors[rowStr[x]!];
-      if (!c) continue;
-      g.fillStyle = c;
-      g.fillRect(cx - 8 * px + x * px, cy - 8 * px + y * px, px + 0.5, px + 0.5);
-    }
-  });
-
   g.textAlign = 'center';
+  g.fillStyle = '#ffcb05';
+  g.font = '700 30px "M PLUS 1", "Inter", sans-serif';
+  g.fillText('Pokémon', cx, H * 0.135);
   g.fillStyle = '#ffffff';
-  g.font = '22px "DotGothic16", monospace';
-  g.fillText('P O K É M O N', cx, H * 0.135);
-  g.font = '54px "Dela Gothic One", "Arial Black", sans-serif';
+  g.font = '800 56px "M PLUS 1", "Inter", sans-serif';
   g.fillText('SHOWDOWN', cx, H * 0.74);
-  g.font = '24px "DotGothic16", monospace';
-  g.fillText('O N C H A I N', cx, H * 0.79);
-  g.fillStyle = '#f7c53a';
-  g.font = '17px "DotGothic16", monospace';
-  g.fillText('REAL CARDS · REAL BATTLES', cx, H * 0.885);
+  g.font = '600 26px "Inter", sans-serif';
+  g.fillText('Onchain', cx, H * 0.79);
+  g.fillStyle = '#ffcb05';
+  g.font = '600 19px "Inter", sans-serif';
+  g.fillText('Real cards. Real battles.', cx, H * 0.885);
 }
 
 function shadowTexture() {
@@ -319,8 +322,8 @@ export function mountCardScene(
   backTex.anisotropy = aniso;
   // redraw once the display fonts the back uses have arrived
   void Promise.all([
-    document.fonts.load('54px "Dela Gothic One"', 'SHOWDOWN'),
-    document.fonts.load('24px "DotGothic16"', 'ONCHAIN POKÉMON'),
+    document.fonts.load('800 54px "M PLUS 1"', 'SHOWDOWN'),
+    document.fonts.load('24px "Inter"', 'ONCHAIN POKÉMON'),
   ]).then(() => { drawBack(backCanvas); backTex.needsUpdate = true; }).catch(() => {});
 
   // ---- materials ----

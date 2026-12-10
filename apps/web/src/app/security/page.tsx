@@ -19,7 +19,7 @@ export default function SecurityPage() {
     fetch('/api/launch/status').then((r) => r.json()).then(setStatus).catch(() => setStatus(null));
   }, []);
   return (
-    <PadFrame kicker="■ SECURITY" title="What signs what" lede="How to check the pad before you sign a launch.">
+    <PadFrame title="What signs what" lede="How to check the pad before you sign a launch.">
       <div className="pad-prose">
         <h2>Launch transaction</h2>
         <p>Your wallet is the payer and the pool creator. The server creates the base mint, partial-signs that mint, and returns the transaction. You never receive a mint private key, and the form does not send one. The server broadcasts the transaction only after you sign.</p>

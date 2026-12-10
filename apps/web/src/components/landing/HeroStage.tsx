@@ -107,10 +107,10 @@ const ARROW = 'M4 34 C 38 6, 96 4, 138 26 M121 12 L140 27 L119 37';
 
 const Lockup = ({ className }: { className: string }) => (
   <div className={`jp-lock ${className}`}>
-    <span className="jp-lock-a">POKÉMON</span>
+    <span className="jp-lock-a">Pokémon</span>
     <span className="jp-lock-line" aria-hidden />
-    <span className="jp-lock-b">ONCHAIN</span>
-    <span className="jp-hanko" aria-hidden>REAL<br />CARDS</span>
+    <span className="jp-lock-b">Onchain</span>
+    <span className="jp-hanko" aria-hidden>Real<br />cards</span>
   </div>
 );
 
@@ -275,7 +275,7 @@ export function HeroStage({ net }: { net: string }) {
         T.to(L, { x: (i) => spreadX(w, i), duration: 6, ease: 'power2.inOut' }, WORD_AT[w]! - 6);
       }
       T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'back.out(1.5)', stagger: 0.3 }, 83)
-        .fromTo(giant, { '--fill': 0, '--sw': '2px', '--so': '5px' }, { '--fill': 1, '--sw': '3.5px', '--so': '9px', duration: 3 }, 87);
+        .fromTo(giant, { '--fill': 0 }, { '--fill': 1, duration: 3 }, 87);
 
       // ensō: turns with the card, then the camera flies through it
       T.fromTo(enso, { rotation: -8, scale: 1 }, { rotation: 10, scale: 1.08, duration: FINALE }, 0)
@@ -308,7 +308,7 @@ export function HeroStage({ net }: { net: string }) {
         .to(q('.jp-hud'), { autoAlpha: 0, duration: 3 }, FINALE)
         .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
-        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 2.4, rotation: 18 }, { autoAlpha: 1, scale: 1, rotation: -5, duration: 2.2, ease: 'back.out(2.5)' }, 92)
+        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 2.2, ease: 'back.out(1.7)' }, 92)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
         .set({}, {}, 100);
 
@@ -404,7 +404,7 @@ export function HeroStage({ net }: { net: string }) {
                   <span className="jp-ch-n">{c.n} / {OF}</span>
                   <h2><Icon name={c.icon} size={26} /> {c.h}</h2>
                   <p>{c.p}</p>
-                  <Link href={c.href} className="jp-ch-go">{c.cta} <span aria-hidden>→</span></Link>
+                  <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
                   <svg className="jp-arrow" viewBox="0 0 144 40" aria-hidden><path d={ARROW} pathLength={1} /></svg>
                 </div>
               </div>
@@ -422,7 +422,7 @@ export function HeroStage({ net }: { net: string }) {
 
             <div className="jp-hud jp-in" aria-hidden>
               <span>Inside the app</span>
-              <span>{net} · Card {String(face + 1).padStart(2, '0')}/{SHOW_CARDS.length}</span>
+              <span>Card {face + 1} of {SHOW_CARDS.length}</span>
             </div>
             <nav className="jp-index jp-in" aria-label="Features">
               {CHAPTERS.map((c, i) => (
@@ -434,7 +434,6 @@ export function HeroStage({ net }: { net: string }) {
             <div className="jp-hint jp-in" aria-hidden>Scroll to explore</div>
             <div className="jp-flash" aria-hidden />
           </div>
-          <div className="jp-grain" aria-hidden />
         </div>
       </section>
 
@@ -447,7 +446,7 @@ export function HeroStage({ net }: { net: string }) {
               <span className="jp-ch-n">{c.n} / {OF}</span>
               <h3><Icon name={c.icon} size={24} /> {c.h}</h3>
               <p>{c.p}</p>
-              <Link href={c.href} className="jp-ch-go">{c.cta} <span aria-hidden>→</span></Link>
+              <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
             </li>
           ))}
         </ol>

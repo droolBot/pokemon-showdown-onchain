@@ -535,7 +535,7 @@ export default function BattlePage() {
   // re-renders the whole page (slowest on mobile).
   if (!signedIn || !hydrated) {
     return (
-      <PageShell stickers={3}>
+      <PageShell>
         <EmptyState
           title="Enter the arena"
           description="Sign in and build a team to wager in the arena."
@@ -600,7 +600,7 @@ export default function BattlePage() {
   // ---------- LOBBY ----------
   if (!playing && !ended) {
     return (
-      <PageShell stickers={5} interactiveStickers>
+      <PageShell>
         {vsOverlay}
         <BattleLobby
           pubkey={pubkey}
@@ -651,7 +651,7 @@ export default function BattlePage() {
 
   // ---------- BATTLE ----------
   return (
-    <PageShell stickers={3}>
+    <PageShell>
     {vsOverlay}
     <div className="stack">
       <div className="row between">

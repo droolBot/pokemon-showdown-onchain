@@ -44,45 +44,6 @@ export function Halftone({ shape, className }: { shape: keyof typeof SHAPES; cla
   );
 }
 
-// 16×16 pixel pokéball: # ink, r red, w cream.
-export const BALL = [
-  '.....######.....',
-  '...##rrrrrr##...',
-  '..#rrrrrrrrrr#..',
-  '.#rrwwrrrrrrrr#.',
-  '.#rwwrrrrrrrrr#.',
-  '#rrrr######rrrr#',
-  '#rrr#wwwwww#rrr#',
-  '#####ww##ww#####',
-  '#####ww##ww#####',
-  '#www#wwwwww#www#',
-  '#wwww######wwww#',
-  '.#wwwwwwwwwwww#.',
-  '.#wwwwwwwwwwww#.',
-  '..#wwwwwwwwww#..',
-  '...##wwwwww##...',
-  '.....######.....',
-];
-
-function pixels(ch: string): string {
-  let d = '';
-  BALL.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) if (row[x] === ch) d += `M${x} ${y}h1v1h-1z`;
-  });
-  return d;
-}
-const BALL_PATHS = { ink: pixels('#'), red: pixels('r'), cream: pixels('w') };
-
-export function PixelBall({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
-      <path d={BALL_PATHS.ink} fill="var(--ow-ink)" />
-      <path d={BALL_PATHS.red} fill="var(--ow-red)" />
-      <path d={BALL_PATHS.cream} fill="#f3eee0" />
-    </svg>
-  );
-}
-
 /** mulberry32: tiny seeded PRNG, so generated art is identical on server and client. */
 function rng(seed: number) {
   let a = seed >>> 0;

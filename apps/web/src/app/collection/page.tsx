@@ -65,7 +65,7 @@ export default function CollectionPage() {
 
   if (!signedIn) {
     return (
-      <PageShell stickers={3}>
+      <PageShell>
         <EmptyState
           title="Connect your wallet"
           description="Sign in to load your Pokémon card cNFTs from your wallet."
@@ -82,9 +82,8 @@ export default function CollectionPage() {
     onDevnet && data && total === 0 && !syncing && !walletMismatch;
 
   return (
-    <PageShell stickers={3}>
+    <PageShell>
       <PageHero
-        kicker="Your wallet"
         title="Collection"
         subtitle={syncing && !data ? 'Syncing from chain…' : 'Battle-ready cards and other wallet assets.'}
         stats={data ? [

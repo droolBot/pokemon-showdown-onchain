@@ -72,9 +72,7 @@ export function RevenuePanel({ cluster }: { cluster: 'mainnet-beta' | 'devnet' }
   return (
     <section className="ow-sec">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ REVENUE</span>
         <h2 className="ow-h2">10 streams → real cards</h2>
-        <span className="ow-rule" />
       </div>
 
       <div className="ow-revenue-total">

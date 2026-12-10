@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { useNetwork } from '@/components/Providers';
 import { LaunchHero } from '@/components/launch/LaunchHero';
 import { BattleLoopPanel } from '@/components/launch/BattleLoopPanel';
 import { PoolList } from '@/components/launch/PoolList';
-import { MECHANIC_ROUTES, getMechanic, mechanicNumber } from '@/lib/launch/registry';
+import { MECHANIC_ROUTES, getMechanic } from '@/lib/launch/registry';
 import '../launch/launch.css';
 
 /**
@@ -25,9 +24,6 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export default function LaunchHubPage() {
-  const network = useNetwork();
-  const cluster = network?.cluster ?? 'mainnet-beta';
-
   const rows = CATEGORY_ORDER.map((cat) => ({
     cat,
     routes: MECHANIC_ROUTES.map((r) => ({ ...r, mechanic: getMechanic(r.id)! })).filter((x) => x.mechanic.meta.category === cat),
@@ -35,24 +31,15 @@ export default function LaunchHubPage() {
 
   return (
     <div className="ow ow-launch">
-      <div className="ow-bg" aria-hidden><span className="ow-burst" /></div>
-
       <div className="ow-wrap">
-        <div className="ow-strip">
-          <div className="ow-strip-side"><span>Launch manual</span><span>{MECHANIC_ROUTES.length} mechanics · equal weight</span></div>
-          <div className="ow-strip-side"><span style={{ color: 'var(--ow-ink)' }}>SV151 QUOTE</span><span style={{ color: 'var(--ow-ink)' }}>{cluster.toUpperCase()}</span></div>
-        </div>
-
         <LaunchHero variant="lab" />
 
         <section id="mechanics" className="ow-sec">
           <div className="ow-sec-head">
-            <span className="ow-sec-kicker">■ MECHANICS</span>
-            <h2 className="ow-h2">Every launch ↔ card mechanic</h2>
-            <span className="ow-rule" />
+            <h2 className="ow-h2">Mechanics</h2>
           </div>
           <p className="ow-launch-lede">
-            Each launch type is its own first-class page with a demo, treasury, and (where it launches a token) a DBC form. Pick any — no switching, no lock-in.
+            Each mechanic has its own page with a working demo, its treasury and, where it launches a token, the launch form.
           </p>
 
           {rows.map((row) => (
@@ -60,7 +47,6 @@ export default function LaunchHubPage() {
               <h3 className="ow-hub-cat">{CATEGORY_LABEL[row.cat] ?? row.cat}</h3>
               <div className="ow-hub-grid">
                 {row.routes.map((r, i) => {
-                  const n = mechanicNumber(r.slug);
                   return (
                     <motion.div
                       key={r.slug}
@@ -69,10 +55,8 @@ export default function LaunchHubPage() {
                       transition={{ delay: i * 0.02 }}
                     >
                       <Link href={`/launch-lab/${r.slug}`} className="ow-hub-card">
-                        <span className="ow-hub-n">{String(n).padStart(2, '0')}</span>
                         <span className="ow-hub-name">{r.mechanic.meta.name}</span>
                         <span className="ow-hub-desc">{r.mechanic.meta.description}</span>
-                        <span className="ow-hub-go">Open →</span>
                       </Link>
                     </motion.div>
                   );
@@ -86,8 +70,8 @@ export default function LaunchHubPage() {
         <PoolList />
 
         <footer className="ow-footer">
-          <span>© {new Date().getFullYear()} SV151 Launchpad · 16-bit edition</span>
-          <span>Meteora DBC · Collector Crypt · Phygitals · Tensor · Magic Eden · Switchboard VRF</span>
+          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain</span>
+          <span>Built with Meteora, Collector Crypt, Phygitals, Tensor, Magic Eden and Switchboard</span>
         </footer>
       </div>
     </div>

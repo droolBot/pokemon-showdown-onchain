@@ -2,7 +2,7 @@
    LANDING (components/landing/PromoHero.tsx + HeroStage.tsx + app/page.tsx), on washi.
    1 header (indigo night) · 2 stage (desktop; day: white paper, red sun) ·
    2b lite list (phones, reduced motion) · 3 also inside · footer.
-   Palette, fonts and paper textures come from washi.css.
+   Palette and fonts come from theme-global.css.
    Stage layers inside .jp-world (one stacking context): paper (0) → under the
    card (1) → WebGL card (2) → over the card (3) → flash (4); grain on top (5).
    ========================================================================== */
@@ -12,12 +12,18 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
-.ow.jp { padding: 0; image-rendering: auto; color: var(--sumi); --jp-nav: 66px; }
+.ow.jp {
+  position: relative; width: 100vw; margin-left: 50%; transform: translateX(-50%); /* full bleed out of .container */
+  padding: 0; overflow: clip; color: var(--sumi); --jp-nav: 66px;
+}
+html:has(.ow.jp) { overflow-x: clip; }
+body:has(.ow.jp) .app-main { padding-top: 0; padding-bottom: 0; }
+body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: none !important; }
 .jp img { image-rendering: auto; }
 
 /* stage paper: a lit centre falling off to slightly darker edges */
 .jp-stage {
-  background: var(--paper-grain), radial-gradient(72% 64% at 50% 42%, #fff, var(--washi) 56%, var(--washi-2) 100%);
+  background: radial-gradient(72% 64% at 50% 42%, #fff, var(--washi) 56%, var(--washi-2) 100%);
 }
 
 /* ============================================================================
@@ -33,28 +39,28 @@ html.lenis, html.lenis body { height: auto; }
 .jp-live {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
   padding: 7px clamp(16px, 3vw, 40px);
-  font: 13px/1.3 var(--f-dot); letter-spacing: 0.03em; color: #a9b4d1;
+  font: 500 13px/1.3 var(--font-ui); color: #a9b4d1;
   background: #071130; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .jp-live-tag { display: inline-flex; align-items: center; gap: 8px; color: #fff; }
 .jp-live-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a44; }
 .jp-live-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
 .jp-live-stats li, .jp-live-sale { padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.16); }
-.jp-live b { font-weight: 400; color: var(--yama); }
+.jp-live b { font-weight: 700; color: var(--yama); }
 .jp-live-search {
   display: flex; align-items: center; gap: 8px; width: min(340px, 100%); margin-left: auto;
   padding: 3px 3px 3px 12px; color: var(--sumi); background: #fff; border-radius: 999px;
 }
-.jp-live-search:focus-within { box-shadow: 0 0 0 2.5px var(--yama); }
+.jp-live-search:focus-within { box-shadow: 0 0 0 3px rgba(255, 203, 5, 0.5); }
 .jp-live-search input {
   flex: 1; min-width: 0; padding: 4px 0; border: 0; outline: 0; background: none; box-shadow: none;
-  font: 13px/1.2 var(--f-dot); color: var(--sumi);
+  font: 400 13.5px/1.2 var(--font-ui); color: var(--sumi);
 }
 .jp-live-search input::placeholder { color: var(--cha); opacity: 1; }
 .jp-live-search input::-webkit-search-cancel-button { display: none; }
 .jp-live-search button {
   padding: 7px 13px 6px; border: 0; border-radius: 999px; cursor: pointer; box-shadow: none;
-  font: 12px/1 var(--f-dot) !important; letter-spacing: 0.06em !important; color: #fff; background: var(--shu);
+  font: 600 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: #fff; background: var(--shu);
 }
 
 /* ---- promo hero: Prussian-blue night, moonlit around the cards ---- */
@@ -72,26 +78,20 @@ html.lenis, html.lenis body { height: auto; }
 /* print screen: gold halftone fading out of the bottom-left corner */
 .jp-promo::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle, rgba(247, 197, 58, 0.28) 0 1.2px, transparent 1.7px) 0 0 / 12px 12px;
+  background: radial-gradient(circle, rgba(255, 203, 5, 0.16) 0 1.2px, transparent 1.7px) 0 0 / 12px 12px;
   -webkit-mask: radial-gradient(70% 80% at 0% 100%, #000, transparent 70%);
           mask: radial-gradient(70% 80% at 0% 100%, #000, transparent 70%);
 }
 .jp-promo-main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; }
 
-/* the emblem: POKÉMON / SHOWDOWN in gold leaf with a Poké Ball for its O / ONCHAIN */
-.jp-emblem { display: grid; justify-items: start; gap: 6px; width: max-content; max-width: 100%; margin: 0; }
-.jp-emblem-top, .jp-emblem-tag {
-  padding: 5px 8px 4px 12px; font: 400 12px/1 var(--f-dot); letter-spacing: 0.34em; border-radius: var(--hand-sm);
-}
+/* the emblem: Pokémon / SHOWDOWN with a Poké Ball for its O / Onchain */
+.jp-emblem { display: grid; justify-items: start; gap: 8px; width: max-content; max-width: 100%; margin: 0; }
+.jp-emblem-top, .jp-emblem-tag { padding: 6px 11px; font: 700 13px/1 var(--font-ui); border-radius: 999px; }
 .jp-emblem-top { color: var(--kon); background: var(--yama); }
 .jp-emblem-tag { justify-self: end; color: #fff; background: var(--shu); }
 .jp-emblem-word {
   display: block; white-space: nowrap;
-  font: 400 clamp(34px, 3.6vw, 54px)/1 var(--f-display); letter-spacing: 0.01em;
-  background: linear-gradient(180deg, #fffbe8 0%, #ffe7a0 38%, #efb33a 60%, #ffe08f 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 2.5px var(--ai);
-  filter: drop-shadow(0 4px 0 #050d26);
+  font: 800 clamp(34px, 3.4vw, 50px)/1 var(--font-display); letter-spacing: -0.02em; color: #fff;
 }
 .jp-ball { display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.03em; vertical-align: -0.05em; transform-origin: 50% 92%; }
 
@@ -101,9 +101,9 @@ html.lenis, html.lenis body { height: auto; }
 .jp-copy.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease 0.1s, visibility 0s; }
 .jp-copy h2 {
   margin: 0 0 16px; max-width: 12em; text-wrap: balance;
-  font: 400 clamp(36px, 3.8vw, 56px)/1.03 var(--f-display) !important; letter-spacing: -0.005em; color: #fff7e8;
+  font: 800 clamp(36px, 3.8vw, 56px)/1.05 var(--font-display) !important; letter-spacing: -0.025em; color: #fff;
 }
-.jp-copy p { margin: 0; max-width: 44ch; font: 500 clamp(16px, 1.22vw, 18.5px)/1.55 'Inter', system-ui, sans-serif; color: #b6c0db; }
+.jp-copy p { margin: 0; max-width: 44ch; font: 400 clamp(16px, 1.2vw, 18px)/1.6 var(--font-ui); color: #b9c3de; }
 .jp-promo-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* slide props, in front of a pale moon */
@@ -134,23 +134,23 @@ html.lenis, html.lenis body { height: auto; }
   background: #fff; border-radius: 999px; box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.6);
 }
 .jp-chip svg { color: var(--shu); }
-/* hanko: stamped vermilion ink */
+/* badges: what happens in each slide */
 .jp-stamp {
   position: absolute; z-index: 4; display: grid; place-items: center; text-align: center;
-  font: 400 20px/1.05 var(--f-display); color: #fff; background: var(--shu);
-  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
+  font: 800 20px/1.1 var(--font-display); color: #fff; background: var(--shu);
+  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.65);
 }
-.jp-stamp.vs, .jp-stamp.seal { box-shadow: inset 0 0 0 4px var(--shu), inset 0 0 0 7px #fff; }
-.jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought {
-  padding: 9px 15px 7px; color: var(--shu); background: rgba(255, 255, 255, 0.9);
-  border: 5px solid var(--shu); border-radius: 9px; font-size: 38px; letter-spacing: 0.04em;
-}
+.jp-stamp.vs { color: var(--kon); background: #fff; }
+.jp-stamp.win { background: var(--matcha); }
+.jp-stamp.seal { font: 700 13px/1.25 var(--font-ui); background: var(--kon); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 16px 32px -12px rgba(0, 0, 0, 0.65); }
+.jp-stamp.bought { color: var(--kon); background: var(--yama); }
+.jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { padding: 10px 18px; border-radius: 999px; }
 
 /* battle: two cards square up, VS between them, escrow holds the pot, one wins */
 .a-battle .b1 { left: 3%; top: 8%; z-index: 1; rotate: -10deg; }
 .a-battle .b2 { right: 3%; top: 11%; rotate: 9deg; }
-.a-battle .vs { left: 50%; top: 44%; width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 16px; font-size: 50px; rotate: -8deg; }
-.a-battle .win { left: 7%; top: 18%; rotate: -14deg; }
+.a-battle .vs { left: 50%; top: 44%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; font-size: 30px; }
+.a-battle .win { left: 1%; top: 3%; }
 .a-battle .k1 { left: 50%; bottom: 4%; transform: translateX(-50%); }
 
 /* collect: the card in a vault slab, stamped, with what it means for you */
@@ -161,11 +161,11 @@ html.lenis, html.lenis body { height: auto; }
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(226, 230, 244, 0.86) 60%, rgba(255, 255, 255, 0.94));
   border-radius: 16px; box-shadow: 0 34px 64px -20px rgba(0, 0, 0, 0.75), inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
 }
-.jp-slab-l { display: grid; gap: 4px; padding: 7px 10px 6px; background: #fff; border: 1.5px solid var(--sumi); border-top: 4px solid var(--shu); border-radius: 7px; }
-.jp-slab-l b { font: 400 16px/1 var(--f-display); color: var(--sumi); }
-.jp-slab-l i { font: 11px/1 var(--f-dot); font-style: normal; letter-spacing: 0.05em; color: var(--cha); }
+.jp-slab-l { display: grid; gap: 4px; padding: 8px 10px; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; }
+.jp-slab-l b { font: 700 15px/1.1 var(--font-display); color: var(--sumi); }
+.jp-slab-l i { font: 500 12px/1.2 var(--font-ui); font-style: normal; color: var(--c-mute); }
 .jp-slab .jp-pc { position: relative; width: 100%; height: auto; box-shadow: none; }
-.a-collect .seal { right: 12%; bottom: 9%; width: 104px; height: 104px; border-radius: 50%; font-size: 16px; rotate: -12deg; }
+.a-collect .seal { right: 11%; bottom: 10%; width: 92px; height: 92px; border-radius: 50%; }
 .a-collect .k1 { left: 0; top: 18%; }
 .a-collect .k2 { left: 4%; bottom: 17%; }
 
@@ -173,7 +173,7 @@ html.lenis, html.lenis body { height: auto; }
 .jp-fsearch {
   position: absolute; left: 50%; top: 1%; z-index: 3; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; width: min(76%, 360px); padding: 12px 16px;
-  font: 15px/1 var(--f-dot); color: var(--sumi);
+  font: 500 15px/1 var(--font-ui); color: var(--sumi);
   background: #fff; border-radius: 999px; box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.6);
 }
 .jp-fsearch svg { flex: none; color: var(--shu); }
@@ -181,30 +181,30 @@ html.lenis, html.lenis body { height: auto; }
 .jp-lot { position: absolute; margin: 0; height: 62%; aspect-ratio: 480 / 670; }
 .jp-lot .jp-pc { inset: 0; height: 100%; }
 .jp-lot figcaption {
-  position: absolute; z-index: 2; left: 50%; bottom: -15px; transform: translateX(-50%); rotate: -3deg; white-space: nowrap;
-  padding: 7px 13px 6px; font: 400 15px/1 var(--f-dot); color: var(--sumi); background: var(--yama);
-  border-radius: 5px; box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.6);
+  position: absolute; z-index: 2; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap;
+  padding: 7px 12px; font: 700 14px/1 var(--font-ui); color: var(--kon); background: #fff;
+  border-radius: 999px; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.6);
 }
 .a-market .m1 { left: 1%; top: 27%; rotate: -8deg; }
 .a-market .m2 { left: 50%; top: 21%; z-index: 2; height: 68%; transform: translateX(-50%); }
 .a-market .m3 { right: 1%; top: 27%; rotate: 8deg; }
-.a-market .sold { right: 6%; top: 36%; rotate: 12deg; font-size: 32px; }
+.a-market .sold { right: 4%; top: 32%; }
 
 /* launch, read left to right: the coin, its reserve filling from fees, the card it buys */
 .jp-coin {
   position: absolute; left: 0; top: 50%; translate: 0 -50%; z-index: 2;
   display: grid; place-items: center; width: clamp(108px, 9.4vw, 138px); aspect-ratio: 1;
   border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6cf, #f5c64c 46%, #c9962c 100%);
-  border: 3px solid #7a5513;
+  border: 1px solid #a37a1f;
   box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.3), inset 0 0 0 10px rgba(122, 85, 19, 0.45), 0 18px 34px -10px rgba(0, 0, 0, 0.65);
 }
-.jp-coin b { font: 400 clamp(15px, 1.3vw, 19px)/1 var(--f-display); color: var(--sumi); }
+.jp-coin b { font: 800 clamp(15px, 1.3vw, 19px)/1 var(--font-display); color: var(--sumi); }
 .jp-meter {
   position: absolute; left: 25%; right: 43%; top: 50%; translate: 0 -50%; z-index: 1;
-  display: grid; gap: 10px; text-align: center; font: 13px/1.2 var(--f-dot); color: #dbe2f4;
+  display: grid; gap: 10px; text-align: center; font: 500 13px/1.2 var(--font-ui); color: #dbe2f4;
 }
 .jp-meter i {
-  position: relative; height: 22px; border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 99px;
+  position: relative; height: 20px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 99px;
   background: linear-gradient(90deg, #e9a92c, var(--yama)) 0 0 / 100% 100% no-repeat, rgba(255, 255, 255, 0.08);
 }
 .jp-meter i::after { /* arrowhead: the reserve pays out to the card */
@@ -212,7 +212,7 @@ html.lenis, html.lenis body { height: auto; }
   border: 9px solid transparent; border-left: 13px solid rgba(255, 255, 255, 0.85); border-right: 0;
 }
 .a-launch .l1 { right: 2%; top: 50%; height: 68%; translate: 0 -50%; rotate: 5deg; }
-.a-launch .bought { right: 5%; bottom: 13%; rotate: -11deg; font-size: 30px; }
+.a-launch .bought { right: 4%; bottom: 12%; }
 
 /* slide tabs (the active one's fill is the timer) + controls */
 .jp-promo-nav {
@@ -222,7 +222,7 @@ html.lenis, html.lenis body { height: auto; }
 .jp-tabs { display: flex; gap: 10px; }
 .jp-tab {
   display: flex; flex-direction: column; gap: 10px; min-width: 132px; padding: 6px 2px 2px; border: 0; background: none; cursor: pointer; text-align: left;
-  font: 400 15px/1 var(--f-dot) !important; letter-spacing: 0.06em !important; color: #fff; opacity: 0.55; transition: opacity 0.2s;
+  font: 600 14px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: #fff; opacity: 0.55; transition: opacity 0.2s;
 }
 .jp-tab > span { display: flex; align-items: center; gap: 8px; }
 .jp-tab > span svg { color: var(--yama); }
@@ -232,12 +232,12 @@ html.lenis, html.lenis body { height: auto; }
 .jp-promo-ctrl { display: flex; gap: 8px; }
 .jp-promo-ctrl button {
   display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer;
-  color: #fff; background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
+  color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
   transition: background-color 0.15s, border-color 0.15s;
 }
 .jp-promo-ctrl button:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.6); }
 
-/* ---- proof row + gold foil rule ---- */
+/* ---- proof row ---- */
 .jp-proof {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0 clamp(20px, 6vw, 96px); list-style: none;
   background: #0a1739; border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -245,23 +245,13 @@ html.lenis, html.lenis body { height: auto; }
 .jp-proof li { display: flex; align-items: flex-start; gap: 12px; padding: 20px 18px 20px 0; }
 .jp-proof li + li { padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
 .jp-proof svg { flex: none; margin-top: 1px; color: var(--yama); }
-.jp-proof b { display: block; margin-bottom: 4px; font: 400 16px/1.2 var(--f-display); color: #fff; }
-.jp-proof span { font: 500 13.5px/1.45 'Inter', system-ui, sans-serif; color: #a7b2cf; }
+.jp-proof b { display: block; margin-bottom: 4px; font: 700 15px/1.25 var(--font-display); color: #fff; }
+.jp-proof span { font: 400 13.5px/1.5 var(--font-ui); color: #a7b2cf; }
 .jp-proof a { color: var(--yama); text-decoration: underline; text-underline-offset: 2px; }
-.jp-foil {
-  position: relative; height: 12px; overflow: hidden; border-block: 2px solid #050d26;
-  background: linear-gradient(90deg, #fbeaa6, #e2b44a 22%, #9c6c27 48%, #e2b44a 74%, #fbeaa6);
-}
-.jp-foil::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.85) 50%, transparent 58%) 0 0 / 300% 100% no-repeat;
-}
-
 /* motion (desktop, motion OK): the ball wobbles once, slides rotate, props act out */
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .jp-ball { animation: jp-wobble 1.1s ease-in-out 0.6s; }
   .jp-live-tag i { animation: jp-ripple 1.8s ease-out infinite; }
-  .jp-foil::after { animation: jp-shine 4.5s ease-in-out infinite; }
   .jp-art.is-on .jp-pc::after { animation: jp-shimmer 5s ease-in-out 1.4s infinite; }
 
   .jp-tab.is-on i { animation: jp-tabfill 7s linear; }
@@ -294,13 +284,12 @@ html.lenis, html.lenis body { height: auto; }
 }
 @keyframes jp-wobble { 0%, 100% { rotate: 0deg; } 20% { rotate: -16deg; } 40% { rotate: 13deg; } 60% { rotate: -8deg; } 80% { rotate: 4deg; } }
 @keyframes jp-ripple { from { box-shadow: 0 0 0 0 rgba(255, 90, 68, 0.6); } to { box-shadow: 0 0 0 9px rgba(255, 90, 68, 0); } }
-@keyframes jp-shine { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 @keyframes jp-shimmer { 0% { background-position: 0% 0; } 45%, 100% { background-position: 100% 0; } }
 @keyframes jp-tabfill { from { background-size: 0% 100%, auto; } }
 @keyframes jp-up { from { opacity: 0; translate: 0 26px; } }
 @keyframes jp-in-l { from { opacity: 0; translate: -80px 24px; rotate: -26deg; } }
 @keyframes jp-in-r { from { opacity: 0; translate: 80px 24px; rotate: 26deg; } }
-@keyframes jp-slam { from { opacity: 0; scale: 2.6; rotate: 22deg; } }
+@keyframes jp-slam { from { opacity: 0; scale: 0.6; } }
 @keyframes jp-pop { from { opacity: 0; translate: 0 14px; scale: 0.9; } }
 @keyframes jp-drop { from { opacity: 0; translate: 0 -40px; } }
 @keyframes jp-type { from { width: 0; } }
@@ -323,7 +312,7 @@ html.lenis, html.lenis body { height: auto; }
 /* ---- paper layer ---- */
 .jp-dm {
   position: absolute; inset: -2%; --dm: 1;
-  background: radial-gradient(circle, rgba(19,26,51,0.2) 0 1.1px, transparent 1.6px) 0 0 / 13px 13px;
+  background: radial-gradient(circle, rgba(18,24,41,0.12) 0 1.1px, transparent 1.6px) 0 0 / 13px 13px;
   -webkit-mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
           mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
 }
@@ -345,29 +334,24 @@ html.lenis, html.lenis body { height: auto; }
   stroke-dasharray: 1 1; stroke-dashoffset: 1;
 }
 
-/* giant word: while the card turns the letters wait mid-stage, BEHIND the card; at the
-   finale they regroup into a SHOWDOWN masthead above it (still behind, z 1) */
+/* giant word: while the card turns the letters wait mid-stage as a faint watermark, BEHIND
+   the card; at the finale they regroup into a solid SHOWDOWN masthead above it (still behind, z 1) */
 .jp-world { --wordw: calc(min(12.5vw, 19svh) * 7.2); } /* the masthead's width: 8 slots of 0.9em */
 .jp-giant {
   position: absolute; left: 0; right: 0; top: 25%; margin: 0; pointer-events: none;
   display: flex; justify-content: center;
-  font: 400 min(12.5vw, 19svh)/1 var(--f-display); letter-spacing: 0;
-  --fill: 0; --sw: 2px; --so: 5px;
+  font: 800 min(12.5vw, 19svh)/1 var(--font-display); letter-spacing: 0;
+  --fill: 0;
 }
 .jp-l { position: relative; z-index: 1; display: block; width: 0.9em; margin-top: -0.5em; text-align: center; font-style: normal; } /* centred on its line by margin: GSAP owns y */
-.jp-l b {
-  display: block; font-weight: 400;
-  color: rgb(247 197 58 / var(--fill));
-  -webkit-text-stroke: var(--sw) var(--sumi);
-  text-shadow: var(--so) var(--so) 0 rgb(229 64 43 / calc(0.5 + var(--fill) * 0.5));
-}
+.jp-l b { display: block; font-weight: 800; color: rgb(18 24 41 / calc(0.1 + var(--fill) * 0.9)); }
 
 /* ---- the card ---- */
 .jp-gl { position: absolute; inset: 0; z-index: 2; }
 .jp-gl canvas { display: block; width: 100%; height: 100%; }
 .jp-still {
   position: absolute; left: 50%; top: 50%; height: 70%; translate: -50% -50%;
-  rotate: -7deg; border-radius: 4.6% / 3.3%; box-shadow: 16px 20px 0 rgba(19,26,51,0.2);
+  rotate: -7deg; border-radius: 4.6% / 3.3%; box-shadow: 0 40px 80px -30px rgba(18, 24, 41, 0.45);
 }
 
 /* ---- over the card: chapter notes ---- */
@@ -377,38 +361,26 @@ html.lenis, html.lenis body { height: auto; }
 .jp-ch:not(.jp-ch-0) { visibility: hidden; }
 .jp-ch-in {
   position: relative; padding: 22px 22px 20px;
-  background: var(--kami); border: 2.5px solid var(--sumi); border-radius: var(--hand);
-  box-shadow: 7px 7px 0 var(--sumi);
+  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-3);
 }
-/* washi tape holding the note on (torn ends) */
-.jp-ch-in::before {
-  content: ''; position: absolute; top: -13px; left: 50%; width: 92px; height: 24px; translate: -50% 0; rotate: -4deg;
-  background: repeating-linear-gradient(45deg, rgba(229,64,43,0.55) 0 7px, rgba(229,64,43,0.38) 7px 14px);
-  clip-path: polygon(0 12%, 5% 0, 95% 6%, 100% 0, 97% 50%, 100% 100%, 94% 92%, 5% 100%, 0 88%, 3% 50%);
-}
-.jp-ch.is-r .jp-ch-in::before,
-.jp-lite-list .jp-ch-in:nth-child(even)::before {
-  background: repeating-linear-gradient(45deg, rgba(37,83,185,0.5) 0 7px, rgba(37,83,185,0.34) 7px 14px); rotate: 3deg;
-}
-.jp-ch-n { display: block; font: 13px/1 var(--f-dot); letter-spacing: 0.14em; color: var(--shu); }
+.jp-ch-n { display: block; font: 600 13px/1 var(--font-ui); color: var(--shu); }
 .jp-ch-in :is(h2, h3) {
   display: flex; align-items: center; gap: 12px; margin: 10px 0 8px;
-  font: 400 clamp(30px, 3.1vw, 46px)/1 var(--f-display); color: var(--sumi);
+  font: 800 clamp(26px, 2.5vw, 36px)/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--sumi);
 }
 .jp-ch-in :is(h2, h3) svg { flex: none; color: var(--shu); }
-.jp-ch-in p { margin: 0; min-height: 4.4em; font: 500 15px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
+.jp-ch-in p { margin: 0; min-height: 4.6em; font: 400 15px/1.55 var(--font-ui); color: var(--sumi-2); }
 .jp-ch-go {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 7px 12px 6px;
-  font: 13px/1 var(--f-dot); letter-spacing: 0.08em; color: var(--sumi) !important; text-decoration: none !important;
-  background: var(--yama); border: 2px solid var(--sumi); border-radius: var(--hand-sm); box-shadow: 3px 3px 0 var(--sumi);
-  transition: translate 0.12s, box-shadow 0.12s;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 10px 14px;
+  font: 600 14px/1 var(--font-ui); color: #fff !important; text-decoration: none !important;
+  background: var(--c-ink); border-radius: var(--r); transition: background-color 0.15s;
 }
-.jp-ch-go:hover { translate: 1px 1px; box-shadow: 2px 2px 0 var(--sumi); }
+.jp-ch-go:hover { background: var(--c-red); }
 .jp-ch-go span { transition: translate 0.15s; }
 .jp-ch-go:hover span { translate: 3px 0; }
 .jp-arrow {
   position: absolute; top: 44%; width: clamp(80px, 9vw, 138px); height: 40px; overflow: visible;
-  fill: none; stroke: var(--shu); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: var(--c-faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 .jp-arrow path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .is-l .jp-arrow { left: calc(100% + 8px); }
@@ -417,18 +389,13 @@ html.lenis, html.lenis body { height: auto; }
 /* ---- hang tag: the card on screen ---- */
 .jp-tag {
   position: absolute; z-index: 3; right: clamp(24px, 8vw, 140px); bottom: 13%;
-  display: grid; gap: 3px; min-width: 190px; padding: 12px 18px 12px 34px;
-  background: var(--kami); border: 2px solid var(--sumi); border-radius: 5px 16px 16px 5px;
-  box-shadow: 5px 5px 0 var(--sumi); rotate: 3deg;
-  font: 14px/1.25 var(--f-hand); color: var(--sumi-2);
+  display: grid; gap: 4px; min-width: 200px; padding: 14px 18px;
+  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-2);
+  font: 500 13.5px/1.3 var(--font-ui); color: var(--sumi-2);
 }
-.jp-tag::before {
-  content: ''; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; translate: 0 -50%;
-  border-radius: 50%; border: 2px solid var(--sumi); background: var(--washi);
-}
-.jp-tag b { font: 400 21px/1.1 var(--f-display); color: var(--sumi); }
-.jp-tag-no { font-family: var(--f-dot); font-size: 12px; letter-spacing: 0.08em; color: var(--shu); }
-.jp-tag-rare { font-family: var(--f-dot); font-size: 11px; letter-spacing: 0.05em; color: var(--ai); }
+.jp-tag b { font: 800 20px/1.1 var(--font-display); letter-spacing: -0.01em; color: var(--sumi); }
+.jp-tag-no { font: 600 12.5px/1 var(--font-ui); color: var(--shu); }
+.jp-tag-rare { font: 600 12.5px/1 var(--font-ui); color: var(--ai); }
 
 /* ---- brand lockup (the stage finale lands in it) ---- */
 .jp-lock {
@@ -436,23 +403,13 @@ html.lenis, html.lenis body { height: auto; }
   width: min(var(--wordw), 92vw); display: flex; align-items: center; gap: 14px;
   visibility: hidden;
 }
-.jp-lock-a, .jp-lock-b {
-  font: 400 clamp(13px, 1.5vw, 20px)/1 var(--f-dot); letter-spacing: 0.32em;
-  padding: 8px 8px 7px 12px; color: var(--kami); background: var(--sumi);
-  border-radius: var(--hand-sm); box-shadow: 3px 3px 0 var(--shu);
-}
-.jp-lock-a { color: var(--ai-2); background: var(--yama); box-shadow: 3px 3px 0 var(--ai); } /* the logo's yellow + blue */
-.jp-lock-b { background: var(--ai); box-shadow: 3px 3px 0 var(--sumi); }
-.jp-lock-line {
-  flex: 1; height: 10px;
-  background: radial-gradient(circle, var(--sumi) 0 1.6px, transparent 2px) 0 50% / 10px 10px repeat-x;
-}
+.jp-lock-a, .jp-lock-b { padding: 7px 12px; font: 700 clamp(13px, 1.2vw, 16px)/1 var(--font-ui); color: #fff; border-radius: 999px; }
+.jp-lock-a { color: var(--kon); background: var(--yama); }
+.jp-lock-b { background: var(--shu); }
+.jp-lock-line { flex: 1; height: 1px; background: var(--c-line-2); }
 .jp-hanko {
-  flex: none; display: grid; place-items: center; width: 58px; height: 58px; margin-left: 4px;
-  font: 400 12px/1.15 var(--f-dot); letter-spacing: 0.08em; text-align: center; color: var(--kami);
-  background: var(--shu); border-radius: 7px;
-  box-shadow: inset 0 0 0 3px var(--shu), inset 0 0 0 5px var(--kami), 3px 3px 0 var(--sumi);
-  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; margin-left: 4px;
+  font: 700 11.5px/1.2 var(--font-ui); text-align: center; color: #fff; background: var(--kon); border-radius: 14px;
 }
 .jp-end {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: 4.5%; margin: 0 auto;
@@ -460,72 +417,60 @@ html.lenis, html.lenis body { height: auto; }
   visibility: hidden;
 }
 .jp-end p {
-  margin: 0; max-width: 430px; padding: 11px 16px; font: 500 15px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2);
-  background: var(--kami); border: 2px solid var(--sumi); border-radius: var(--hand-sm); box-shadow: 4px 4px 0 var(--sumi);
+  margin: 0; max-width: 430px; padding: 12px 16px; font: 400 15px/1.5 var(--font-ui); color: var(--sumi-2);
+  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-2);
 }
 .jp-end b { color: var(--sumi); }
 .jp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .jp-btn {
-  --edge: var(--sumi);
-  display: inline-flex; align-items: center; gap: 9px; padding: 14px 22px 13px;
-  font: 700 15px/1 'Inter', system-ui, sans-serif; letter-spacing: 0.005em; white-space: nowrap; text-decoration: none !important;
-  color: var(--sumi); background: var(--kami); border: 2px solid var(--sumi); border-radius: var(--hand-sm);
-  box-shadow: 0 4px 0 var(--edge); transition: translate 0.12s, box-shadow 0.12s, background-color 0.15s;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px;
+  font: 600 15px/1 var(--font-ui); white-space: nowrap; text-decoration: none !important;
+  color: var(--c-ink); background: #fff; border: 1px solid var(--c-line-2); border-radius: var(--r);
+  transition: background-color 0.15s, border-color 0.15s;
 }
-.jp-btn.is-shu { color: #fff; background: var(--shu); }
-.jp-btn.is-ai { color: #fff; background: var(--ai); }
-.jp-btn:hover { translate: 0 -2px; box-shadow: 0 6px 0 var(--edge); }
-.jp-btn:active { translate: 0 4px; box-shadow: 0 0 0 var(--edge); }
-/* on the indigo / ink bands: solid buttons keep a darker edge, the rest go ghost */
-:is(.jp-promo, .jp-foot) .jp-btn { border-color: transparent; }
-:is(.jp-promo, .jp-foot) .jp-btn.is-shu { --edge: var(--beni); }
-:is(.jp-promo, .jp-foot) .jp-btn.is-ai { --edge: var(--ai-2); }
-:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai) {
-  --edge: transparent; color: #fff; background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.5);
-}
-:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai):hover { background: rgba(255, 255, 255, 0.14); border-color: #fff; }
+.jp-btn:hover { border-color: #b8bfcc; }
+.jp-btn:active { translate: 0 1px; }
+.jp-btn.is-shu { color: #fff; background: var(--c-red); border-color: transparent; }
+.jp-btn.is-shu:hover { background: var(--c-red-2); }
+.jp-btn.is-ai { color: #fff; background: var(--c-blue); border-color: transparent; }
+.jp-btn.is-ai:hover { background: var(--c-blue-2); }
+/* on the indigo / ink bands the plain button goes ghost */
+:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai) { color: #fff; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.3); }
+:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai):hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.6); }
 
 /* ---- chrome ---- */
 .jp-hud {
   position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
   padding: 14px clamp(16px, 3vw, 36px); pointer-events: none;
-  font: 12px/1 var(--f-dot); letter-spacing: 0.14em; color: var(--cha);
+  font: 500 13px/1 var(--font-ui); color: var(--c-mute);
 }
 .jp-index { position: absolute; z-index: 3; left: clamp(10px, 2.4vw, 30px); bottom: 14px; display: flex; gap: 2px; }
 .jp-index button {
   position: relative; display: flex; align-items: baseline; gap: 6px; padding: 10px 10px 16px;
   border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s;
-  font: 12px/1 var(--f-dot) !important; letter-spacing: 0.12em !important; color: var(--sumi);
+  font: 500 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: var(--sumi);
 }
 .jp-index button span { color: var(--shu); }
-.jp-index button b { font-weight: 400; text-transform: uppercase; }
+.jp-index button b { font-weight: 600; }
 .jp-index button i { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(19,26,51,0.14); }
 .jp-index button i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
 .jp-index button.is-on, .jp-index button:hover, .jp-index button:focus-visible { opacity: 1; }
 .jp-hint {
   position: absolute; z-index: 3; left: 50%; bottom: 20px; translate: -50% 0;
   display: flex; align-items: center; gap: 10px; pointer-events: none;
-  font: 12px/1 var(--f-dot); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sumi);
+  font: 500 13px/1 var(--font-ui); color: var(--c-mute);
 }
-.jp-hint::after { content: ''; width: 2px; height: 26px; background: var(--sumi); animation: jp-drip 1.6s ease-in-out infinite; transform-origin: top; }
+.jp-hint::after { content: ''; width: 1px; height: 26px; background: var(--c-mute); animation: jp-drip 1.6s ease-in-out infinite; transform-origin: top; }
 @keyframes jp-drip { 0% { scale: 1 0; } 50% { scale: 1 1; } 100% { scale: 1 0; transform-origin: bottom; } }
 .jp-flash { position: absolute; inset: 0; z-index: 4; background: var(--kami); opacity: 0; pointer-events: none; }
-.jp-grain {
-  position: absolute; inset: -40%; z-index: 5; pointer-events: none; opacity: 0.55;
-  background: var(--paper-grain); animation: jp-grain 0.9s steps(5) infinite;
-}
-@keyframes jp-grain {
-  0% { translate: 0 0; } 20% { translate: -4% 3%; } 40% { translate: 3% -5%; }
-  60% { translate: -2% -3%; } 80% { translate: 5% 2%; } 100% { translate: 0 0; }
-}
-
 /* ============================================================================
    2b · LITE — phones and reduced motion: no stage, the chapters as a list
    ========================================================================== */
-.jp-lite { display: none; padding: 40px 16px 64px; background: var(--paper-grain), var(--washi-2); }
-.jp-lite-h { margin: 0 0 30px; text-align: center; font: 400 clamp(30px, 8vw, 46px)/1 var(--f-display) !important; color: var(--sumi); }
-.jp-lite-list { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; display: grid; gap: 30px; }
-.jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 28px; margin: 8px 0 6px; }
+.jp-lite { display: none; padding: 40px 16px 64px; background: var(--c-bg); }
+.jp-lite-h { margin: 0 0 24px; text-align: center; font: 800 clamp(28px, 7vw, 40px)/1.05 var(--font-display) !important; letter-spacing: -0.02em; color: var(--sumi); }
+.jp-lite-list { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; display: grid; gap: 16px; }
+.jp-lite-list .jp-ch-in { box-shadow: var(--e-1); }
+.jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 24px; margin: 8px 0 6px; }
 .jp-lite-list .jp-ch-in p { min-height: 0; font-size: 14.5px; }
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
   .jp-hero { display: none; }
@@ -533,7 +478,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* ============================================================================
-   3 · ALSO INSIDE — an aizome (indigo-dyed) panel with seigaiha waves
+   3 · ALSO INSIDE — an indigo panel with seigaiha waves
    ========================================================================== */
 .jp-more {
   position: relative; padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 48px) clamp(64px, 8vw, 120px);
@@ -542,98 +487,59 @@ html.lenis, html.lenis body { height: auto; }
     linear-gradient(180deg, rgba(10,14,28,0.5), transparent 26%, transparent 74%, rgba(10,14,28,0.45)),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cdefs%3E%3Cg id='s'%3E%3Ccircle r='40' fill='%230e1c40'/%3E%3Ccircle r='33'/%3E%3Ccircle r='25'/%3E%3Ccircle r='17'/%3E%3Ccircle r='9'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.075' stroke-width='1.6'%3E%3Cuse href='%23s' x='0' y='-40'/%3E%3Cuse href='%23s' x='80' y='-40'/%3E%3Cuse href='%23s' x='40' y='-20'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='80' y='0'/%3E%3Cuse href='%23s' x='40' y='20'/%3E%3Cuse href='%23s' x='0' y='40'/%3E%3Cuse href='%23s' x='80' y='40'/%3E%3Cuse href='%23s' x='40' y='60'/%3E%3Cuse href='%23s' x='0' y='80'/%3E%3Cuse href='%23s' x='80' y='80'/%3E%3C/g%3E%3C/svg%3E");
 }
-.jp-more-head {
-  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px;
-  width: min(1180px, 100%); margin: 0 auto 34px;
-}
-.jp-more-kick { order: 2; font: 13px/1.2 var(--f-dot); letter-spacing: 0.22em; text-transform: uppercase; color: var(--yama); }
-.jp-more-head h2 {
-  margin: 0; font: 400 clamp(44px, 7vw, 104px)/0.92 var(--f-display) !important; color: var(--kami);
-  text-shadow: 6px 6px 0 var(--shu);
-}
-.jp-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; width: min(1180px, 100%); margin: 0 auto; }
+.jp-more-head { display: grid; gap: 10px; width: min(1180px, 100%); margin: 0 auto 36px; }
+.jp-more-kick { order: 2; font: 400 17px/1.5 var(--font-ui); color: #b9c3de; }
+.jp-more-head h2 { margin: 0; font: 800 clamp(32px, 3.6vw, 46px)/1.05 var(--font-display) !important; letter-spacing: -0.025em; color: #fff; }
+.jp-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; width: min(1180px, 100%); margin: 0 auto; }
 .jp-tile {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 258px; padding: 22px 22px 20px;
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 248px; padding: 24px;
   color: var(--sumi) !important; text-decoration: none !important; overflow: hidden;
-  background: var(--paper-grain), var(--kami); border: 2.5px solid var(--sumi); border-radius: var(--hand);
-  box-shadow: 7px 7px 0 rgba(6,9,20,0.55);
-  transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s;
+  background: #fff; border-radius: var(--r-lg); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.7);
+  transition: translate 0.2s ease, box-shadow 0.2s ease;
 }
-.jp-tile:hover { translate: -3px -4px; box-shadow: 10px 11px 0 var(--shu); }
-.jp-tile h3 { margin: auto 0 0; font: 400 26px/1.05 var(--f-display) !important; color: var(--sumi); }
-.jp-tile p { margin: 0; font: 500 14.5px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
-.jp-tile-go { margin-top: 6px; font: 12.5px/1 var(--f-dot); letter-spacing: 0.1em; color: var(--shu); }
+.jp-tile:hover { translate: 0 -3px; box-shadow: 0 32px 60px -28px rgba(0, 0, 0, 0.85); }
+.jp-tile h3 { margin: auto 0 0; font: 700 22px/1.15 var(--font-display) !important; letter-spacing: -0.015em; color: var(--sumi); }
+.jp-tile p { margin: 0; font: 400 14.5px/1.55 var(--font-ui); color: var(--sumi-2); }
+.jp-tile-go { margin-top: 6px; font: 600 14px/1 var(--font-ui); color: var(--shu); }
 .jp-tile-big { line-height: 1; }
 .t-dex, .t-free { grid-column: span 2; }
 
 /* each tile sets its headline its own way */
-.t-dex .jp-tile-big {                              /* dot-matrix numerals */
-  font: 400 clamp(66px, 8.4vw, 124px)/0.86 var(--f-dot); letter-spacing: 0; color: var(--shu);
-  -webkit-text-stroke: 1.5px var(--shu); text-shadow: 4px 4px 0 var(--sumi);
-}
-.t-friends .jp-tile-big {                          /* a handle, handwritten */
-  align-self: flex-start; padding: 2px 10px 4px; rotate: -4deg;
-  font: 400 clamp(32px, 3.2vw, 44px)/1 var(--f-hand); color: var(--ai);
-  background: linear-gradient(transparent 58%, rgba(247,197,58,0.6) 58% 92%, transparent 92%);
-}
-.t-coins .jp-tile-big {                            /* a ticker, outlined like a coin stamp */
-  font: 400 clamp(38px, 3.9vw, 56px)/1 var(--f-display); color: var(--yama);
-  -webkit-text-stroke: 2px var(--sumi); text-shadow: 4px 4px 0 var(--sumi);
-}
-.t-port .jp-tile-big {                             /* a coin */
-  display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%;
-  color: var(--kami); background: var(--matcha); border: 2.5px solid var(--sumi);
-  box-shadow: inset 0 0 0 5px rgba(255,255,255,0.25), 4px 4px 0 var(--sumi);
-}
-.jp-tile-tags { display: flex; flex-wrap: wrap; gap: 8px; }  /* lab: mechanics stamped like labels */
-.jp-tile-tags i {
-  padding: 6px 10px 5px; font: 400 19px/1 var(--f-display); font-style: normal; color: var(--kami);
-  background: var(--shu); border: 2px solid var(--sumi); border-radius: 6px; box-shadow: 3px 3px 0 var(--sumi); rotate: -3deg;
-}
-.jp-tile-tags i:nth-child(2) { background: var(--ai); rotate: 2deg; }
-.jp-tile-tags i:nth-child(3) { color: var(--sumi); background: var(--yama); rotate: -1deg; }
-.t-free { background: var(--paper-grain), var(--yama); }
-.t-free p { max-width: 60%; color: var(--sumi); }
-.jp-tile-stamp {                                   /* a round seal */
-  position: absolute; right: 26px; top: 50%; display: grid; place-items: center;
-  width: clamp(110px, 11vw, 150px); aspect-ratio: 1; translate: 0 -50%; rotate: 12deg; border-radius: 50%;
-  font: 400 clamp(15px, 1.5vw, 20px)/1.15 var(--f-dot); letter-spacing: 0.08em; text-align: center; color: var(--shu);
-  border: 4px double var(--shu); box-shadow: 0 0 0 3px var(--yama), 0 0 0 5px var(--shu);
-  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
-}
+.t-dex .jp-tile-big { font: 800 clamp(56px, 6.4vw, 92px)/0.9 var(--font-display); letter-spacing: -0.04em; color: var(--shu); }
+.t-friends .jp-tile-big { align-self: flex-start; font: 700 clamp(28px, 2.6vw, 36px)/1 var(--font-display); letter-spacing: -0.02em; color: var(--ai); }
+.t-coins .jp-tile-big { font: 800 clamp(34px, 3.4vw, 48px)/1 var(--font-display); letter-spacing: -0.03em; color: var(--sumi); }
+.t-port .jp-tile-big { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; color: var(--c-green); background: var(--c-green-soft); }
+.jp-tile-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.jp-tile-tags i { padding: 7px 12px; font: 600 14px/1 var(--font-ui); font-style: normal; color: var(--c-red); background: var(--c-red-soft); border-radius: 999px; }
+.jp-tile-tags i:nth-child(2) { color: var(--c-blue-2); background: var(--c-blue-soft); }
+.jp-tile-tags i:nth-child(3) { color: #7a5c00; background: var(--c-yellow-soft); }
+.t-free { background: var(--yama); }                  /* the one Pokémon-yellow tile */
+.t-free p { max-width: 52ch; color: var(--sumi); }
+.t-free .jp-tile-go { color: var(--sumi); }
+.jp-tile-stamp { align-self: flex-start; padding: 7px 12px; font: 700 13px/1 var(--font-ui); color: var(--sumi); background: #fff; border-radius: 999px; }
 
 /* ============================================================================
-   FOOTER — sumi ink panel with a feature ticker
+   FOOTER — ink panel
    ========================================================================== */
 .jp-foot { position: relative; color: var(--kami); background: var(--sumi); overflow: hidden; }
-.jp-foot::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
-  background: radial-gradient(circle, rgba(255,255,255,0.12) 0 1.1px, transparent 1.6px) 0 0 / 12px 12px;
-  -webkit-mask: linear-gradient(180deg, #000, transparent 70%); mask: linear-gradient(180deg, #000, transparent 70%);
-}
-.jp-foot-ticker { overflow: hidden; border-block: 2.5px solid var(--sumi); background: var(--shu); color: var(--kami); }
-.jp-foot-ticker > div { display: flex; width: max-content; animation: jp-marquee 38s linear infinite; }
-.jp-foot-ticker span { padding: 12px 0; font: 15px/1 var(--f-dot); letter-spacing: 0.18em; white-space: pre; }
-@keyframes jp-marquee { to { transform: translateX(-50%); } }
 .jp-foot-in {
   position: relative; display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(28px, 6vw, 90px);
   width: min(1180px, 100%); margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(20px, 5vw, 60px) 40px;
 }
 .jp-foot-brand { display: flex; gap: clamp(16px, 3vw, 36px); align-items: flex-start; }
-.jp-foot-logo { margin: 0; font: 400 clamp(34px, 5.4vw, 70px)/0.95 var(--f-display); color: var(--kami); }
+.jp-foot-logo { margin: 0; font: 800 clamp(26px, 2.6vw, 34px)/1.1 var(--font-display); letter-spacing: -0.02em; color: #fff; }
 .jp-foot-logo em { font-style: normal; color: var(--shu); }
-.jp-foot-tag { margin: 18px 0 22px; font: 17px/1.4 var(--f-hand); color: #b7c0da; }
+.jp-foot-tag { margin: 12px 0 22px; font: 400 16px/1.5 var(--font-ui); color: #b7c0da; }
 .jp-foot-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-content: start; }
-.jp-foot-nav h4 { margin: 0 0 14px; font: 13px/1 var(--f-dot) !important; letter-spacing: 0.14em; color: #8f9bbb; }
-.jp-foot-nav a { display: block; padding: 5px 0; font: 600 15px/1.3 'Inter', system-ui, sans-serif; color: var(--kami); }
+.jp-foot-nav h4 { margin: 0 0 12px; font: 600 13px/1 var(--font-ui) !important; color: #8f9bbb; }
+.jp-foot-nav a { display: block; padding: 5px 0; font: 500 15px/1.3 var(--font-ui); color: #fff; }
 .jp-foot-nav a:hover { color: var(--yama); text-decoration: none; }
 .jp-foot-base {
   position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 5vw, 60px) 110px;
-  border-top: 1.5px dashed rgba(255,255,255,0.25);
-  font: 11px/1.5 var(--f-dot); letter-spacing: 0.06em; color: #8a96b6;
+  width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 5vw, 60px) 48px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font: 400 13px/1.5 var(--font-ui); color: #8a96b6;
 }
-.jp-foot-base svg { width: 26px; height: 26px; }
 
 /* ============================================================================
    TABLETS + PHONES
@@ -651,16 +557,15 @@ html.lenis, html.lenis body { height: auto; }
   .jp-live-stats li, .jp-live-sale { padding-left: 12px; }
   .jp-live-search { order: 9; width: 100%; margin: 2px 0 0; }
   .jp-promo { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 22px 16px 14px; }
-  .jp-emblem-word { font-size: 11.4vw; -webkit-text-stroke-width: 2px; filter: drop-shadow(0 3px 0 #050d26); }
-  .jp-emblem-top, .jp-emblem-tag { font-size: 11px; }
+  .jp-emblem-word { font-size: 10vw; }
   .jp-copy h2 { font-size: 34px !important; }
   .jp-copy p { font-size: 15.5px; }
   .jp-promo-cta { flex-wrap: nowrap; gap: 10px; }
   .jp-art-stack { min-height: 0; height: min(88vw, 380px); }
   .jp-chip { padding: 7px 11px 6px; font-size: 12.5px; }
-  .jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { font-size: 26px; border-width: 4px; }
-  .a-battle .vs { width: 76px; height: 76px; margin: -38px 0 0 -38px; font-size: 34px; }
-  .a-collect .seal { width: 78px; height: 78px; font-size: 12px; }
+  .jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { padding: 8px 14px; font-size: 17px; }
+  .a-battle .vs { width: 64px; height: 64px; margin: -32px 0 0 -32px; font-size: 24px; }
+  .a-collect .seal { width: 76px; height: 76px; font-size: 11px; }
   .jp-fsearch { padding: 9px 13px; font-size: 13px; }
   .a-launch .jp-coin { left: 2%; top: 30%; }
   .a-launch .l1 { top: 42%; height: 64%; }
@@ -677,20 +582,19 @@ html.lenis, html.lenis body { height: auto; }
   .jp-proof li + li { border-top: 1px solid rgba(255, 255, 255, 0.1); }
 
   .jp-lock { gap: 8px; }
-  .jp-lock-a, .jp-lock-b { font-size: 11px; letter-spacing: 0.2em; padding: 6px 6px 5px 8px; }
-  .jp-hanko { width: 44px; height: 44px; font-size: 9px; }
+  .jp-lock-a, .jp-lock-b { padding: 6px 10px; font-size: 12px; }
+  .jp-hanko { width: 44px; height: 44px; font-size: 9.5px; border-radius: 11px; }
   .jp-end { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; }
   .jp-end p { max-width: none; padding: 9px 12px; font-size: 13.5px; }
   .jp-end .jp-cta { justify-content: center; flex-wrap: nowrap; gap: 10px; }
-  .jp-btn { padding: 11px 12px 10px; font-size: 13px; letter-spacing: 0.02em; }
+  .jp-btn { min-height: 42px; padding: 0 14px; font-size: 14px; }
 
   .jp-more-head { margin-bottom: 26px; }
   .jp-more-kick { order: 0; }
   .jp-bento { grid-template-columns: 1fr; gap: 18px; }
   .t-dex, .t-free { grid-column: auto; }
   .jp-tile { min-height: 0; }
-  .t-free p { max-width: none; padding-right: 96px; }
-  .jp-tile-stamp { right: 14px; top: 26px; width: 92px; translate: none; font-size: 12px; }
+  .t-free p { max-width: none; }
 
   .jp-foot-in { grid-template-columns: 1fr; }
   .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
@@ -702,6 +606,6 @@ html.lenis, html.lenis body { height: auto; }
   .jp-promo-ctrl { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jp-grain, .jp-foot-ticker > div, .jp-hint::after { animation: none; }
+  .jp-hint::after { animation: none; }
   .jp-copy, .jp-art { transition: none; }
 }

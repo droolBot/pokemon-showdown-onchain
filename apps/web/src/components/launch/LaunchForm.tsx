@@ -147,9 +147,7 @@ export function LaunchForm({
   return (
     <section id="form" className="ow-sec">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ DBC LAUNCH</span>
-        <h2 className="ow-h2">{embedded ? `Launch this mechanic vs ${QUOTE_SYMBOL}` : `Launch a token · paired vs ${QUOTE_SYMBOL}`}</h2>
-        <span className="ow-rule" />
+        <h2 className="ow-h2">{embedded ? 'Launch a coin with this mechanic' : 'Coin details'}</h2>
       </div>
 
       {!status && <p className="ow-empty">Checking the launchpad config…</p>}
@@ -162,7 +160,7 @@ export function LaunchForm({
       )}
 
       {configReady && !publicKey && (
-        <p className="ow-empty">Connect a mainnet wallet. You sign the pool transaction; the server builds it.</p>
+        <p className="ow-empty">Connect a wallet to launch. You sign the pool transaction; the server builds it.</p>
       )}
 
       <div className="ow-form">
@@ -175,7 +173,7 @@ export function LaunchForm({
           <input value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder="e.g. FOX" maxLength={10} />
         </label>
         <label className="ow-field">
-          <span>Reserve card · Pokémon</span>
+          <span>Reserve card</span>
           <input value={reserveTarget} onChange={(e) => setReserveTarget(e.target.value)} placeholder="e.g. Charizard" maxLength={24} />
           <small>
             {RESERVE_FEE_BPS / 100}% of the trading fees your coin earns automatically buy the cheapest{PAD_ON_DEVNET ? '' : ' graded'}{' '}
@@ -190,7 +188,7 @@ export function LaunchForm({
         <label className="ow-field">
           <span>Image</span>
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onImage(e.target.files?.[0])} />
-          <small>PNG, JPG, or WEBP · up to 800KB</small>
+          <small>PNG, JPG or WEBP, up to 800 KB</small>
         </label>
         <div className="ow-form-row">
           <label className="ow-field">

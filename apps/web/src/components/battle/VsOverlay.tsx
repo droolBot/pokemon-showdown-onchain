@@ -62,7 +62,7 @@ export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, o
           {mode === 'searching' ? (
             <>
               <Pokeball size={72} spin className="vsov-ball" />
-              <span className="vsov-vs-label">SEARCHING…</span>
+              <span className="vsov-vs-label">Searching…</span>
             </>
           ) : (
             <span className="vsov-vs">VS</span>
@@ -74,7 +74,7 @@ export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, o
       <div className="vsov-footer">
         {mode === 'searching' ? (
           <>
-            <span className="vsov-marquee">WAITING FOR A TRAINER WITH AN EQUAL STAKE — HANG TIGHT…</span>
+            <span className="vsov-marquee">Waiting for a trainer with the same stake…</span>
             {onCancel && (
               <button type="button" className="btn secondary" onClick={onCancel}>
                 Cancel search
@@ -82,7 +82,7 @@ export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, o
             )}
           </>
         ) : (
-          <span className="vsov-marquee hot">TERMS LOCKED — BATTLE STARTING…</span>
+          <span className="vsov-marquee hot">Terms locked. The battle is starting…</span>
         )}
       </div>
     </div>

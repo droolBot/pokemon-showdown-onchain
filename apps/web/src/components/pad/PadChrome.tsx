@@ -39,12 +39,10 @@ export function PadNav() {
 }
 
 export function PadFrame({
-  kicker,
   title,
   lede,
   children,
 }: {
-  kicker: string;
   title: string;
   lede?: string;
   children: React.ReactNode;
@@ -54,7 +52,6 @@ export function PadFrame({
       <div className="ow-wrap">
         <PadNav />
         <header className="ow-sec-head pad-head">
-          <span className="ow-sec-kicker">{kicker}</span>
           <h1 className="ow-h2">{title}</h1>
           {lede ? <p className="pad-lede">{lede}</p> : null}
         </header>

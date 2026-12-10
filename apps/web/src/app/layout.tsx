@@ -4,7 +4,6 @@ import './premium.css';
 import './pokedex/pokedex.css';
 import './overworld.css';
 import './theme-global.css';
-import './washi.css';
 import { Providers } from '@/components/Providers';
 import { AppDataProvider } from '@/components/AppDataProvider';
 import { NavBar } from '@/components/NavBar';
@@ -28,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#f5f4f1' };
+export const viewport: Viewport = { themeColor: '#f4f5f8' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,10 +35,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Japanese display / dot-matrix / brush / hand fonts for the washi theme (washi.css) */}
+        {/* M PLUS 1 (headings, figures) + Inter (UI) — see theme-global.css */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kurenaido&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=M+PLUS+1:wght@500..800&display=swap"
         />
       </head>
       <body>

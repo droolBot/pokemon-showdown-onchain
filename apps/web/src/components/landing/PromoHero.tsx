@@ -13,7 +13,7 @@ import { cardImage } from './cards';
  *    promise, one sentence of proof and a prop where real cards act it out. "Connect & play"
  *    never rotates away. Rotation crossfades, pauses on hover/focus, has a pause button, and
  *    is off on phones and with reduced motion (tabs still switch slides);
- *  - a proof row of guarantees, then a gold foil rule.
+ *  - a proof row of guarantees.
  */
 
 const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
@@ -86,7 +86,7 @@ const ART: Record<string, ReactNode> = {
       <Card id="base1-2" className="b2" />
       <span className="jp-stamp vs">VS</span>
       <span className="jp-chip k1"><Icon name="lock" size={15} /> 1 SOL held in escrow</span>
-      <span className="jp-stamp win">WIN</span>
+      <span className="jp-stamp win">Won</span>
     </>
   ),
   collect: (
@@ -95,7 +95,7 @@ const ART: Record<string, ReactNode> = {
         <span className="jp-slab-l"><b>Pikachu ex</b><i>2024 Surging Sparks #238</i></span>
         <Card id="sv8-238" />
       </div>
-      <span className="jp-stamp seal">IN THE<br />VAULT</span>
+      <span className="jp-stamp seal">In the<br />vault</span>
       <span className="jp-chip k1"><Icon name="wallet" size={15} /> cNFT in your wallet</span>
       <span className="jp-chip k2"><Icon name="sword" size={15} /> Battles as Pikachu</span>
     </>
@@ -106,7 +106,7 @@ const ART: Record<string, ReactNode> = {
       <figure className="jp-lot m1"><Card id="base1-10" /><figcaption>0.06 SOL</figcaption></figure>
       <figure className="jp-lot m3"><Card id="swsh12-186" /><figcaption>0.15 SOL</figcaption></figure>
       <figure className="jp-lot m2"><Card id="sv3pt5-199" /><figcaption>0.30 SOL</figcaption></figure>
-      <span className="jp-stamp sold">SOLD</span>
+      <span className="jp-stamp sold">Sold</span>
     </>
   ),
   // coin → its card reserve fills from trading fees → the reserve buys the card
@@ -119,7 +119,7 @@ const ART: Record<string, ReactNode> = {
         <span>Half of the trading fees</span>
       </div>
       <Card id="sv3pt5-199" className="l1" />
-      <span className="jp-stamp bought">BOUGHT</span>
+      <span className="jp-stamp bought">Bought</span>
     </>
   ),
 };
@@ -208,9 +208,9 @@ export function PromoHero({ net }: { net: string }) {
       >
         <div className="jp-promo-main">
           <h1 className="jp-emblem" aria-label="Pokémon Showdown Onchain">
-            <span className="jp-emblem-top" aria-hidden>POKÉMON</span>
+            <span className="jp-emblem-top" aria-hidden>Pokémon</span>
             <span className="jp-emblem-word" aria-hidden>SH<Ball />WDOWN</span>
-            <span className="jp-emblem-tag" aria-hidden>ONCHAIN</span>
+            <span className="jp-emblem-tag" aria-hidden>Onchain</span>
           </h1>
           <div className="jp-copy-stack">
             {slides.map((s, i) => (
@@ -280,7 +280,6 @@ export function PromoHero({ net }: { net: string }) {
           </li>
         ))}
       </ul>
-      <div className="jp-foil" aria-hidden />
     </header>
   );
 }

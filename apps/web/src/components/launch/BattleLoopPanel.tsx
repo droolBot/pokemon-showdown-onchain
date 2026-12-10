@@ -57,9 +57,7 @@ export function BattleLoopPanel() {
   return (
     <section id="arena-loop" className="ow-sec ow-arena-loop">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ ARENA LOOP (downstream)</span>
         <h2 className="ow-h2">And these cards can fight</h2>
-        <span className="ow-rule" />
       </div>
 
       <p className="ow-arena-lede">
@@ -70,7 +68,7 @@ export function BattleLoopPanel() {
 
       <div className="ow-arena-grid">
         <div className="ow-arena-card">
-          <span className="ow-mech-tag">MASCOT FIGHTER</span>
+          <span className="ow-mech-tag">Mascot fighter</span>
           <h3>{mascot.species}</h3>
           <div className="ow-cp-meter">
             <motion.div className="ow-cp-fill" animate={{ width: `${Math.min(100, (mascot.cp / 1200) * 100)}%` }} />
@@ -84,7 +82,7 @@ export function BattleLoopPanel() {
         </div>
 
         <div className="ow-arena-card">
-          <span className="ow-mech-tag">LIVE RAID (gym)</span>
+          <span className="ow-mech-tag">Live raid (gym)</span>
           <h3>{raid.attackerLaunchId} vs {raid.defenderLaunchId}</h3>
           <div className="ow-raid">
             <div className="ow-raid-tickets">
@@ -107,7 +105,7 @@ export function BattleLoopPanel() {
         </div>
 
         <div className="ow-arena-card">
-          <span className="ow-mech-tag">BATTLE → SPINS</span>
+          <span className="ow-mech-tag">Battle → spins</span>
           <h3>Win battles → earn spins</h3>
           <div className="ow-raid">
             <div className="ow-raid-tickets">

@@ -35,7 +35,7 @@ export default function PortfolioPage() {
   }, [publicKey]);
 
   return (
-    <PadFrame kicker="■ PORTFOLIO" title="Your coins" lede="Balances of pad coins in the connected wallet.">
+    <PadFrame title="Your coins" lede="Balances of pad coins in the connected wallet.">
       {!publicKey && (
         <p className="ow-empty">Connect a wallet to see coins you hold. Nothing is loaded until you do.</p>
       )}

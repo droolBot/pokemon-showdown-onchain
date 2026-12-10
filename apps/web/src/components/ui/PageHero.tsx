@@ -2,14 +2,12 @@ import type { ReactNode } from 'react';
 import { FadeIn } from '@/components/motion';
 
 export function PageHero({
-  kicker,
   title,
   subtitle,
   stats,
   actions,
   banner,
 }: {
-  kicker?: string;
   title: string;
   subtitle?: string;
   stats?: { label: string; value: string }[];
@@ -19,7 +17,6 @@ export function PageHero({
   return (
     <FadeIn>
       <header className="page-hero">
-        {kicker && <span className="page-hero-kicker">{kicker}</span>}
         <div className="page-hero-head">
           <div>
             <h1 className="page-hero-title">{title}</h1>

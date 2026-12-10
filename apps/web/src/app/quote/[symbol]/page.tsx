@@ -29,7 +29,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ symbol: 
 
   if (!known) {
     return (
-      <PadFrame kicker="■ QUOTE" title="Quote not listed">
+      <PadFrame title="Quote not listed">
         <p className="ow-empty">
           {rawSymbol} is not a quote on this pad. Launches pair with SV151 only.{' '}
           <Link href="/quote">Back to the quote</Link>
@@ -39,7 +39,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ symbol: 
   }
 
   return (
-    <PadFrame kicker="■ QUOTE" title="SV151" lede="The quote mint for every pool on the shared config.">
+    <PadFrame title="SV151" lede="The quote mint for every pool on the shared config.">
       {PAD_ON_DEVNET && (
         <p className="ow-empty">
           The pad is on devnet, so coins pair with free test SOL for now. SV151 below is the token every coin

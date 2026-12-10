@@ -34,7 +34,7 @@ export function UsernamePanel() {
 
   const v = input.trim();
   return (
-    <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 760 }}>
+    <Panel variant="game" pad="lg" className="stack">
       <div>
         <h3 style={{ margin: '0 0 4px' }}>Trainer name</h3>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>

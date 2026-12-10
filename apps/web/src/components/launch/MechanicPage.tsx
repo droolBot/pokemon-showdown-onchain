@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { Icon } from '@/components/Icon';
 import { useNetwork } from '@/components/Providers';
 import type { MechanicDemoProps } from '@/lib/launch/registry';
 import {
@@ -55,25 +54,20 @@ export function MechanicPage({ slug }: { slug: string }) {
 
   return (
     <div className="ow ow-launch ow-mechanic-page">
-      <div className="ow-bg" aria-hidden><span className="ow-burst" /></div>
       <div className="ow-wrap">
         <div className="ow-strip">
           <div className="ow-strip-side">
-            <Link href="/launch-lab" className="ow-back">← All mechanics</Link>
+            <Link href="/launch-lab" className="ow-back">All mechanics</Link>
           </div>
           <div className="ow-strip-side">
-            <span style={{ color: 'var(--ow-ink)' }}>
-              {String(n).padStart(2, '0')} / {String(MECHANIC_ROUTES.length).padStart(2, '0')}
+            <span>
+              {n} of {MECHANIC_ROUTES.length}
             </span>
-            <span style={{ color: 'var(--ow-ink)' }}>/{slug}</span>
           </div>
         </div>
 
         <section className="ow-sec ow-mechanic-hero">
-          <p className="ow-eyebrow">
-            <span className="sq" /> {mechanic.meta.category.toUpperCase()} <span className="sep">//</span> <b>{mechanic.meta.name}</b>
-          </p>
-          <h1 className="ow-title ow-title-sm">{mechanic.meta.name}<span className="period">.</span></h1>
+          <h1 className="ow-title ow-title-sm">{mechanic.meta.name}</h1>
           <p className="ow-lede">{mechanic.meta.description}</p>
         </section>
 
@@ -109,12 +103,12 @@ export function MechanicPage({ slug }: { slug: string }) {
         <RevenuePanel cluster={cluster} />
 
         <div className="ow-mech-actions ow-back-row">
-          <Link href="/launch-lab" className="ow-btn ow-btn-ghost"><Icon name="link" size={14} /> Back to all mechanics</Link>
+          <Link href="/launch-lab" className="ow-btn ow-btn-ghost">Back to all mechanics</Link>
         </div>
 
         <footer className="ow-footer">
-          <span>© {new Date().getFullYear()} SV151 Launchpad · 16-bit edition</span>
-          <span>Meteora DBC · Collector Crypt · Phygitals · Tensor · Magic Eden</span>
+          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain</span>
+          <span>Built with Meteora, Collector Crypt, Phygitals, Tensor and Magic Eden</span>
         </footer>
       </div>
     </div>

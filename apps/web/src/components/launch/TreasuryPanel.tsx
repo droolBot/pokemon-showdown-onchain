@@ -51,9 +51,7 @@ export function TreasuryPanel({ cluster }: { cluster: 'mainnet-beta' | 'devnet' 
   return (
     <section id="treasury" className="ow-sec">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ TREASURY</span>
         <h2 className="ow-h2">Fees → gacha spins → real cards</h2>
-        <span className="ow-rule" />
       </div>
 
       <div className="ow-treasury-flow">

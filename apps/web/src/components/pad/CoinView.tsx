@@ -215,7 +215,7 @@ export function CoinView({ mint }: { mint: string }) {
 
   if (missing) {
     return (
-      <PadFrame kicker="■ COIN" title="Not listed">
+      <PadFrame title="Not listed">
         <p className="ow-empty">
           This mint is not a launch on this pad. <Link href="/markets">Back to markets</Link>
         </p>
@@ -226,7 +226,7 @@ export function CoinView({ mint }: { mint: string }) {
   const progress = coin?.migrated ? 1 : coin?.curveProgress ?? 0;
 
   return (
-    <PadFrame kicker="■ COIN" title={coin ? `${coin.name} · ${coin.symbol}` : 'Loading coin'} lede={coin?.description || `Paired with ${QUOTE_SYMBOL} on a Meteora bonding curve.`}>
+    <PadFrame title={coin ? `${coin.name} · ${coin.symbol}` : 'Loading coin'} lede={coin?.description || `Paired with ${QUOTE_SYMBOL} on a Meteora bonding curve.`}>
       {err && <p className="ow-empty">{err}</p>}
       {!coin && !err && <p className="ow-empty">Loading coin…</p>}
       {coin && (

@@ -29,7 +29,7 @@ export default function StatsPage() {
   const graduated = markets.filter((m) => m.migrated).length;
   const filling = markets.filter((m) => !m.migrated && (m.curveProgress ?? 0) > 0).length;
   return (
-    <PadFrame kicker="■ STATS" title="Pad stats" lede={`Counts from pools this app can read on ${PAD_ON_DEVNET ? 'devnet' : 'mainnet'}.`}>
+    <PadFrame title="Pad stats" lede={`Counts from pools this app can read on ${PAD_ON_DEVNET ? 'devnet' : 'mainnet'}.`}>
       {err && <p className="ow-empty">{err}</p>}
       {board?.indexNote && <p className="ow-empty">{board.indexNote}</p>}
       {!board && !err && <p className="ow-empty">Loading stats…</p>}

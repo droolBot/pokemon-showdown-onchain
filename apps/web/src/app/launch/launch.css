@@ -10,92 +10,92 @@
 /* ---- launch form ---- */
 .ow-form {
   display: grid; gap: 16px; max-width: 720px;
-  border: 3px solid var(--ow-ink); background: var(--ow-card);
+  border: 1px solid var(--c-line); background: var(--ow-card);
   padding: 26px 24px; box-shadow: var(--ow-shadow-lg);
 }
 .ow-form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.ow-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--ow-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-ink-2); }
+.ow-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--ow-mono); font-size: 12.5px; color: var(--ow-ink-2); }
 .ow-field span { color: var(--ow-mut); }
 .ow-field input, .ow-field select {
   font-family: var(--ow-pixel); font-size: 15px; text-transform: none; letter-spacing: 0;
-  color: var(--ow-ink); background: var(--ow-parch-2); border: 3px solid var(--ow-ink); padding: 9px 11px; outline: none;
+  color: var(--ow-ink); background: var(--ow-parch-2); border: 1px solid var(--c-line); padding: 9px 11px; outline: none;
 }
 .ow-field input:focus, .ow-field select:focus { background: #fff; }
 .ow-field small { color: var(--ow-mut); text-transform: none; letter-spacing: 0; font-family: 'Inter', sans-serif; font-size: 11px; }
 .ow-field input[type='range'] { padding: 0; background: transparent; border: 0; }
 
-.ow-launch-addrs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); word-break: break-all; }
+.ow-launch-addrs { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--ow-ink-2); word-break: break-all; }
 .ow-launch-addrs b { color: var(--ow-red); }
 
 /* leftover tab styles from a retired in-page selector — unused, kept so older class names do not 404 in CSS */
 .ow-mech-tabs {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
-  border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow); background: var(--ow-card);
+  border: 1px solid var(--c-line); box-shadow: var(--ow-shadow); background: var(--ow-card);
 }
 .ow-mech-tab {
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-  padding: 12px 12px; cursor: pointer; background: var(--ow-card); border: 0; border-right: 3px solid var(--ow-ink);
-  border-bottom: 3px solid var(--ow-ink); text-align: left; transition: background 0.08s steps(2);
+  padding: 12px 12px; cursor: pointer; background: var(--ow-card); border: 0; border-right: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line); text-align: left; transition: background 0.08s ease;
 }
 .ow-mech-tab:nth-child(5n) { border-right: 0; }
 .ow-mech-tab:nth-child(n+6) { border-bottom: 0; }
 .ow-mech-tab:hover { background: var(--ow-parch-2); }
 .ow-mech-tab.active { background: var(--ow-red); color: #fff; }
 .ow-mech-tab.active .ow-mech-tab-cat { color: rgba(255,255,255,0.8); }
-.ow-mech-tab-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-mech-tab-n { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-mech-tab.active .ow-mech-tab-n { color: rgba(255,255,255,0.85); }
 .ow-mech-tab-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
-.ow-mech-tab-cat { font-family: var(--ow-mono); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ow-mut); }
+.ow-mech-tab-cat { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 
 .ow-mech-stage {
-  margin-top: 18px; border: 3px solid var(--ow-ink); background: var(--ow-card);
+  margin-top: 18px; border: 1px solid var(--c-line); background: var(--ow-card);
   box-shadow: var(--ow-shadow-lg); padding: 24px 22px; min-height: 240px;
 }
 
 /* ---- mechanic card (shared by all mechanic demos) ---- */
 .ow-mech { display: grid; gap: 16px; }
 .ow-mech-head { display: flex; flex-direction: column; gap: 6px; }
-.ow-mech-tag { font-family: var(--ow-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--ow-red); text-transform: uppercase; }
+.ow-mech-tag { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
 .ow-mech-head h3 { font-family: var(--ow-pixel); font-weight: 700; font-size: 26px; margin: 0; color: var(--ow-ink); }
 .ow-mech-head p { font-size: 13.5px; line-height: 1.6; color: var(--ow-ink-2); margin: 0; max-width: 620px; }
-.ow-mech-head code { font-family: var(--ow-mono); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 1px 5px; font-size: 11px; }
+.ow-mech-head code { font-family: var(--font-mono); background: var(--ow-parch-2); border: 1px solid var(--c-line); padding: 1px 5px; font-size: 12.5px; }
 .ow-mech-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.ow-mech-status { font-family: var(--ow-mono); font-size: 11px; color: var(--ow-ink-2); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 8px 10px; word-break: break-word; }
+.ow-mech-status { font-family: var(--ow-mono); font-size: 12.5px; color: var(--ow-ink-2); background: var(--ow-parch-2); border: 1px solid var(--c-line); padding: 8px 10px; word-break: break-word; }
 .ow-status-err { border-color: var(--ow-red); color: var(--ow-red); }
 .ow-empty {
   font-size: 13.5px; line-height: 1.55; color: var(--ow-ink-2);
-  background: var(--ow-parch-2); border: 3px dashed var(--ow-ink); padding: 14px 16px; margin: 0 0 14px;
+  background: var(--ow-parch-2); border: 1px solid var(--c-line); padding: 14px 16px; margin: 0 0 14px;
 }
-.ow-empty a { color: var(--ow-red); font-family: var(--ow-mono); text-transform: uppercase; font-size: 11px; }
+.ow-empty a { color: var(--ow-red); font-family: var(--ow-mono); font-size: 12.5px; }
 .ow-sib { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
-.ow-sib-link { font-family: var(--ow-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-ink); text-decoration: none; border: 2px solid var(--ow-ink); padding: 8px 10px; background: var(--ow-card); }
+.ow-sib-link { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink); text-decoration: none; border: 1px solid var(--c-line); padding: 8px 10px; background: var(--ow-card); }
 .ow-sib-link:hover { color: var(--ow-red); }
 .ow-frac-embed { margin: 0; }
-.ow-mech-net { font-family: var(--ow-mono); font-size: 9px; letter-spacing: 0.08em; color: var(--ow-mut); text-transform: uppercase; }
+.ow-mech-net { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 
 /* segmented control */
-.ow-seg { display: flex; gap: 0; border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); width: fit-content; }
-.ow-seg .ow-btn { box-shadow: none; border-right: 3px solid var(--ow-ink); }
+.ow-seg { display: flex; gap: 0; border: 1px solid var(--c-line); box-shadow: 0 1px 2px rgba(18,24,41,.06); width: fit-content; }
+.ow-seg .ow-btn { box-shadow: none; border-right: 1px solid var(--c-line); }
 .ow-seg .ow-btn:last-child { border-right: 0; }
 
 /* accumulator / progress bars */
 .ow-acc, .ow-grad { display: flex; flex-direction: column; gap: 8px; }
-.ow-acc-bar, .ow-grad-bar, .ow-pool-bar { height: 18px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); overflow: hidden; }
+.ow-acc-bar, .ow-grad-bar, .ow-pool-bar { height: 18px; border: 1px solid var(--c-line); background: var(--ow-parch-2); overflow: hidden; }
 .ow-acc-fill, .ow-grad-fill, .ow-pool-fill { height: 100%; background: var(--ow-red); }
-.ow-acc-meta, .ow-grad-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); text-transform: uppercase; }
+.ow-acc-meta, .ow-grad-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink-2); }
 .ow-acc-ready { color: var(--ow-green); font-weight: 700; }
 
 /* prize reveal */
-.ow-prize { display: flex; flex-direction: column; gap: 8px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 16px; box-shadow: var(--ow-shadow); }
-.ow-prize img { max-width: 160px; border: 3px solid var(--ow-ink); }
+.ow-prize { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-prize img { max-width: 160px; border: 1px solid var(--c-line); }
 .ow-prize-tier { font-family: var(--ow-pixel); font-weight: 700; font-size: 18px; color: var(--ow-ink); }
-.ow-prize-mint { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); word-break: break-all; }
+.ow-prize-mint { font-family: var(--font-mono); font-size: 12px; color: var(--ow-mut); word-break: break-all; }
 
 /* ember wheel */
-.ow-wheel-wrap { position: relative; width: 220px; height: 220px; margin: 8px auto; border: 4px solid var(--ow-ink); border-radius: 50%; box-shadow: var(--ow-shadow); overflow: hidden; background: var(--ow-card); }
+.ow-wheel-wrap { position: relative; width: 220px; height: 220px; margin: 8px auto; border: 1px solid var(--c-line); border-radius: 50%; box-shadow: var(--ow-shadow); overflow: hidden; background: var(--ow-card); }
 .ow-wheel { position: absolute; inset: 0; }
 .ow-wheel-slice { position: absolute; top: 50%; left: 50%; width: 50%; height: 2px; transform-origin: left center; }
-.ow-wheel-slice span { position: absolute; left: 14px; top: -8px; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-ink); background: var(--ow-parch-2); border: 2px solid var(--ow-ink); padding: 2px 4px; white-space: nowrap; }
+.ow-wheel-slice span { position: absolute; left: 14px; top: -8px; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink); background: var(--ow-parch-2); border: 1px solid var(--c-line); padding: 2px 4px; white-space: nowrap; }
 .ow-wheel-pivot { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); background: var(--ow-ink); border-radius: 50%; z-index: 5; }
 
 /* steps flow (collector crypt direct) */
@@ -105,48 +105,48 @@
 .ow-steps-flow .ow-btn { width: 100%; justify-content: center; font-size: 13px; padding: 10px 8px; }
 
 /* log */
-.ow-log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px; }
-.ow-log li { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); border-bottom: 1px dashed var(--ow-mut); padding-bottom: 3px; }
+.ow-log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 8px; }
+.ow-log li { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink-2); border-bottom: 1px dashed var(--ow-mut); padding-bottom: 3px; }
 .ow-log li:last-child { border-bottom: 0; }
 
 /* tiers (opengacha pool) */
 .ow-tiers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.ow-tier { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px 10px; }
+.ow-tier { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 8px 10px; }
 .ow-tier-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
-.ow-tier-w { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-red); }
-.ow-tier-std { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
-.ow-tier-bb { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-green); }
+.ow-tier-w { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
+.ow-tier-std { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
+.ow-tier-bb { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-green); }
 
 /* card picker */
 .ow-cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.ow-card-pick { display: flex; flex-direction: column; gap: 4px; align-items: center; width: 96px; padding: 6px; cursor: pointer; background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); transition: transform 0.08s steps(2); }
-.ow-card-pick:hover { transform: translate(2px, 2px); }
+.ow-card-pick { display: flex; flex-direction: column; gap: 4px; align-items: center; width: 96px; padding: 6px; cursor: pointer; background: var(--ow-card); border: 1px solid var(--c-line); box-shadow: 0 1px 2px rgba(18,24,41,.06); transition: transform 0.08s ease; }
+.ow-card-pick:hover { transform: translateY(-2px); box-shadow: var(--e-2); }
 .ow-card-pick.sel { background: var(--ow-blue); color: #fff; }
-.ow-card-pick img { width: 100%; border: 2px solid var(--ow-ink); image-rendering: auto; }
-.ow-card-pick span { font-family: var(--ow-mono); font-size: 9px; }
-.ow-card-mini { font-family: var(--ow-mono); font-size: 10px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 4px 6px; }
+.ow-card-pick img { width: 100%; border: 1px solid var(--c-line); image-rendering: auto; }
+.ow-card-pick span { font-family: var(--ow-mono); font-size: 12px; }
+.ow-card-mini { font-family: var(--ow-mono); font-size: 12px; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 4px 6px; }
 
 /* raid raffle */
-.ow-raid { display: flex; gap: 18px; align-items: center; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 14px 18px; box-shadow: var(--ow-shadow); }
+.ow-raid { display: flex; gap: 18px; align-items: center; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 14px 18px; box-shadow: var(--ow-shadow); }
 .ow-raid-tickets { display: flex; flex-direction: column; align-items: center; }
 .ow-raid-tickets span { font-family: var(--ow-pixel); font-weight: 700; font-size: 40px; color: var(--ow-red); line-height: 1; }
-.ow-raid-tickets small { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
-.ow-raid-cd { display: flex; flex-direction: column; gap: 2px; font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink-2); text-transform: uppercase; }
+.ow-raid-tickets small { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
+.ow-raid-cd { display: flex; flex-direction: column; gap: 2px; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink-2); }
 .ow-raid-cd b { font-family: var(--ow-pixel); font-size: 20px; color: var(--ow-ink); text-transform: none; }
 
 /* pool list */
 .ow-pools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.ow-pool { border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-pool { border: 1px solid var(--c-line); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
 .ow-pool.graduated { background: var(--ow-parch-2); }
 .ow-pool-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ow-pool-sym { font-family: var(--ow-pixel); font-weight: 700; font-size: 16px; color: #fff; background: var(--ow-ink); padding: 3px 8px; }
 .ow-pool-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 15px; margin: 0; }
-.ow-pool-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); margin: 8px 0; text-transform: uppercase; }
+.ow-pool-meta { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); margin: 8px 0; }
 .ow-pool-actions { margin-top: 8px; }
 
 @media (max-width: 900px) {
   .ow-mech-tabs { grid-template-columns: repeat(2, 1fr); }
-  .ow-mech-tab:nth-child(5n) { border-right: 3px solid var(--ow-ink); }
+  .ow-mech-tab:nth-child(5n) { border-right: 1px solid var(--c-line); }
   .ow-mech-tab:nth-child(2n) { border-right: 0; }
   .ow-form-row { grid-template-columns: 1fr; }
   .ow-steps-flow { grid-template-columns: repeat(2, 1fr); }
@@ -161,75 +161,75 @@
 
 /* ---- launch↔card pairing mechanic surfaces ---- */
 .ow-type-pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.ow-type-pool { display: flex; flex-direction: column; gap: 4px; padding: 10px; cursor: pointer; background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: 3px 3px 0 0 var(--ow-ink); transition: transform 0.08s steps(2); }
-.ow-type-pool:hover { transform: translate(2px, 2px); }
+.ow-type-pool { display: flex; flex-direction: column; gap: 4px; padding: 10px; cursor: pointer; background: var(--ow-card); border: 1px solid var(--c-line); box-shadow: 0 1px 2px rgba(18,24,41,.06); transition: transform 0.08s ease; }
+.ow-type-pool:hover { transform: translateY(-2px); box-shadow: var(--e-2); }
 .ow-type-pool.sel { background: var(--ow-parch-2); }
-.ow-type-chip { font-family: var(--ow-pixel); font-weight: 700; font-size: 11px; color: #fff; padding: 2px 6px; border: 2px solid var(--ow-ink); display: inline-block; width: fit-content; }
+.ow-type-chip { font-family: var(--ow-pixel); font-weight: 700; font-size: 11px; color: #fff; padding: 2px 6px; border: 1px solid var(--c-line); display: inline-block; width: fit-content; }
 .ow-type-label { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; }
-.ow-type-filter { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-type-filter { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 
 .ow-pair-link { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ow-pair-node { display: flex; flex-direction: column; gap: 2px; border: 3px solid var(--ow-ink); background: var(--ow-parch-2); padding: 10px 12px; min-width: 150px; }
-.ow-pair-node .ow-pair-label { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); text-transform: uppercase; letter-spacing: 0.1em; }
-.ow-pair-node code { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink); word-break: break-all; }
-.ow-pair-node small { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-pair-node { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 10px 12px; min-width: 150px; }
+.ow-pair-node .ow-pair-label { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
+.ow-pair-node code { font-family: var(--font-mono); font-size: 12px; color: var(--ow-ink); word-break: break-all; }
+.ow-pair-node small { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-pair-arrow { font-family: var(--ow-pixel); font-size: 26px; color: var(--ow-red); }
 
 .ow-vault-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.ow-vault-stat { display: flex; flex-direction: column; gap: 2px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 12px; box-shadow: var(--ow-shadow); }
-.ow-vault-stat span { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-vault-stat { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--c-line); background: var(--ow-card); padding: 12px; box-shadow: var(--ow-shadow); }
+.ow-vault-stat span { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-vault-stat b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
 .ow-vault-cards { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---- treasury (gacha spins) ---- */
 .ow-treasury { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.ow-treasury-balance, .ow-treasury-buy { border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 18px; box-shadow: var(--ow-shadow); }
+.ow-treasury-balance, .ow-treasury-buy { border: 1px solid var(--c-line); background: var(--ow-card); padding: 18px; box-shadow: var(--ow-shadow); }
 .ow-tbal-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 2px dashed var(--ow-mut); }
 .ow-tbal-row:last-child { border-bottom: 0; }
-.ow-tbal-row span { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-tbal-row span { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-tbal-row b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
 .ow-treasury-feed { margin-top: 14px; }
-.ow-feed-card { display: flex; align-items: center; gap: 10px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 8px 10px; margin-bottom: 6px; }
+.ow-feed-card { display: flex; align-items: center; gap: 10px; border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 8px 10px; margin-bottom: 6px; }
 .ow-feed-card.claimed { opacity: 0.55; }
-.ow-feed-supplier { font-family: var(--ow-mono); font-size: 8px; color: #fff; background: var(--ow-ink); padding: 2px 5px; text-transform: uppercase; }
+.ow-feed-supplier { font-family: var(--ow-mono); font-size: 12px; color: #fff; background: var(--ow-ink); padding: 2px 5px; }
 .ow-feed-name { font-family: var(--ow-pixel); font-size: 13px; flex: 1; }
-.ow-feed-price { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-green); }
-.ow-feed-claimed { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); }
+.ow-feed-price { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-green); }
+.ow-feed-claimed { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
 
 .ow-treasury-flow { display: grid; grid-template-columns: repeat(9, auto); align-items: center; gap: 8px; margin-bottom: 18px; }
-.ow-flow-step { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--ow-ink); background: var(--ow-card); padding: 8px 10px; }
+.ow-flow-step { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--c-line); background: var(--ow-card); padding: 8px 10px; }
 .ow-flow-step strong { font-family: var(--ow-pixel); font-size: 13px; }
-.ow-flow-step small { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); }
-.ow-flow-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-red); }
+.ow-flow-step small { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
+.ow-flow-n { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
 .ow-flow-arrow { font-family: var(--ow-pixel); font-size: 18px; color: var(--ow-ink); }
 
 /* ---- revenue engine ---- */
-.ow-revenue-total { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 12px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); margin-bottom: 16px; }
+.ow-revenue-total { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--c-line); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); margin-bottom: 16px; }
 .ow-rev-stat { display: flex; flex-direction: column; gap: 2px; }
-.ow-rev-stat span { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-rev-stat span { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-rev-stat b { font-family: var(--ow-pixel); font-size: 22px; color: var(--ow-ink); }
 .ow-revenue-streams { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.ow-rev-stream { border: 2px solid var(--ow-ink); background: var(--ow-parch-2); padding: 12px; }
+.ow-rev-stream { border: 1px solid var(--c-line); background: var(--ow-parch-2); padding: 12px; }
 .ow-rev-stream.off { opacity: 0.5; }
 .ow-rev-head { display: flex; align-items: center; gap: 8px; }
-.ow-rev-toggle { cursor: pointer; background: none; border: 2px solid var(--ow-ink); width: 22px; height: 22px; font-family: var(--ow-pixel); }
+.ow-rev-toggle { cursor: pointer; background: none; border: 1px solid var(--c-line); width: 22px; height: 22px; font-family: var(--ow-pixel); }
 .ow-rev-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 14px; flex: 1; }
-.ow-rev-short { font-family: var(--ow-mono); font-size: 8px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-rev-short { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-rev-desc { font-size: 12px; color: var(--ow-ink-2); margin: 6px 0; line-height: 1.5; }
-.ow-rev-acc { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
+.ow-rev-acc { display: flex; justify-content: space-between; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 
 /* ---- arena loop (downstream, small) ---- */
 .ow-arena-loop .ow-arena-lede { max-width: 640px; font-size: 14px; color: var(--ow-ink-2); line-height: 1.6; margin-bottom: 18px; }
 .ow-arena-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.ow-arena-card { display: flex; flex-direction: column; gap: 10px; border: 3px solid var(--ow-ink); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
+.ow-arena-card { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--c-line); background: var(--ow-card); padding: 16px; box-shadow: var(--ow-shadow); }
 .ow-arena-card h3 { font-family: var(--ow-pixel); font-weight: 700; font-size: 18px; margin: 0; }
-.ow-arena-meta { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); text-transform: uppercase; }
-.ow-cp-meter { height: 14px; border: 2px solid var(--ow-ink); background: var(--ow-parch-2); overflow: hidden; }
+.ow-arena-meta { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
+.ow-cp-meter { height: 14px; border: 1px solid var(--c-line); background: var(--ow-parch-2); overflow: hidden; }
 .ow-cp-fill { height: 100%; background: var(--ow-blue); }
 
 /* ---- fractionalize flow (primary) ---- */
-.ow-frac-steps { display: flex; flex-wrap: wrap; gap: 0; list-style: none; padding: 0; margin: 0 0 18px; border: 3px solid var(--ow-ink); background: var(--ow-card); box-shadow: var(--ow-shadow); }
-.ow-frac-steps li { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-right: 3px solid var(--ow-ink); font-family: var(--ow-mono); font-size: 10px; color: var(--ow-mut); text-transform: uppercase; flex: 1; }
+.ow-frac-steps { display: flex; flex-wrap: wrap; gap: 0; list-style: none; padding: 0; margin: 0 0 18px; border: 1px solid var(--c-line); background: var(--ow-card); box-shadow: var(--ow-shadow); }
+.ow-frac-steps li { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-right: 1px solid var(--c-line); font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); flex: 1; }
 .ow-frac-steps li:last-child { border-right: 0; }
 .ow-frac-steps li span { font-family: var(--ow-pixel); font-size: 14px; color: var(--ow-red); }
 .ow-frac-steps li.on { background: var(--ow-blue); color: #fff; }
@@ -250,18 +250,18 @@
 /* ---- hub + per-mechanic page (no selector) ---- */
 .ow-launch-lede { max-width: 640px; font-size: 14px; color: var(--ow-ink-2); line-height: 1.6; margin: 0 0 20px; }
 .ow-hub-group { margin-bottom: 26px; }
-.ow-hub-cat { font-family: var(--ow-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ow-red); text-transform: uppercase; margin: 0 0 12px; }
+.ow-hub-cat { font-family: var(--ow-mono); font-size: 12.5px; color: var(--ow-red); margin: 0 0 12px; }
 .ow-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.ow-hub-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-decoration: none; color: var(--ow-ink); background: var(--ow-card); border: 3px solid var(--ow-ink); box-shadow: var(--ow-shadow); transition: transform 0.1s steps(2), box-shadow 0.1s steps(2); }
-.ow-hub-card:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 0 var(--ow-ink); }
-.ow-hub-n { font-family: var(--ow-mono); font-size: 9px; color: var(--ow-mut); }
+.ow-hub-grid > * { display: flex; } /* the motion wrapper: let each card fill its row */
+.ow-hub-grid .ow-hub-card { flex: 1; }
+.ow-hub-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; text-decoration: none; color: var(--ow-ink); background: var(--ow-card); border: 1px solid var(--c-line); box-shadow: var(--ow-shadow); transition: transform 0.1s ease, box-shadow 0.1s ease; }
+.ow-hub-card:hover { transform: translateY(-2px); box-shadow: var(--e-2); }
+.ow-hub-n { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-mut); }
 .ow-hub-name { font-family: var(--ow-pixel); font-weight: 600; font-size: 16px; }
 .ow-hub-desc { font-size: 12px; color: var(--ow-ink-2); line-height: 1.5; flex: 1; }
-.ow-hub-go { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-red); text-transform: uppercase; }
+.ow-hub-go { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-red); }
 
-.ow-mechanic-page .ow-mechanic-hero { text-align: center; padding: clamp(28px, 5vw, 56px) 0 clamp(20px, 4vw, 40px); }
-.ow-title-sm { font-size: clamp(34px, 7vw, 80px) !important; }
-.ow-back { font-family: var(--ow-mono); font-size: 10px; color: var(--ow-ink); text-transform: uppercase; text-decoration: none; }
+.ow-back { font-family: var(--ow-mono); font-size: 12px; color: var(--ow-ink); text-decoration: none; }
 .ow-back:hover { color: var(--ow-red); }
 .ow-back-row { justify-content: center; margin: 30px 0; }
 .ow-mini { font-size: 12px; padding: 7px 12px; }

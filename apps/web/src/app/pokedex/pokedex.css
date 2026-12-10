@@ -1,7 +1,7 @@
 /* ============================================================================
    POKÉDEX  ·  official-TCG-style card database (navy / indigo + gold)
    Namespaced under `.pdx` (+ `.pdx-lightbox` for the portal) so it never leaks
-   into the rest of the app. Black nav on this route via :has(.pdx).
+   into the rest of the app.
    ============================================================================ */
 .pdx {
   /* sharp jet-black / bright-white / sharp-red — gold & blue accents repointed
@@ -65,7 +65,7 @@
 }
 .pdx-kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pdx-gold); box-shadow: 0 0 10px 2px rgba(255,30,30,0.7); }
 .pdx-title {
-  margin: 0; font-family: 'Unbounded', 'Space Grotesk', system-ui, sans-serif; font-weight: 800;
+  margin: 0; font-family: var(--font-display), system-ui, sans-serif; font-weight: 800;
   letter-spacing: -0.03em; line-height: 0.95;
   font-size: clamp(48px, 9vw, 104px); color: #fff;
   text-shadow: 0 6px 30px rgba(0,0,0,0.6);
@@ -112,7 +112,7 @@
 .reel-card:hover .reel-card-glow { opacity: 1; }
 .reel-card figcaption {
   position: absolute; left: 0; right: 0; bottom: -26px; text-align: center;
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px;
+  font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 13px;
   letter-spacing: 0.02em; color: #fff; opacity: 0; transition: opacity 0.3s;
 }
 .reel-card:hover figcaption { opacity: 1; }
@@ -151,7 +151,7 @@
 
 .pdx-filters { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .pdx-pill {
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.01em;
+  font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.01em;
   padding: 9px 18px; border-radius: 999px; cursor: pointer; color: #cdd4f5;
   background: rgba(255,255,255,0.06); border: 1px solid var(--pdx-line);
   transition: all 0.2s var(--pdx-ease);
@@ -202,7 +202,7 @@
 }
 .pdx-card:hover .pdx-card-zoom { opacity: 1; transform: scale(1); }
 .pdx-card-meta { display: flex; flex-direction: column; gap: 1px; padding: 0 2px; }
-.pdx-card-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdx-card-name { font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pdx-card-sub { font-size: 11px; color: var(--pdx-mut-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* skeleton shimmer while the first page loads */
@@ -225,7 +225,7 @@
 /* ============================ buttons ============================ */
 .pdx-btn {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: 0;
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+  font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 14px;
   padding: 13px 26px; border-radius: 999px; transition: transform 0.2s var(--pdx-ease), box-shadow 0.2s, filter 0.2s;
 }
 .pdx-btn-load { color: #0a0a0c; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); box-shadow: 0 14px 30px -12px rgba(246,201,69,0.6); }
@@ -251,7 +251,7 @@
 .pdx-lightbox-close:hover { background: var(--pdx-red); border-color: transparent; transform: rotate(90deg); }
 .pdx-lightbox-card { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px -22px #000; }
 .pdx-lightbox-card img { width: 100%; height: auto; display: block; }
-.pdx-lightbox-meta h3 { margin: 8px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 800; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; color: #fff; }
+.pdx-lightbox-meta h3 { margin: 8px 0 0; font-family: var(--font-display), sans-serif; font-weight: 800; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; color: #fff; }
 .pdx-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pdx-mut); }
 .pdx-lightbox-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
 .pdx-tag { font-size: 12px; font-weight: 700; color: #0a0a0c; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); padding: 4px 11px; border-radius: 999px; }
@@ -273,22 +273,11 @@
 .pdx-pc .pc-avatar-content .avatar { object-fit: contain; }
 .pdx-pc .pc-card { background: #0a0e20; }
 
-/* ============================ NAV (black, official-TCG style on this route) ============================ */
-body:has(.pdx) { background: #000000; }
+/* ============================ ROUTE CHROME ============================ */
 body:has(.pdx) .app-main { padding-top: 0; padding-bottom: 0; }
 body:has(.pdx) .poke-bg { display: none !important; }
 body:has(.pdx) .announcement-stack,
 body:has(.pdx) .app-main > .shine-banner { display: none !important; }
-body:has(.pdx) .nav {
-  background: rgba(8, 9, 24, 0.86) !important;
-  border-bottom: 1px solid rgba(255,255,255,0.08) !important;
-  box-shadow: 0 1px 0 rgba(246,201,69,0.3) !important;
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-}
-body:has(.pdx) .nav .brand { color: #fff !important; }
-body:has(.pdx) .nav .navlink { color: rgba(255,255,255,0.8) !important; }
-body:has(.pdx) .nav .navlink:hover { color: #fff !important; background: rgba(255,255,255,0.08) !important; border-color: transparent !important; }
-body:has(.pdx) .nav .navlink.active { color: #0a0a0c !important; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold, #f6c945)) !important; }
 
 /* ============================ RESPONSIVE ============================ */
 @media (max-width: 720px) {

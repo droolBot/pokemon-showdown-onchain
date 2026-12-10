@@ -34,9 +34,7 @@ export function PoolList() {
   return (
     <section id="pools" className="ow-sec">
       <div className="ow-sec-head">
-        <span className="ow-sec-kicker">■ POOLS</span>
         <h2 className="ow-h2">Live SV151 pools</h2>
-        <span className="ow-rule" />
       </div>
       {pools === null && <p className="ow-mech-status">Loading pools…</p>}
       {pools !== null && pools.length === 0 && (

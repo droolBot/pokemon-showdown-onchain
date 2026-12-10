@@ -99,7 +99,6 @@ export function MarketsBoard() {
 
   return (
     <PadFrame
-      kicker={`■ ${QUOTE_SYMBOL} PAD`}
       title="Markets"
       lede={`Coins launched against ${QUOTE_SYMBOL}. Search, sort, and see which curves are filling.`}
     >

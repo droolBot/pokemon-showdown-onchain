@@ -51,7 +51,7 @@ export default function TeamPage() {
 
   if (!signedIn) {
     return (
-      <PageShell stickers={3}>
+      <PageShell>
         <EmptyState
           title="Sign in to build your team"
           actions={<Button href="/login" variant="accent">Login</Button>}
@@ -64,9 +64,8 @@ export default function TeamPage() {
   const partySlots = Array.from({ length: 6 }, (_, i) => selected[i] ?? null);
 
   return (
-    <PageShell stickers={4}>
+    <PageShell>
       <PageHero
-        kicker="Party builder"
         title="Team"
         subtitle="Pick up to six playable cards. The server re-derives your team at match start."
         stats={[

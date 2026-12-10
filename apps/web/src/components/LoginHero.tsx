@@ -4,11 +4,9 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Pokeball } from '@/components/Pokeball';
-import { PokeStickers } from '@/components/PokeStickers';
 import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/motion';
 import { useNetwork } from '@/components/Providers';
-import { clientConfig } from '@/lib/clientConfig';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const WalletMultiButton = dynamic(
@@ -21,9 +19,6 @@ const FEATURES = [
   { ico: 'sword', h: '6v6 Showdown battles', p: 'Server-authoritative matches with real-time wager negotiation.' },
   { ico: 'spark', h: 'Stake crypto or cards', p: 'Winner takes the pot — lose the bet, lose the card.' },
 ];
-
-const SPOTLIGHT = ['charizard', 'pikachu', 'gengar'];
-const sprite = (id: string) => `${clientConfig.spriteHost}/gen5ani/${id}.gif`;
 
 export function LoginHero({
   pubkey,
@@ -41,20 +36,17 @@ export function LoginHero({
   const walletConnected = !!pubkey;
   const reduced = useReducedMotion();
   const network = useNetwork();
-  const step = signedIn ? 2 : walletConnected ? 1 : 0;
   const netLabel =
     network?.mode === 'mainnet'
-      ? 'Reading real cNFTs · mainnet-beta'
+      ? 'Cards load from Solana mainnet'
       : network?.mode === 'devnet'
-        ? 'Reading real cNFTs · devnet'
-        : 'Mock mode · demo collection';
+        ? 'Cards load from Solana devnet'
+        : 'Demo collection';
 
   return (
     <div className="login-page fx-content">
-      <PokeStickers count={6} interactive />
       <div className="login-split">
         <FadeIn className="login-hero-panel">
-          <span className="kicker"><span className="live" /> Trainer login</span>
           <h1>Your cards.<br />Your arena.</h1>
           <p className="lede">
             Connect a Solana wallet, sign in once, and your Pokémon card cNFTs become your battle roster.
@@ -76,19 +68,11 @@ export function LoginHero({
               </motion.div>
             ))}
           </div>
-          {clientConfig.enablePokemonArt && (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="login-spotlight one" src={sprite(SPOTLIGHT[0]!)} alt="" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="login-spotlight two" src={sprite(SPOTLIGHT[1]!)} alt="" />
-            </>
-          )}
         </FadeIn>
 
         <FadeIn delay={0.12}>
           <div className="login-card-premium">
-            <Pokeball size={72} className={signedIn ? 'wobble' : 'spin'} style={{ margin: '0 auto', display: 'block' }} />
+            <Pokeball size={56} className={signedIn ? 'wobble' : undefined} style={{ margin: '0 auto', display: 'block' }} />
             <h2>Enter the arena</h2>
             <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 320, fontSize: 14 }}>
               Sign in with your Solana wallet to load cNFTs and start battling.
@@ -104,11 +88,6 @@ export function LoginHero({
               </div>
             )}
 
-            <div className="step-progress" aria-hidden>
-              <span className={`step-progress-seg ${step >= 0 ? 'active' : ''} ${step > 0 ? 'done' : ''}`} />
-              <span className={`step-progress-seg ${step >= 1 ? 'active' : ''} ${step > 1 ? 'done' : ''}`} />
-            </div>
-
             <div className="login-steps">
               <div className={`login-step ${walletConnected ? 'done' : ''}`}>
                 <span className="n">{walletConnected ? '✓' : '1'}</span>
@@ -122,7 +101,7 @@ export function LoginHero({
               <div className={`login-step ${signedIn ? 'done' : ''}`}>
                 <span className="n">{signedIn ? '✓' : '2'}</span>
                 <div>
-                  <strong>Sign In With Solana</strong>
+                  <strong>Sign in with Solana</strong>
                   <div className="muted" style={{ fontSize: 12 }}>One-time nonce — no gas fee</div>
                 </div>
               </div>
@@ -131,11 +110,11 @@ export function LoginHero({
             <div className="stack" style={{ gap: 10, marginTop: 14 }}>
               <WalletMultiButton />
               <button
-                className="btn accent block glow"
+                className="btn accent block"
                 onClick={onSignIn}
                 disabled={!walletConnected || signingIn}
               >
-                {signingIn ? 'Signing…' : signedIn ? 'Signed in ✓' : 'Sign In With Solana'}
+                {signingIn ? 'Signing in…' : signedIn ? 'Signed in' : 'Sign in with Solana'}
               </button>
             </div>
 

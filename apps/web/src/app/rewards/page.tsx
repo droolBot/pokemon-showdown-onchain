@@ -20,7 +20,6 @@ export default function RewardsPage() {
   const usd = fees != null && board?.sv151Usd != null ? fees * board.sv151Usd : null;
   return (
     <PadFrame
-      kicker="■ REWARDS"
       title="Trading fees"
       lede="Fees on this pad follow the shared PoolConfig. They are not a commodity payout."
     >

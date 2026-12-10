@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSession } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { apiClient, type DasNetwork } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, Pill } from '@/components/ui';
+import { PageShell, PageHero, Panel, Button, Pill, EmptyState } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
 import { getPrefs, setPref, DEFAULT_PREFS, type Prefs } from '@/lib/prefs';
@@ -90,16 +90,16 @@ export default function SettingsPage() {
 
   if (!signedIn) {
     return (
-      <PageShell stickers={2}>
-        <p className="muted">Sign in to manage settings.</p>
+      <PageShell>
+        <EmptyState title="Sign in to manage settings" actions={<Button href="/login" variant="accent">Login</Button>} />
       </PageShell>
     );
   }
 
   if (!settings) {
     return (
-      <PageShell stickers={2}>
-        <PageHero kicker="Configuration" title="Settings" subtitle="Loading…" />
+      <PageShell>
+        <PageHero title="Settings" subtitle="Loading…" />
         <Panel className="stack skeleton" style={{ minHeight: 200 }} aria-hidden />
       </PageShell>
     );
@@ -109,17 +109,54 @@ export default function SettingsPage() {
   const activeRpcOk = shownMode === 'mainnet' ? settings.rpcConfigured.mainnet : settings.rpcConfigured.devnet;
 
   return (
-    <PageShell stickers={3}>
+    <PageShell>
       <PageHero
-        kicker="Configuration"
         title="Settings"
         subtitle="Your trainer name and the network the site runs on. Helius credentials stay on the server — they can't be viewed here."
         actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
       />
 
-      <UsernamePanel />
-
-      <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 760, marginTop: 18 }}>
+      <div className="page-cols">
+        <div className="stack">
+          <UsernamePanel />
+      <Panel variant="game" pad="lg" className="stack">
+        <div>
+          <h3 style={{ margin: '0 0 4px' }}>Preferences</h3>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Saved on this device only.</p>
+        </div>
+        <div className="prefs-grid">
+          <label className="pref-row">
+            <span>Sound effects</span>
+            <input type="checkbox" checked={!prefs.muteSound} onChange={(e) => togglePref('muteSound', !e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Pokémon cries on hover</span>
+            <input type="checkbox" checked={prefs.cardCries} onChange={(e) => togglePref('cardCries', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Reduce motion</span>
+            <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Animated sprites</span>
+            <input type="checkbox" checked={prefs.showSprites} onChange={(e) => togglePref('showSprites', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Compact cards</span>
+            <input type="checkbox" checked={prefs.compactCards} onChange={(e) => togglePref('compactCards', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Battle text speed</span>
+            <select className="select" value={prefs.battleSpeed} onChange={(e) => togglePref('battleSpeed', e.target.value as Prefs['battleSpeed'])}>
+              <option value="slow">Slow</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </label>
+        </div>
+      </Panel>
+        </div>
+      <Panel variant="game" pad="lg" className="stack">
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Network</h3>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
@@ -223,43 +260,7 @@ export default function SettingsPage() {
           <span className="muted" style={{ fontSize: 12 }}>cluster: {settings.cluster}</span>
         </div>
       </Panel>
-
-      <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 760, marginTop: 18 }}>
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>Preferences</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Saved on this device only.</p>
-        </div>
-        <div className="prefs-grid">
-          <label className="pref-row">
-            <span>Sound effects</span>
-            <input type="checkbox" checked={!prefs.muteSound} onChange={(e) => togglePref('muteSound', !e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Pokémon cries on hover</span>
-            <input type="checkbox" checked={prefs.cardCries} onChange={(e) => togglePref('cardCries', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Reduce motion</span>
-            <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Animated sprites</span>
-            <input type="checkbox" checked={prefs.showSprites} onChange={(e) => togglePref('showSprites', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Compact cards</span>
-            <input type="checkbox" checked={prefs.compactCards} onChange={(e) => togglePref('compactCards', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Battle text speed</span>
-            <select className="select" value={prefs.battleSpeed} onChange={(e) => togglePref('battleSpeed', e.target.value as Prefs['battleSpeed'])}>
-              <option value="slow">Slow</option>
-              <option value="normal">Normal</option>
-              <option value="fast">Fast</option>
-            </select>
-          </label>
-        </div>
-      </Panel>
+      </div>
     </PageShell>
   );
 }
