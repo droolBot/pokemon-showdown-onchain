@@ -1,116 +1,125 @@
 'use client';
 
 import Link from 'next/link';
+import './landing.css';
 import { Icon } from '@/components/Icon';
 import { useNetwork } from '@/components/Providers';
-import { CardSpin, SHOW_CARDS, cardImage } from '@/components/landing/CardSpin';
-import { Halftone, PixelBall } from '@/components/landing/fx';
+import { HeroStage } from '@/components/landing/HeroStage';
+import { PromoHero } from '@/components/landing/PromoHero';
+import { PixelBall } from '@/components/landing/fx';
 
 /**
- * OVERWORLD — 16-bit pixel-art editorial landing. Opens on a pinned stage where a
- * real card turns in 3D as you scroll (CardSpin), then features, quest log and a
- * finale. Halftone + pixel + dither effects throughout. Scoped under `.ow`.
+ * Landing: the header (live strip, rotating promo hero, proof row), the pinned 3D card
+ * stage (the five core features), "also inside" (everything else), then the footer.
+ * Phones get the static versions.
  */
 
-const FEATURES = [
-  { icon: 'wallet', bg: '#2f6fd6', h: 'Sign in w/ Solana', p: 'One signature proves the wallet. Your card cNFTs never leave your custody.' },
-  { icon: 'cards', bg: '#e8472b', h: 'Cards → fighters', p: 'Every Phygitals card is read on-chain and derived into a battle-ready Pokémon. Same card, same fighter, forever.' },
-  { icon: 'sword', bg: '#3e7d3a', h: '6v6 onchain', p: '100% server-authoritative Showdown battles vs real trainers. A hostile client can never cheat.' },
-  { icon: 'trophy', bg: '#e6a32c', h: 'Wager SOL or cards', p: 'Random-match by stake or challenge a friend. Put SOL — or the card itself — on the line.' },
+const LINKS = [
+  { h: 'Play', items: [['Battle', '/battle'], ['Team', '/team'], ['Collection', '/collection'], ['Friends', '/friends']] },
+  { h: 'Cards', items: [['Market', '/market'], ['Pokédex', '/pokedex'], ['Add card', '/add-card']] },
+  { h: 'Launchpad', items: [['Launch a coin', '/launch'], ['Launches', '/markets'], ['Your coins', '/portfolio'], ['Stats', '/stats'], ['Docs', '/docs']] },
 ] as const;
 
-const STEPS = [
-  { n: '01', h: 'Connect', p: 'Sign In With Solana. Your collection loads from the chain.' },
-  { n: '02', h: 'Draft six', p: 'Pick a squad of six playable cards. The server re-derives it at match start.' },
-  { n: '03', h: 'Find a foe', p: 'Random SOL wager match or challenge a trainer by username.' },
-  { n: '04', h: 'Win the pot', p: 'Take the SOL — or the staked card. Settlement runs behind one interface.' },
-] as const;
+const TICKER = 'REAL CARDS ✦ 6V6 BATTLES ✦ WAGER SOL OR CARDS ✦ ON-CHAIN ESCROW ✦ CARD MARKET ✦ 17,000+ CARD POKÉDEX ✦ COIN LAUNCHPAD ✦ CARD RESERVES ✦ ';
 
 export default function HomePage() {
   const network = useNetwork();
   const net = network?.mode === 'mainnet' ? 'MAINNET' : 'DEVNET';
 
   return (
-    <div className="ow">
-      <div className="ow-bg" aria-hidden><span className="ow-burst" /></div>
+    <div className="ow jp">
+      <PromoHero net={net} />
+      <HeroStage net={net} />
 
-      <CardSpin net={net} />
-
-      {/* pixel ticker + real-card reel */}
-      <div className="ow-ticker" aria-hidden>
-        <div className="ow-ticker-row">
-          {[0, 1].map((k) => (
-            <span key={k}>REAL CARDS ✦ REAL CHAIN ✦ 6V6 SHOWDOWN ✦ WAGER SOL ✦ STAKE THE CARD ✦ BACK A COIN ✦&nbsp;</span>
-          ))}
+      <section className="jp-more" aria-labelledby="jp-more-h">
+        <header className="jp-more-head">
+          <span className="jp-more-kick">For collectors, traders and coin launchers</span>
+          <h2 id="jp-more-h">Also inside</h2>
+        </header>
+        <div className="jp-bento">
+          <Link href="/pokedex" className="jp-tile t-dex">
+            <span className="jp-tile-big" aria-hidden>17,000+</span>
+            <h3>Pokédex</h3>
+            <p>Every official card, searchable, with full art. Look one up before you buy, battle or bet it.</p>
+            <span className="jp-tile-go">Open the Pokédex →</span>
+          </Link>
+          <Link href="/friends" className="jp-tile t-friends">
+            <span className="jp-tile-big" aria-hidden>@trainer</span>
+            <h3>Friends</h3>
+            <p>Pick a trainer name, add friends and challenge them straight from your list.</p>
+            <span className="jp-tile-go">Find friends →</span>
+          </Link>
+          <Link href="/markets" className="jp-tile t-coins">
+            <span className="jp-tile-big" aria-hidden>$PIKA</span>
+            <h3>Launches</h3>
+            <p>Every coin on the pad, with the real cards its fees have bought so far.</p>
+            <span className="jp-tile-go">Browse coins →</span>
+          </Link>
+          <Link href="/portfolio" className="jp-tile t-port">
+            <span className="jp-tile-big" aria-hidden><Icon name="wallet" size={46} /></span>
+            <h3>Your coins &amp; stats</h3>
+            <p>The coins you hold in one list, plus launches, volume and fees across the pad.</p>
+            <span className="jp-tile-go">See your coins →</span>
+          </Link>
+          <Link href="/launch-lab" className="jp-tile t-lab">
+            <span className="jp-tile-tags" aria-hidden><i>gacha</i><i>raffles</i><i>reserves</i></span>
+            <h3>Launch lab</h3>
+            <p>16 ways a coin can work with real cards, from card reserves and collateral to gacha pulls and raffles.</p>
+            <span className="jp-tile-go">Explore the lab →</span>
+          </Link>
+          {net === 'DEVNET' ? (
+            <Link href="/battle" className="jp-tile t-free">
+              <span className="jp-tile-stamp" aria-hidden>FREE<br />TEST SOL</span>
+              <h3>Practice on devnet</h3>
+              <p>Battles, the card market and the launchpad all run on Solana devnet, so you can try everything with free test SOL.</p>
+              <span className="jp-tile-go">Start playing →</span>
+            </Link>
+          ) : (
+            <Link href="/collection" className="jp-tile t-free">
+              <span className="jp-tile-stamp" aria-hidden>YOUR<br />CARDS</span>
+              <h3>Your collection</h3>
+              <p>Every supported card in your wallet in one place, with its fighter and its market price.</p>
+              <span className="jp-tile-go">Open collection →</span>
+            </Link>
+          )}
         </div>
-      </div>
-      <div className="ow-reel" aria-hidden>
-        <div className="ow-reel-row">
-          {[...SHOW_CARDS, ...SHOW_CARDS].map((c, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={`${c.id}-${i}`} src={cardImage(c, 480)} alt="" loading="lazy" decoding="async" />
-          ))}
-        </div>
-      </div>
+      </section>
 
-      <div className="ow-wrap">
-        {/* features */}
-        <section className="ow-sec">
-          <div className="ow-sec-head">
-            <span className="ow-sec-kicker">■ THE SYSTEM</span>
-            <h2 className="ow-h2">Built like a real TCG</h2>
-            <span className="ow-rule" />
-          </div>
-          <div className="ow-feats">
-            {FEATURES.map((f, i) => (
-              <article className="ow-feat" key={f.h}>
-                <span className="ow-feat-n">0{i + 1}</span>
-                <span className="ow-feat-ico" style={{ background: f.bg }}><Icon name={f.icon} size={22} /></span>
-                <h3 className="ow-feat-h">{f.h}</h3>
-                <p className="ow-feat-p">{f.p}</p>
-              </article>
+      <footer className="jp-foot">
+        <div className="jp-foot-ticker" aria-hidden>
+          <div>
+            {[0, 1].map((k) => (
+              <span key={k}>{TICKER}</span>
             ))}
           </div>
-        </section>
-
-        {/* steps */}
-        <section className="ow-sec">
-          <div className="ow-sec-head">
-            <span className="ow-sec-kicker">■ QUEST LOG</span>
-            <h2 className="ow-h2">Wallet → arena</h2>
-            <span className="ow-rule" />
+        </div>
+        <div className="jp-foot-in">
+          <div className="jp-foot-brand">
+            <div>
+              <p className="jp-foot-logo">POKÉMON<br />SHOWDOWN<br /><em>ONCHAIN</em></p>
+              <p className="jp-foot-tag">Bring your cards. Leave with theirs.</p>
+              <div className="jp-cta">
+                <Link href="/login" className="jp-btn is-shu"><Icon name="bolt" size={16} /> Connect &amp; play</Link>
+                <Link href="/pokedex" className="jp-btn"><Icon name="search" size={16} /> Pokédex</Link>
+                <Link href="/launch" className="jp-btn is-ai"><Icon name="cards" size={16} /> Launch a coin</Link>
+              </div>
+            </div>
           </div>
-          <div className="ow-steps">
-            {STEPS.map((s) => (
-              <div className="ow-step" key={s.n}>
-                <div className="ow-step-n">{s.n}</div>
-                <h3 className="ow-step-h">{s.h}</h3>
-                <p className="ow-step-p">{s.p}</p>
+          <nav className="jp-foot-nav" aria-label="Footer">
+            {LINKS.map((col) => (
+              <div key={col.h}>
+                <h4>{col.h}</h4>
+                {col.items.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
               </div>
             ))}
-          </div>
-        </section>
-      </div>
-
-      {/* finale: dithered edge into a dark halftone panel */}
-      <section className="ow-end">
-        <span className="ow-dither" aria-hidden />
-        <Halftone shape="sun" className="ow-end-sun" />
-        <div className="ow-end-in">
-          <PixelBall className="ow-end-ball" />
-          <h2 className="ow-end-h">Ready, trainer<span>?</span></h2>
-          <p>Bring your cards. Leave with theirs.</p>
-          <div className="ow-cta">
-            <Link href="/login" className="ow-btn ow-btn-blue"><Icon name="bolt" size={16} /> Connect &amp; play</Link>
-            <Link href="/pokedex" className="ow-btn ow-btn-ghost"><Icon name="search" size={16} /> Open the Pokédex</Link>
-            <Link href="/launch" className="ow-btn ow-btn-red"><Icon name="cards" size={16} /> Launch a coin</Link>
-          </div>
+          </nav>
         </div>
-        <footer className="ow-footer ow-end-foot">
-          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain · 16-bit edition</span>
-          <span>Built on Solana · <Link href="/pokedex">Atlas</Link> · <Link href="/market">Market</Link> · <Link href="/friends">Friends</Link></span>
-        </footer>
-      </section>
+        <div className="jp-foot-base">
+          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain · Built on Solana · {net}</span>
+          <span>Card images via pokemontcg.io · Pokémon is a trademark of Nintendo / Creatures / GAME FREAK</span>
+          <PixelBall />
+        </div>
+      </footer>
     </div>
   );
 }

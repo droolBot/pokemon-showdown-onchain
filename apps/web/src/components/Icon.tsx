@@ -75,6 +75,23 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   arrowRight: <path d="M5 12 h14 M13 6 l6 6-6 6" />,
+  chevronLeft: <path d="M15 6 l-6 6 6 6" />,
+  chevronRight: <path d="M9 6 l6 6-6 6" />,
+  pause: <path d="M9 6 v12 M15 6 v12" />,
+  play: <path d="M8 5 l11 7-11 7z" />,
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11 V8 a4 4 0 0 1 8 0 v3" />
+    </>
+  ),
+  vault: (
+    <>
+      <rect x="3" y="4" width="18" height="15" rx="2" />
+      <circle cx="12" cy="11.5" r="3.5" />
+      <path d="M12 8 v1 M12 14 v1 M7 19 v2 M17 19 v2" />
+    </>
+  ),
   close: <path d="M6 6 l12 12 M18 6 L6 18" />,
   menu: (
     <>

@@ -20,6 +20,13 @@ export async function GET(req: NextRequest) {
     page: Number(sp.get('page') ?? '1') || 1,
     pageSize: Number(sp.get('pageSize') ?? '24') || 24,
   });
+  if (result.unavailable) {
+    // never let the browser cache an outage as an empty result
+    return NextResponse.json(
+      { error: 'The card database is not responding. Try again in a moment.' },
+      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
   return NextResponse.json(result, {
     headers: {
       // Card data is public and changes rarely — let the browser skip the

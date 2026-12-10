@@ -137,6 +137,8 @@ export interface BrowseResult {
   page: number;
   hasMore: boolean;
   totalCount: number;
+  /** api.pokemontcg.io failed and nothing was cached: not "no matches", so don't cache it */
+  unavailable?: boolean;
 }
 
 /** Filter pills on the Pokédex → a Lucene `q` fragment for api.pokemontcg.io. */
@@ -194,26 +196,30 @@ export async function browseCards(opts: {
     `${API}?q=${q}&page=${page}&pageSize=${pageSize}` +
     `&orderBy=set.releaseDate,number&select=id,name,number,rarity,set,images`;
 
-  try {
-    const res = await fetch(url, { headers: apiHeaders });
-    if (!res.ok) {
-      const fallback: BrowseResult = { cards: cached?.result.cards ?? [], page, hasMore: false, totalCount: 0 };
-      return fallback;
-    }
-    const json = (await res.json()) as { data?: any[]; totalCount?: number };
-    const cards = (json.data ?? []).map(mapCard).filter((c): c is TcgCard => !!c);
-    const totalCount = Number(json.totalCount ?? 0);
-    const result: BrowseResult = { cards, page, hasMore: page * pageSize < totalCount, totalCount };
-    browseCache.set(cacheKey, { at: Date.now(), result });
+  // ponytail: the upstream answers ~half of requests with a 500/502 (measured), so 4 tries with a short
+  // backoff (~6% still fail, then the page offers "Try again"); set POKEMONTCG_API_KEY for its higher limits
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 250 * attempt));
     try {
-      await getRedis().set(redisKey, JSON.stringify(result), 'EX', 60 * 60 * 6);
+      const res = await fetch(url, { headers: apiHeaders, signal: AbortSignal.timeout(6_000) });
+      if (!res.ok) continue;
+      const json = (await res.json()) as { data?: any[]; totalCount?: number };
+      const cards = (json.data ?? []).map(mapCard).filter((c): c is TcgCard => !!c);
+      const totalCount = Number(json.totalCount ?? 0);
+      const result: BrowseResult = { cards, page, hasMore: page * pageSize < totalCount, totalCount };
+      browseCache.set(cacheKey, { at: Date.now(), result });
+      try {
+        await getRedis().set(redisKey, JSON.stringify(result), 'EX', 60 * 60 * 6);
+      } catch {
+        /* redis optional */
+      }
+      return result;
     } catch {
-      /* redis optional */
+      /* network error: try again */
     }
-    return result;
-  } catch {
-    return { cards: cached?.result.cards ?? [], page, hasMore: false, totalCount: 0 };
   }
+  // still down: a stale page beats an error, and an error beats a false "no cards found"
+  return cached?.result ?? { cards: [], page, hasMore: false, totalCount: 0, unavailable: true };
 }
 
 /**

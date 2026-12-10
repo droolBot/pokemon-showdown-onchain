@@ -90,11 +90,16 @@ export default function PokedexPage() {
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false); // the card database didn't answer (≠ no matches)
   const [active, setActive] = useState<PdxCard | null>(null);
   const [mounted, setMounted] = useState(false);
   const reqId = useRef(0);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    const initial = new URLSearchParams(window.location.search).get('q'); // from the landing's search
+    if (initial) setQ(initial.slice(0, 60));
+  }, []);
 
   const fetchPage = useCallback(
     async (nextPage: number, append: boolean) => {
@@ -103,14 +108,18 @@ export default function PokedexPage() {
       try {
         const url = `/api/pokedex?q=${encodeURIComponent(q)}&filter=${filter}&page=${nextPage}&pageSize=24`;
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`pokedex ${res.status}`);
         const data = (await res.json()) as { cards: PdxCard[]; hasMore: boolean; totalCount: number };
         if (id !== reqId.current) return; // a newer request superseded this one
+        setFailed(false);
         setCards((prev) => (append ? [...prev, ...data.cards] : data.cards));
         setHasMore(!!data.hasMore);
         setTotal(data.totalCount ?? 0);
         setPage(nextPage);
       } catch {
-        if (id === reqId.current && !append) setCards([]);
+        if (id !== reqId.current) return;
+        setFailed(true);
+        if (!append) setCards([]);
       } finally {
         if (id === reqId.current) setLoading(false);
       }
@@ -149,14 +158,14 @@ export default function PokedexPage() {
       </section>
 
       {/* ───────── CONTROLS ───────── */}
-      <section className="pdx-controls">
+      <section className="pdx-controls" id="search">
         <div className="pdx-search">
           <Icon name="search" size={18} />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search 18,000+ cards — Charizard, Pikachu, Mewtwo…"
+            placeholder="Search 17,000+ cards — Charizard, Pikachu, Mewtwo…"
             aria-label="Search cards by name"
           />
           {q && (
@@ -216,7 +225,16 @@ export default function PokedexPage() {
         {!loading && cards.length === 0 && (
           <div className="pdx-empty">
             <span className="pdx-empty-ball" />
-            <p>No cards found{q ? ` for “${q}”` : ''}. Try another name or filter.</p>
+            {failed ? (
+              <>
+                <p>The card database didn’t respond.</p>
+                <button type="button" className="pdx-btn pdx-btn-load" onClick={() => void fetchPage(1, false)}>
+                  Try again
+                </button>
+              </>
+            ) : (
+              <p>No cards found{q ? ` for “${q}”` : ''}. Try another name or filter.</p>
+            )}
           </div>
         )}
 

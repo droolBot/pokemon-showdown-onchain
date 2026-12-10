@@ -1,0 +1,690 @@
+/* ============================================================================
+   LANDING (components/landing/PromoHero.tsx + HeroStage.tsx + app/page.tsx), on washi.
+   1 header · 2 stage (desktop) · 2b lite list (phones, reduced motion) ·
+   3 also inside · footer. Palette, fonts and paper textures come from washi.css.
+   Stage layers inside .jp-world (one stacking context): paper (0) → under the
+   card (1) → WebGL card (2) → over the card (3) → flash (4); grain on top (5).
+   ========================================================================== */
+
+/* Lenis smooth scroll (landing only) */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+
+.ow.jp { padding: 0; image-rendering: auto; color: var(--sumi); --jp-nav: 66px; }
+.jp img { image-rendering: auto; }
+
+/* stage paper: a lit centre falling off to darker, warmer edges */
+.jp-stage {
+  background:
+    var(--paper-fiber), var(--paper-cloud), var(--paper-grain),
+    radial-gradient(72% 64% at 50% 42%, #f2e9d6, var(--washi) 56%, var(--washi-2) 100%);
+}
+
+/* ============================================================================
+   1 · HEADER (PromoHero.tsx) — live strip, a promo hero on yamabuki-dyed washi
+   (after marketrare.com's rotating hero + the TCG 30th Celebration header),
+   a proof row and a gold foil rule. Each slide's prop is real cards + hanko stamps.
+   ========================================================================== */
+.jp-top { position: relative; }
+
+/* ---- live strip: real counts, latest sale, card search ---- */
+.jp-live {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
+  padding: 7px clamp(16px, 3vw, 40px);
+  font: 13px/1.3 var(--f-dot); letter-spacing: 0.03em; color: #d6cbb3; background: var(--sumi);
+}
+.jp-live-tag { display: inline-flex; align-items: center; gap: 8px; color: var(--kami); }
+.jp-live-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a44; }
+.jp-live-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+.jp-live-stats li, .jp-live-sale { padding-left: 18px; border-left: 1px solid rgba(245, 237, 220, 0.2); }
+.jp-live b { font-weight: 400; color: var(--yama); }
+.jp-live-search {
+  display: flex; align-items: center; gap: 8px; width: min(340px, 100%); margin-left: auto;
+  padding: 3px 3px 3px 12px; color: var(--sumi); background: var(--kami); border-radius: 999px;
+}
+.jp-live-search:focus-within { box-shadow: 0 0 0 2.5px var(--yama); }
+.jp-live-search input {
+  flex: 1; min-width: 0; padding: 4px 0; border: 0; outline: 0; background: none; box-shadow: none;
+  font: 13px/1.2 var(--f-dot); color: var(--sumi);
+}
+.jp-live-search input::placeholder { color: var(--cha); opacity: 1; }
+.jp-live-search input::-webkit-search-cancel-button { display: none; }
+.jp-live-search button {
+  padding: 7px 13px 6px; border: 0; border-radius: 999px; cursor: pointer; box-shadow: none;
+  font: 12px/1 var(--f-dot) !important; letter-spacing: 0.06em !important; color: var(--kami); background: var(--shu);
+}
+
+/* ---- promo hero ---- */
+.jp-promo {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); grid-template-rows: 1fr auto;
+  column-gap: clamp(24px, 4vw, 72px);
+  min-height: clamp(580px, calc(100svh - var(--jp-nav) - 150px), 780px);
+  padding: clamp(28px, 3.6vw, 52px) clamp(20px, 6vw, 96px) 16px;
+  background:
+    radial-gradient(46% 60% at 74% 46%, rgba(255, 251, 233, 0.95), rgba(255, 244, 200, 0) 72%),
+    var(--paper-grain),
+    linear-gradient(118deg, #f5c445 0%, #f2b52e 30%, #f8d97e 54%, #efac29 78%, #df9823 100%);
+  border-bottom: 3px solid var(--sumi);
+}
+/* print screen: halftone dots fading out of the bottom-left corner */
+.jp-promo::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, rgba(28, 26, 31, 0.17) 0 1.2px, transparent 1.7px) 0 0 / 12px 12px;
+  -webkit-mask: radial-gradient(75% 85% at 0% 100%, #000, transparent 70%);
+          mask: radial-gradient(75% 85% at 0% 100%, #000, transparent 70%);
+}
+.jp-promo-main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; min-width: 0; }
+
+/* the emblem: POKÉMON / SHOWDOWN in gold foil with a Poké Ball for its O / ONCHAIN */
+.jp-emblem { display: grid; justify-items: start; gap: 4px; width: max-content; max-width: 100%; margin: 0; }
+.jp-emblem-top, .jp-emblem-tag {
+  padding: 5px 8px 4px 12px; font: 400 13px/1 var(--f-dot); letter-spacing: 0.34em; border-radius: var(--hand-sm);
+}
+.jp-emblem-top { color: var(--yama); background: var(--ai); box-shadow: 3px 3px 0 var(--sumi); }
+.jp-emblem-tag { justify-self: end; margin-top: 4px; color: var(--kami); background: var(--sumi); box-shadow: 3px 3px 0 var(--shu); }
+.jp-emblem-word {
+  display: block; white-space: nowrap;
+  font: 400 clamp(38px, 4.3vw, 66px)/1 var(--f-display); letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fffbea 0%, #fbe7a3 40%, #e3a537 58%, #f7d47a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 3px var(--sumi);
+  filter: drop-shadow(5px 5px 0 var(--shu));
+}
+.jp-ball { display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.03em; vertical-align: -0.05em; transform-origin: 50% 92%; }
+
+/* slide copy: stacked in one grid cell so the tallest slide sets the height */
+.jp-copy-stack { display: grid; }
+.jp-copy { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s; }
+.jp-copy.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease 0.1s, visibility 0s; }
+.jp-copy h2 {
+  margin: 0 0 14px; max-width: 12em; text-wrap: balance;
+  font: 400 clamp(36px, 4vw, 58px)/1 var(--f-display) !important; letter-spacing: -0.005em; color: var(--sumi);
+}
+.jp-copy p { margin: 0; max-width: 44ch; font: 500 clamp(16px, 1.22vw, 18.5px)/1.5 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
+.jp-promo-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* slide props */
+.jp-art-stack { grid-column: 2; grid-row: 1; position: relative; min-height: 440px; }
+.jp-art { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s; }
+.jp-art.is-on { opacity: 1; visibility: visible; transition: opacity 0.45s ease, visibility 0s; }
+
+.jp-pc {
+  position: absolute; display: block; height: 72%; aspect-ratio: 480 / 670; overflow: hidden;
+  border-radius: 4.6% / 3.3%; background: var(--washi-2); box-shadow: 12px 14px 0 rgba(28, 26, 31, 0.28);
+}
+.jp-pc img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* holo light sweep across the card, like the 30th Celebration gallery */
+.jp-pc::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 226, 150, 0.6) 52%, transparent 64%) 0 0 / 280% 100% no-repeat;
+}
+.jp-chip {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  padding: 8px 13px 7px; font: 600 14px/1 'Inter', system-ui, sans-serif; color: var(--sumi);
+  background: var(--kami); border: 2px solid var(--sumi); border-radius: 999px; box-shadow: 4px 4px 0 var(--sumi);
+}
+.jp-chip svg { color: var(--shu); }
+/* hanko: stamped vermilion ink */
+.jp-stamp {
+  position: absolute; z-index: 4; display: grid; place-items: center; text-align: center;
+  font: 400 20px/1.05 var(--f-display); color: var(--kami); background: var(--shu);
+  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
+}
+.jp-stamp.vs, .jp-stamp.seal { box-shadow: inset 0 0 0 4px var(--shu), inset 0 0 0 7px var(--kami); }
+.jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought {
+  padding: 9px 15px 7px; color: var(--shu); background: none;
+  border: 5px solid var(--shu); border-radius: 9px; font-size: 38px; letter-spacing: 0.04em;
+}
+
+/* battle: two cards square up, VS between them, escrow holds the pot, one wins */
+.a-battle .b1 { left: 3%; top: 9%; z-index: 1; rotate: -10deg; }
+.a-battle .b2 { right: 3%; top: 12%; rotate: 9deg; }
+.a-battle .vs { left: 50%; top: 44%; width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 16px; font-size: 50px; rotate: -8deg; }
+.a-battle .win { left: 7%; top: 18%; rotate: -14deg; }
+.a-battle .k1 { left: 50%; bottom: 5%; transform: translateX(-50%); }
+
+/* collect: the card in a vault slab, stamped, with what it means for you */
+.jp-slab {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: min(52%, 300px);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px;
+  transform: translate(-50%, -50%); rotate: 4deg;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(232, 232, 244, 0.8) 60%, rgba(255, 255, 255, 0.92));
+  border: 2.5px solid var(--sumi); border-radius: 16px; box-shadow: 12px 14px 0 rgba(28, 26, 31, 0.25);
+}
+.jp-slab-l { display: grid; gap: 4px; padding: 7px 10px 6px; background: var(--kami); border: 1.5px solid var(--sumi); border-top: 4px solid var(--shu); border-radius: 7px; }
+.jp-slab-l b { font: 400 16px/1 var(--f-display); color: var(--sumi); }
+.jp-slab-l i { font: 11px/1 var(--f-dot); font-style: normal; letter-spacing: 0.05em; color: var(--cha); }
+.jp-slab .jp-pc { position: relative; width: 100%; height: auto; box-shadow: none; }
+.a-collect .seal { right: 12%; bottom: 9%; width: 104px; height: 104px; border-radius: 50%; font-size: 16px; rotate: -12deg; }
+.a-collect .k1 { left: 0; top: 18%; }
+.a-collect .k2 { left: 4%; bottom: 17%; }
+
+/* market: a search, three cards at their print prices, one sells */
+.jp-fsearch {
+  position: absolute; left: 50%; top: 1%; z-index: 3; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; width: min(76%, 360px); padding: 11px 16px;
+  font: 15px/1 var(--f-dot); color: var(--sumi);
+  background: var(--kami); border: 2.5px solid var(--sumi); border-radius: 999px; box-shadow: 4px 4px 0 var(--sumi);
+}
+.jp-fsearch svg { flex: none; color: var(--shu); }
+.jp-fsearch span { width: 12.4ch; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--shu); }
+.jp-lot { position: absolute; margin: 0; height: 62%; aspect-ratio: 480 / 670; }
+.jp-lot .jp-pc { inset: 0; height: 100%; }
+.jp-lot figcaption {
+  position: absolute; z-index: 2; left: 50%; bottom: -15px; transform: translateX(-50%); rotate: -3deg; white-space: nowrap;
+  padding: 7px 13px 6px; font: 400 15px/1 var(--f-dot); color: var(--sumi); background: var(--yama);
+  border: 2px solid var(--sumi); box-shadow: 3px 3px 0 var(--sumi);
+}
+.a-market .m1 { left: 1%; top: 27%; rotate: -8deg; }
+.a-market .m2 { left: 50%; top: 21%; z-index: 2; height: 68%; transform: translateX(-50%); }
+.a-market .m3 { right: 1%; top: 27%; rotate: 8deg; }
+.a-market .sold { right: 6%; top: 36%; rotate: 12deg; font-size: 32px; }
+
+/* launch, read left to right: the coin, its reserve filling from fees, the card it buys */
+.jp-coin {
+  position: absolute; left: 0; top: 50%; translate: 0 -50%; z-index: 2;
+  display: grid; place-items: center; width: clamp(108px, 9.4vw, 138px); aspect-ratio: 1;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6cf, #f3c04a 46%, #c8892a 100%);
+  border: 3px solid var(--sumi);
+  box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.3), inset 0 0 0 10px rgba(28, 26, 31, 0.4), 6px 6px 0 var(--sumi);
+}
+.jp-coin b { font: 400 clamp(17px, 1.55vw, 23px)/1 var(--f-display); color: var(--sumi); }
+.jp-meter {
+  position: absolute; left: 25%; right: 43%; top: 50%; translate: 0 -50%; z-index: 1;
+  display: grid; gap: 10px; text-align: center; font: 13px/1.2 var(--f-dot); color: var(--sumi);
+}
+.jp-meter i {
+  position: relative; height: 24px; border: 2.5px solid var(--sumi); border-radius: 99px; box-shadow: 3px 3px 0 var(--sumi);
+  background: linear-gradient(90deg, var(--matcha), #93b553) 0 0 / 100% 100% no-repeat, var(--kami);
+}
+.jp-meter i::after { /* arrowhead: the reserve pays out to the card */
+  content: ''; position: absolute; right: -20px; top: 50%; translate: 0 -50%;
+  border: 9px solid transparent; border-left: 13px solid var(--sumi); border-right: 0;
+}
+.a-launch .l1 { right: 2%; top: 50%; height: 68%; translate: 0 -50%; rotate: 5deg; }
+.a-launch .bought { right: 5%; bottom: 13%; rotate: -11deg; font-size: 30px; }
+
+/* slide tabs (the active one's fill is the timer) + controls */
+.jp-promo-nav {
+  grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 18px; padding-top: 14px; border-top: 2px dashed rgba(28, 26, 31, 0.28);
+}
+.jp-tabs { display: flex; gap: 8px; }
+.jp-tab {
+  display: flex; flex-direction: column; gap: 9px; min-width: 124px; padding: 6px 2px 2px; border: 0; background: none; cursor: pointer; text-align: left;
+  font: 400 15px/1 var(--f-dot) !important; letter-spacing: 0.06em !important; color: var(--sumi); opacity: 0.6; transition: opacity 0.2s;
+}
+.jp-tab.is-on, .jp-tab:hover, .jp-tab:focus-visible { opacity: 1; }
+.jp-tab i { display: block; height: 4px; border-radius: 2px; background: linear-gradient(var(--shu), var(--shu)) 0 0 / 0% 100% no-repeat, rgba(28, 26, 31, 0.18); }
+.jp-tab.is-on i { background-size: 100% 100%, auto; }
+.jp-promo-ctrl { display: flex; gap: 8px; }
+.jp-promo-ctrl button {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer;
+  color: var(--sumi); background: var(--kami); border: 2px solid var(--sumi); border-radius: 50%; box-shadow: 3px 3px 0 var(--sumi);
+  transition: translate 0.12s, box-shadow 0.12s;
+}
+.jp-promo-ctrl button:hover { translate: 1px 1px; box-shadow: 2px 2px 0 var(--sumi); }
+
+/* ---- proof row + gold foil rule ---- */
+.jp-proof {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0 clamp(20px, 6vw, 96px); list-style: none;
+  background: var(--paper-grain), var(--kami);
+}
+.jp-proof li { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 18px 0; }
+.jp-proof li + li { padding-left: 18px; border-left: 1.5px dashed rgba(28, 26, 31, 0.25); }
+.jp-proof svg { flex: none; margin-top: 1px; color: var(--shu); }
+.jp-proof b { display: block; margin-bottom: 4px; font: 400 16px/1.2 var(--f-display); color: var(--sumi); }
+.jp-proof span { font: 500 13.5px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
+.jp-proof a { color: var(--shu); text-decoration: underline; text-underline-offset: 2px; }
+.jp-foil {
+  position: relative; height: 14px; overflow: hidden; border-block: 2px solid var(--sumi);
+  background: linear-gradient(90deg, #fbeaa6, #e2b44a 22%, #9c6c27 48%, #e2b44a 74%, #fbeaa6);
+}
+.jp-foil::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.85) 50%, transparent 58%) 0 0 / 300% 100% no-repeat;
+}
+
+/* motion (desktop, motion OK): the ball wobbles once, slides rotate, props act out */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .jp-ball { animation: jp-wobble 1.1s ease-in-out 0.6s; }
+  .jp-live-tag i { animation: jp-ripple 1.8s ease-out infinite; }
+  .jp-foil::after { animation: jp-shine 4.5s ease-in-out infinite; }
+  .jp-art.is-on .jp-pc::after { animation: jp-shimmer 5s ease-in-out 1.4s infinite; }
+
+  .jp-tab.is-on i { animation: jp-tabfill 7s linear; }
+  .jp-promo:is(.is-paused, :focus-within, :has(.jp-promo-main:hover, .jp-promo-nav:hover)) .jp-tab.is-on i { animation-play-state: paused; }
+
+  .jp-copy.is-on h2 { animation: jp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s backwards; }
+  .jp-copy.is-on p { animation: jp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s backwards; }
+
+  .a-battle.is-on .b1 { animation: jp-in-l 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .a-battle.is-on .b2 { animation: jp-in-r 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards; }
+  .a-battle.is-on .vs { animation: jp-slam 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s backwards; }
+  .a-battle.is-on .k1 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s backwards; }
+  .a-battle.is-on .win { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2s backwards; }
+
+  .a-collect.is-on .jp-slab { animation: jp-drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .a-collect.is-on .seal { animation: jp-slam 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s backwards; }
+  .a-collect.is-on .k1 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s backwards; }
+  .a-collect.is-on .k2 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 1.25s backwards; }
+
+  .a-market.is-on .jp-fsearch span { animation: jp-type 0.9s steps(12) 0.25s backwards, jp-caret 0.9s step-end infinite; }
+  .a-market.is-on .jp-lot { animation: jp-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
+  .a-market.is-on .m2 { animation-delay: 1.1s; }
+  .a-market.is-on .m3 { animation-delay: 1.2s; }
+  .a-market.is-on .sold { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.95s backwards; }
+
+  .a-launch.is-on .jp-coin { animation: jp-spin 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .a-launch.is-on .jp-meter i { animation: jp-fill 1.8s cubic-bezier(0.5, 0, 0.3, 1) 0.5s backwards; }
+  .a-launch.is-on .l1 { animation: jp-buy 0.5s ease-out 2.3s backwards; }
+  .a-launch.is-on .bought { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2.45s backwards; }
+}
+@keyframes jp-wobble { 0%, 100% { rotate: 0deg; } 20% { rotate: -16deg; } 40% { rotate: 13deg; } 60% { rotate: -8deg; } 80% { rotate: 4deg; } }
+@keyframes jp-ripple { from { box-shadow: 0 0 0 0 rgba(255, 90, 68, 0.6); } to { box-shadow: 0 0 0 9px rgba(255, 90, 68, 0); } }
+@keyframes jp-shine { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
+@keyframes jp-shimmer { 0% { background-position: 0% 0; } 45%, 100% { background-position: 100% 0; } }
+@keyframes jp-tabfill { from { background-size: 0% 100%, auto; } }
+@keyframes jp-up { from { opacity: 0; translate: 0 26px; } }
+@keyframes jp-in-l { from { opacity: 0; translate: -80px 24px; rotate: -26deg; } }
+@keyframes jp-in-r { from { opacity: 0; translate: 80px 24px; rotate: 26deg; } }
+@keyframes jp-slam { from { opacity: 0; scale: 2.6; rotate: 22deg; } }
+@keyframes jp-pop { from { opacity: 0; translate: 0 14px; scale: 0.9; } }
+@keyframes jp-drop { from { opacity: 0; translate: 0 -40px; } }
+@keyframes jp-type { from { width: 0; } }
+@keyframes jp-caret { 50% { border-color: transparent; } }
+@keyframes jp-rise { from { opacity: 0; translate: 0 40px; } }
+@keyframes jp-spin { from { opacity: 0; rotate: -200deg; scale: 0.6; } }
+@keyframes jp-fill { from { background-size: 0% 100%, auto; } }
+@keyframes jp-buy { from { opacity: 0.5; filter: grayscale(1); } } /* the target card, until the reserve buys it */
+
+/* ============================================================================
+   2 · STAGE (desktop)
+   ========================================================================== */
+.jp-hero { position: relative; height: 420vh; }
+.jp-stage {
+  position: sticky; top: var(--jp-nav); height: calc(100svh - var(--jp-nav)); min-height: 520px;
+  overflow: hidden; isolation: isolate;
+}
+.jp-world { position: absolute; inset: 0; }
+
+/* ---- paper layer ---- */
+.jp-dm {
+  position: absolute; inset: -2%; --dm: 1;
+  background: radial-gradient(circle, rgba(28,26,31,0.2) 0 1.1px, transparent 1.6px) 0 0 / 13px 13px;
+  -webkit-mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
+          mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
+}
+.jp-sun {
+  position: absolute; left: 50%; top: 50%; width: min(80vmin, 780px); aspect-ratio: 1;
+  translate: -50% -50%; fill: var(--shu); opacity: 0.85;
+}
+.jp-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--sumi); opacity: 0; }
+
+/* ---- under the card ---- */
+.jp-enso {
+  position: absolute; left: 50%; top: 50%; width: min(120vw, 100svh, 920px); aspect-ratio: 1000 / 400;
+  translate: -50% -50%; overflow: visible; fill: var(--sumi); pointer-events: none;
+}
+.jp-enso-back { z-index: 1; opacity: 0.92; }
+.jp-enso-front { z-index: 3; }
+.jp-enso-mask {
+  fill: none; stroke: #fff; stroke-width: 100; stroke-linecap: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1;
+}
+
+/* giant word: its resting place is the brand lockup row; while the card turns the
+   letters wait higher up, BEHIND the card (z 1), and flip to the front (z 3) at the slam */
+.jp-giant {
+  position: absolute; left: 0; right: 0; top: 73%; margin: 0; pointer-events: none;
+  display: flex; justify-content: center;
+  font: 400 min(12.5vw, 19svh)/1 var(--f-display); letter-spacing: 0;
+  --fill: 0; --sw: 2px; --so: 5px;
+}
+.jp-l { position: relative; z-index: 1; display: block; width: 0.9em; text-align: center; translate: 0 -50%; font-style: normal; }
+.jp-l b {
+  display: block; font-weight: 400;
+  color: rgb(245 237 220 / var(--fill));
+  -webkit-text-stroke: var(--sw) var(--sumi);
+  text-shadow: var(--so) var(--so) 0 rgb(217 58 41 / calc(0.5 + var(--fill) * 0.5));
+}
+
+/* ---- the card ---- */
+.jp-gl { position: absolute; inset: 0; z-index: 2; }
+.jp-gl canvas { display: block; width: 100%; height: 100%; }
+.jp-still {
+  position: absolute; z-index: 2; left: 50%; top: 46%; width: min(56vw, 34svh); translate: -50% -50%;
+  rotate: -7deg; border-radius: 4.6% / 3.3%; box-shadow: 16px 20px 0 rgba(28,26,31,0.2);
+}
+
+/* ---- over the card: chapter notes ---- */
+.jp-ch { position: absolute; z-index: 3; top: 19%; width: min(340px, 27vw); }
+.jp-ch.is-l { left: clamp(56px, 9vw, 150px); }
+.jp-ch.is-r { right: clamp(56px, 9vw, 150px); }
+.jp-ch:not(.jp-ch-0) { visibility: hidden; }
+.jp-ch-in {
+  position: relative; padding: 22px 22px 20px;
+  background: var(--kami); border: 2.5px solid var(--sumi); border-radius: var(--hand);
+  box-shadow: 7px 7px 0 var(--sumi);
+}
+/* washi tape holding the note on (torn ends) */
+.jp-ch-in::before {
+  content: ''; position: absolute; top: -13px; left: 50%; width: 92px; height: 24px; translate: -50% 0; rotate: -4deg;
+  background: repeating-linear-gradient(45deg, rgba(217,58,41,0.55) 0 7px, rgba(217,58,41,0.38) 7px 14px);
+  clip-path: polygon(0 12%, 5% 0, 95% 6%, 100% 0, 97% 50%, 100% 100%, 94% 92%, 5% 100%, 0 88%, 3% 50%);
+}
+.jp-ch.is-r .jp-ch-in::before,
+.jp-lite-list .jp-ch-in:nth-child(even)::before {
+  background: repeating-linear-gradient(45deg, rgba(36,68,127,0.5) 0 7px, rgba(36,68,127,0.34) 7px 14px); rotate: 3deg;
+}
+.jp-ch-n { display: block; font: 13px/1 var(--f-dot); letter-spacing: 0.14em; color: var(--shu); }
+.jp-ch-in :is(h2, h3) {
+  display: flex; align-items: center; gap: 12px; margin: 10px 0 8px;
+  font: 400 clamp(30px, 3.1vw, 46px)/1 var(--f-display); color: var(--sumi);
+}
+.jp-ch-in :is(h2, h3) svg { flex: none; color: var(--shu); }
+.jp-ch-in p { margin: 0; min-height: 4.4em; font: 500 15px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
+.jp-ch-go {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 7px 12px 6px;
+  font: 13px/1 var(--f-dot); letter-spacing: 0.08em; color: var(--sumi) !important; text-decoration: none !important;
+  background: var(--yama); border: 2px solid var(--sumi); border-radius: var(--hand-sm); box-shadow: 3px 3px 0 var(--sumi);
+  transition: translate 0.12s, box-shadow 0.12s;
+}
+.jp-ch-go:hover { translate: 1px 1px; box-shadow: 2px 2px 0 var(--sumi); }
+.jp-ch-go span { transition: translate 0.15s; }
+.jp-ch-go:hover span { translate: 3px 0; }
+.jp-arrow {
+  position: absolute; top: 44%; width: clamp(80px, 9vw, 138px); height: 40px; overflow: visible;
+  fill: none; stroke: var(--shu); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.jp-arrow path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.is-l .jp-arrow { left: calc(100% + 8px); }
+.is-r .jp-arrow { right: calc(100% + 8px); scale: -1 1; }
+
+/* ---- hang tag: the card on screen ---- */
+.jp-tag {
+  position: absolute; z-index: 3; right: clamp(24px, 8vw, 140px); bottom: 13%;
+  display: grid; gap: 3px; min-width: 190px; padding: 12px 18px 12px 34px;
+  background: var(--kami); border: 2px solid var(--sumi); border-radius: 5px 16px 16px 5px;
+  box-shadow: 5px 5px 0 var(--sumi); rotate: 3deg;
+  font: 14px/1.25 var(--f-hand); color: var(--sumi-2);
+}
+.jp-tag::before {
+  content: ''; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; translate: 0 -50%;
+  border-radius: 50%; border: 2px solid var(--sumi); background: var(--washi);
+}
+.jp-tag b { font: 400 21px/1.1 var(--f-display); color: var(--sumi); }
+.jp-tag-no { font-family: var(--f-dot); font-size: 12px; letter-spacing: 0.08em; color: var(--shu); }
+.jp-tag-rare { font-family: var(--f-dot); font-size: 11px; letter-spacing: 0.05em; color: var(--ai); }
+
+/* ---- brand lockup (the stage finale lands in it) ---- */
+.jp-lock {
+  position: absolute; z-index: 3; left: 50%; top: 59%; translate: -50% 0;
+  width: min(1100px, 88vw); display: flex; align-items: center; gap: 14px;
+  visibility: hidden;
+}
+.jp-lock-a, .jp-lock-b {
+  font: 400 clamp(13px, 1.5vw, 20px)/1 var(--f-dot); letter-spacing: 0.32em;
+  padding: 8px 8px 7px 12px; color: var(--kami); background: var(--sumi);
+  border-radius: var(--hand-sm); box-shadow: 3px 3px 0 var(--shu);
+}
+.jp-lock-a { color: var(--ai-2); background: var(--yama); box-shadow: 3px 3px 0 var(--ai); } /* the logo's yellow + blue */
+.jp-lock-b { background: var(--ai); box-shadow: 3px 3px 0 var(--sumi); }
+.jp-lock-line {
+  flex: 1; height: 10px;
+  background: radial-gradient(circle, var(--sumi) 0 1.6px, transparent 2px) 0 50% / 10px 10px repeat-x;
+}
+.jp-hanko {
+  flex: none; display: grid; place-items: center; width: 58px; height: 58px; margin-left: 4px;
+  font: 400 12px/1.15 var(--f-dot); letter-spacing: 0.08em; text-align: center; color: var(--kami);
+  background: var(--shu); border-radius: 7px;
+  box-shadow: inset 0 0 0 3px var(--shu), inset 0 0 0 5px var(--kami), 3px 3px 0 var(--sumi);
+  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
+}
+.jp-end {
+  position: absolute; z-index: 3; left: 50%; bottom: 5%; translate: -50% 0;
+  width: min(1100px, 88vw); display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  visibility: hidden;
+}
+.jp-end p {
+  margin: 0; max-width: 430px; padding: 11px 16px; font: 500 15px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2);
+  background: var(--kami); border: 2px solid var(--sumi); border-radius: var(--hand-sm); box-shadow: 4px 4px 0 var(--sumi);
+}
+.jp-end b { color: var(--sumi); }
+.jp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.jp-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px 12px;
+  font: 400 15px/1 var(--f-dot); letter-spacing: 0.06em; white-space: nowrap; text-decoration: none !important;
+  color: var(--sumi); background: var(--kami); border: 2.5px solid var(--sumi); border-radius: var(--hand-sm);
+  box-shadow: 5px 5px 0 var(--sumi); transition: translate 0.12s, box-shadow 0.12s;
+}
+.jp-btn.is-shu { color: var(--kami); background: var(--shu); }
+.jp-btn.is-ai { color: var(--kami); background: var(--ai); }
+.jp-btn:hover { translate: 2px 2px; box-shadow: 3px 3px 0 var(--sumi); }
+.jp-btn:active { translate: 5px 5px; box-shadow: 0 0 0 var(--sumi); }
+
+/* ---- chrome ---- */
+.jp-hud {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
+  padding: 14px clamp(16px, 3vw, 36px); pointer-events: none;
+  font: 12px/1 var(--f-dot); letter-spacing: 0.14em; color: var(--cha);
+}
+.jp-index { position: absolute; z-index: 3; left: clamp(10px, 2.4vw, 30px); bottom: 14px; display: flex; gap: 2px; }
+.jp-index button {
+  position: relative; display: flex; align-items: baseline; gap: 6px; padding: 10px 10px 16px;
+  border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s;
+  font: 12px/1 var(--f-dot) !important; letter-spacing: 0.12em !important; color: var(--sumi);
+}
+.jp-index button span { color: var(--shu); }
+.jp-index button b { font-weight: 400; text-transform: uppercase; }
+.jp-index button i { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(28,26,31,0.14); }
+.jp-index button i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.jp-index button.is-on, .jp-index button:hover, .jp-index button:focus-visible { opacity: 1; }
+.jp-hint {
+  position: absolute; z-index: 3; left: 50%; bottom: 20px; translate: -50% 0;
+  display: flex; align-items: center; gap: 10px; pointer-events: none;
+  font: 12px/1 var(--f-dot); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sumi);
+}
+.jp-hint::after { content: ''; width: 2px; height: 26px; background: var(--sumi); animation: jp-drip 1.6s ease-in-out infinite; transform-origin: top; }
+@keyframes jp-drip { 0% { scale: 1 0; } 50% { scale: 1 1; } 100% { scale: 1 0; transform-origin: bottom; } }
+.jp-flash { position: absolute; inset: 0; z-index: 4; background: var(--kami); opacity: 0; pointer-events: none; }
+.jp-grain {
+  position: absolute; inset: -40%; z-index: 5; pointer-events: none; opacity: 0.55;
+  background: var(--paper-grain); animation: jp-grain 0.9s steps(5) infinite;
+}
+@keyframes jp-grain {
+  0% { translate: 0 0; } 20% { translate: -4% 3%; } 40% { translate: 3% -5%; }
+  60% { translate: -2% -3%; } 80% { translate: 5% 2%; } 100% { translate: 0 0; }
+}
+
+/* ============================================================================
+   2b · LITE — phones and reduced motion: no stage, the chapters as a list
+   ========================================================================== */
+.jp-lite { display: none; padding: 40px 16px 64px; background: var(--paper-fiber), var(--paper-grain), var(--washi-2); }
+.jp-lite-h { margin: 0 0 30px; text-align: center; font: 400 clamp(30px, 8vw, 46px)/1 var(--f-display) !important; color: var(--sumi); }
+.jp-lite-list { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; display: grid; gap: 30px; }
+.jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 28px; margin: 8px 0 6px; }
+.jp-lite-list .jp-ch-in p { min-height: 0; font-size: 14.5px; }
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .jp-hero { display: none; }
+  .jp-lite { display: block; }
+}
+
+/* ============================================================================
+   3 · ALSO INSIDE — an aizome (indigo-dyed) panel with seigaiha waves
+   ========================================================================== */
+.jp-more {
+  position: relative; padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 48px) clamp(64px, 8vw, 120px);
+  color: var(--kami); background-color: var(--kon);
+  background-image:
+    linear-gradient(180deg, rgba(10,14,28,0.5), transparent 26%, transparent 74%, rgba(10,14,28,0.45)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cdefs%3E%3Cg id='s'%3E%3Ccircle r='40' fill='%2318233f'/%3E%3Ccircle r='33'/%3E%3Ccircle r='25'/%3E%3Ccircle r='17'/%3E%3Ccircle r='9'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23f5eddc' stroke-opacity='.075' stroke-width='1.6'%3E%3Cuse href='%23s' x='0' y='-40'/%3E%3Cuse href='%23s' x='80' y='-40'/%3E%3Cuse href='%23s' x='40' y='-20'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='80' y='0'/%3E%3Cuse href='%23s' x='40' y='20'/%3E%3Cuse href='%23s' x='0' y='40'/%3E%3Cuse href='%23s' x='80' y='40'/%3E%3Cuse href='%23s' x='40' y='60'/%3E%3Cuse href='%23s' x='0' y='80'/%3E%3Cuse href='%23s' x='80' y='80'/%3E%3C/g%3E%3C/svg%3E");
+}
+.jp-more-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px;
+  width: min(1180px, 100%); margin: 0 auto 34px;
+}
+.jp-more-kick { order: 2; font: 13px/1.2 var(--f-dot); letter-spacing: 0.22em; text-transform: uppercase; color: var(--yama); }
+.jp-more-head h2 {
+  margin: 0; font: 400 clamp(44px, 7vw, 104px)/0.92 var(--f-display) !important; color: var(--kami);
+  text-shadow: 6px 6px 0 var(--shu);
+}
+.jp-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; width: min(1180px, 100%); margin: 0 auto; }
+.jp-tile {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 258px; padding: 22px 22px 20px;
+  color: var(--sumi) !important; text-decoration: none !important; overflow: hidden;
+  background: var(--paper-grain), var(--kami); border: 2.5px solid var(--sumi); border-radius: var(--hand);
+  box-shadow: 7px 7px 0 rgba(6,9,20,0.55);
+  transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s;
+}
+.jp-tile:hover { translate: -3px -4px; box-shadow: 10px 11px 0 var(--shu); }
+.jp-tile h3 { margin: auto 0 0; font: 400 26px/1.05 var(--f-display) !important; color: var(--sumi); }
+.jp-tile p { margin: 0; font: 500 14.5px/1.45 'Inter', system-ui, sans-serif; color: var(--sumi-2); }
+.jp-tile-go { margin-top: 6px; font: 12.5px/1 var(--f-dot); letter-spacing: 0.1em; color: var(--shu); }
+.jp-tile-big { line-height: 1; }
+.t-dex, .t-free { grid-column: span 2; }
+
+/* each tile sets its headline its own way */
+.t-dex .jp-tile-big {                              /* dot-matrix numerals */
+  font: 400 clamp(66px, 8.4vw, 124px)/0.86 var(--f-dot); letter-spacing: 0; color: var(--shu);
+  -webkit-text-stroke: 1.5px var(--shu); text-shadow: 4px 4px 0 var(--sumi);
+}
+.t-friends .jp-tile-big {                          /* a handle, handwritten */
+  align-self: flex-start; padding: 2px 10px 4px; rotate: -4deg;
+  font: 400 clamp(32px, 3.2vw, 44px)/1 var(--f-hand); color: var(--ai);
+  background: linear-gradient(transparent 58%, rgba(242,181,46,0.6) 58% 92%, transparent 92%);
+}
+.t-coins .jp-tile-big {                            /* a ticker, outlined like a coin stamp */
+  font: 400 clamp(38px, 3.9vw, 56px)/1 var(--f-display); color: var(--yama);
+  -webkit-text-stroke: 2px var(--sumi); text-shadow: 4px 4px 0 var(--sumi);
+}
+.t-port .jp-tile-big {                             /* a coin */
+  display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%;
+  color: var(--kami); background: var(--matcha); border: 2.5px solid var(--sumi);
+  box-shadow: inset 0 0 0 5px rgba(245,237,220,0.25), 4px 4px 0 var(--sumi);
+}
+.jp-tile-tags { display: flex; flex-wrap: wrap; gap: 8px; }  /* lab: mechanics stamped like labels */
+.jp-tile-tags i {
+  padding: 6px 10px 5px; font: 400 19px/1 var(--f-display); font-style: normal; color: var(--kami);
+  background: var(--shu); border: 2px solid var(--sumi); border-radius: 6px; box-shadow: 3px 3px 0 var(--sumi); rotate: -3deg;
+}
+.jp-tile-tags i:nth-child(2) { background: var(--ai); rotate: 2deg; }
+.jp-tile-tags i:nth-child(3) { color: var(--sumi); background: var(--yama); rotate: -1deg; }
+.t-free { background: var(--paper-grain), var(--yama); }
+.t-free p { max-width: 60%; color: var(--sumi); }
+.jp-tile-stamp {                                   /* a round seal */
+  position: absolute; right: 26px; top: 50%; display: grid; place-items: center;
+  width: clamp(110px, 11vw, 150px); aspect-ratio: 1; translate: 0 -50%; rotate: 12deg; border-radius: 50%;
+  font: 400 clamp(15px, 1.5vw, 20px)/1.15 var(--f-dot); letter-spacing: 0.08em; text-align: center; color: var(--shu);
+  border: 4px double var(--shu); box-shadow: 0 0 0 3px var(--yama), 0 0 0 5px var(--shu);
+  -webkit-mask: var(--paper-grain-mask); mask: var(--paper-grain-mask);
+}
+
+/* ============================================================================
+   FOOTER — sumi ink panel with a feature ticker
+   ========================================================================== */
+.jp-foot { position: relative; color: var(--kami); background: var(--sumi); overflow: hidden; }
+.jp-foot::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background: radial-gradient(circle, rgba(245,237,220,0.12) 0 1.1px, transparent 1.6px) 0 0 / 12px 12px;
+  -webkit-mask: linear-gradient(180deg, #000, transparent 70%); mask: linear-gradient(180deg, #000, transparent 70%);
+}
+.jp-foot-ticker { overflow: hidden; border-block: 2.5px solid var(--sumi); background: var(--shu); color: var(--kami); }
+.jp-foot-ticker > div { display: flex; width: max-content; animation: jp-marquee 38s linear infinite; }
+.jp-foot-ticker span { padding: 12px 0; font: 15px/1 var(--f-dot); letter-spacing: 0.18em; white-space: pre; }
+@keyframes jp-marquee { to { transform: translateX(-50%); } }
+.jp-foot-in {
+  position: relative; display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(28px, 6vw, 90px);
+  width: min(1180px, 100%); margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(20px, 5vw, 60px) 40px;
+}
+.jp-foot-brand { display: flex; gap: clamp(16px, 3vw, 36px); align-items: flex-start; }
+.jp-foot-logo { margin: 0; font: 400 clamp(34px, 5.4vw, 70px)/0.95 var(--f-display); color: var(--kami); }
+.jp-foot-logo em { font-style: normal; color: var(--shu); }
+.jp-foot-tag { margin: 18px 0 22px; font: 17px/1.4 var(--f-hand); color: #d6cab1; }
+.jp-foot .jp-btn { background: var(--kami); box-shadow: 5px 5px 0 var(--shu); border-color: var(--kami); }
+.jp-foot .jp-btn.is-shu { background: var(--shu); color: var(--kami); box-shadow: 5px 5px 0 var(--kami); }
+.jp-foot .jp-btn.is-ai { background: var(--ai); color: var(--kami); box-shadow: 5px 5px 0 var(--kami); }
+.jp-foot-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-content: start; }
+.jp-foot-nav h4 { margin: 0 0 14px; font: 13px/1 var(--f-dot) !important; letter-spacing: 0.14em; color: #b4a88f; }
+.jp-foot-nav a { display: block; padding: 5px 0; font: 600 15px/1.3 'Inter', system-ui, sans-serif; color: var(--kami); }
+.jp-foot-nav a:hover { color: var(--yama); text-decoration: none; }
+.jp-foot-base {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 5vw, 60px) 110px;
+  border-top: 1.5px dashed rgba(245,237,220,0.25);
+  font: 11px/1.5 var(--f-dot); letter-spacing: 0.06em; color: #a5997f;
+}
+.jp-foot-base svg { width: 26px; height: 26px; }
+
+/* ============================================================================
+   TABLETS + PHONES
+   ========================================================================== */
+@media (max-width: 1000px) {
+  .jp-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jp-proof li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .jp-proof li:nth-child(n + 3) { border-top: 1.5px dashed rgba(28, 26, 31, 0.25); }
+  .jp-bento { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 760px) {
+  /* header: one column, static (no rotation, no prop animation) */
+  .jp-live { gap: 6px 12px; padding: 8px 14px 10px; font-size: 12px; }
+  .jp-live-stats li, .jp-live-sale { padding-left: 12px; }
+  .jp-live-search { order: 9; width: 100%; margin: 2px 0 0; }
+  .jp-promo { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 22px 16px 14px; }
+  .jp-emblem-word { font-size: 11.4vw; -webkit-text-stroke-width: 2px; filter: drop-shadow(3px 3px 0 var(--shu)); }
+  .jp-emblem-top, .jp-emblem-tag { font-size: 11px; }
+  .jp-copy h2 { font-size: 34px !important; }
+  .jp-copy p { font-size: 15.5px; }
+  .jp-promo-cta { flex-wrap: nowrap; gap: 10px; }
+  .jp-art-stack { min-height: 0; height: min(88vw, 380px); }
+  .jp-chip { padding: 6px 10px 5px; font-size: 12.5px; box-shadow: 3px 3px 0 var(--sumi); }
+  .jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { font-size: 26px; border-width: 4px; }
+  .a-battle .vs { width: 76px; height: 76px; margin: -38px 0 0 -38px; font-size: 34px; }
+  .a-collect .seal { width: 78px; height: 78px; font-size: 12px; }
+  .jp-fsearch { padding: 9px 13px; font-size: 13px; }
+  .a-launch .jp-coin { left: 2%; top: 30%; }
+  .a-launch .l1 { top: 42%; height: 64%; }
+  .jp-meter { left: 0; right: 0; top: auto; bottom: 0; translate: none; grid-template-columns: auto 1fr; text-align: left; gap: 6px 10px; }
+  .jp-meter i { grid-row: 2; grid-column: 1 / -1; height: 18px; }
+  .jp-meter i::after { display: none; }
+  .jp-meter span:last-child { text-align: right; }
+  .a-launch .bought { bottom: 30%; }
+  .jp-promo-nav { margin-top: 0; }
+  .jp-tabs { flex: 1; }
+  .jp-tab { flex: 1; min-width: 0; font-size: 13px !important; }
+  .jp-proof { grid-template-columns: 1fr; padding: 0 16px; }
+  .jp-proof li, .jp-proof li + li { padding: 14px 0; border-left: 0; }
+  .jp-proof li + li { border-top: 1.5px dashed rgba(28, 26, 31, 0.25); }
+
+  .jp-lock { gap: 8px; }
+  .jp-lock-a, .jp-lock-b { font-size: 11px; letter-spacing: 0.2em; padding: 6px 6px 5px 8px; }
+  .jp-hanko { width: 44px; height: 44px; font-size: 9px; }
+  .jp-end { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; }
+  .jp-end p { max-width: none; padding: 9px 12px; font-size: 13.5px; }
+  .jp-end .jp-cta { justify-content: center; flex-wrap: nowrap; gap: 10px; }
+  .jp-btn { padding: 11px 12px 10px; font-size: 13px; letter-spacing: 0.02em; }
+
+  .jp-more-head { margin-bottom: 26px; }
+  .jp-more-kick { order: 0; }
+  .jp-bento { grid-template-columns: 1fr; gap: 18px; }
+  .t-dex, .t-free { grid-column: auto; }
+  .jp-tile { min-height: 0; }
+  .t-free p { max-width: none; padding-right: 96px; }
+  .jp-tile-stamp { right: 14px; top: 26px; width: 92px; translate: none; font-size: 12px; }
+
+  .jp-foot-in { grid-template-columns: 1fr; }
+  .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
+  .jp-foot .jp-cta { justify-content: flex-start; }
+}
+
+/* nothing auto-rotates here, so there's nothing to pause; the tabs still switch slides */
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .jp-promo-ctrl { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jp-grain, .jp-foot-ticker > div, .jp-hint::after { animation: none; }
+  .jp-copy, .jp-art { transition: none; }
+}
