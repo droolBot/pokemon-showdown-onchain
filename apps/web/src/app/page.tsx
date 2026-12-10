@@ -5,11 +5,11 @@ import './landing.css';
 import { useNetwork } from '@/components/Providers';
 import { HeroStage } from '@/components/landing/HeroStage';
 import { EnsoHero } from '@/components/landing/EnsoHero';
-import { InkIndex, type IndexItem } from '@/components/landing/InkIndex';
+import { FeatureFilms } from '@/components/landing/FeatureFilms';
 
 /**
  * Landing, on washi: the ink-painted hero (brand, promise, live strip, guarantees), the pinned
- * 3D card stage (the five core features), an index of everything else, then the ink footer.
+ * 3D card stage (the five core features), a short film of each other feature, then the ink footer.
  * Phones get the static versions.
  */
 
@@ -18,24 +18,6 @@ const LINKS = [
   { h: 'Cards', items: [['Market', '/market'], ['Pokédex', '/pokedex'], ['Add card', '/add-card']] },
   { h: 'Launchpad', items: [['Launch a coin', '/launch'], ['Launches', '/markets'], ['Your coins', '/portfolio'], ['Stats', '/stats'], ['Docs', '/docs']] },
 ] as const;
-
-const indexFor = (devnet: boolean): IndexItem[] => [
-  { href: '/pokedex', name: 'Pokédex', meta: '17,000+ cards', cards: ['sv3pt5-199', 'swsh7-215'],
-    desc: 'Every official card, searchable, with full art. Look one up before you buy, battle or bet it.' },
-  { href: '/friends', name: 'Friends', meta: '@yourname', cards: ['base1-2', 'base1-15'],
-    desc: 'Pick a trainer name, add friends and challenge them straight from your list.' },
-  { href: '/markets', name: 'Launches', meta: '$PIKA', cards: ['sv8-238', 'swsh12-186'],
-    desc: 'Every coin on the pad, with the real cards its fees have bought so far.' },
-  { href: '/portfolio', name: 'Your coins', meta: 'Balances and stats', cards: ['base1-10', 'sv3pt5-205'],
-    desc: 'The coins you hold in one list, plus launches, volume and fees across the pad.' },
-  { href: '/launch-lab', name: 'Launch lab', meta: '16 mechanics', cards: ['swsh7-218', 'sv3pt5-205'],
-    desc: '16 ways a coin can work with real cards, from card reserves and collateral to gacha pulls and raffles.' },
-  devnet
-    ? { href: '/battle', name: 'Practice on devnet', meta: 'Free test SOL', cards: ['base1-4', 'sv8-238'],
-        desc: 'Battles, the card market and the launchpad all run on Solana devnet, so you can try everything for free.' }
-    : { href: '/collection', name: 'Your collection', meta: 'Your cards', cards: ['base1-4', 'sv8-238'],
-        desc: 'Every supported card in your wallet in one place, with its fighter and its market price.' },
-];
 
 export default function HomePage() {
   const network = useNetwork();
@@ -46,12 +28,12 @@ export default function HomePage() {
       <EnsoHero net={net} />
       <HeroStage net={net} />
 
-      <section className="ii jp-pad" aria-labelledby="ii-h">
-        <header className="ii-head">
-          <h2 id="ii-h">Also inside</h2>
-          <p>For collectors, traders and coin launchers.</p>
+      <section className="fm jp-pad" aria-labelledby="fm-h">
+        <header className="fm-head">
+          <h2 id="fm-h">Also inside</h2>
+          <p>A short film of each feature: what you click, then what happens underneath.</p>
         </header>
-        <InkIndex items={indexFor(net === 'DEVNET')} />
+        <FeatureFilms />
       </section>
 
       <footer className="jp-foot">

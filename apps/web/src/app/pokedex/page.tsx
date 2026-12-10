@@ -164,7 +164,7 @@ export default function PokedexPage() {
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search 17,000+ cards — Charizard, Pikachu, Mewtwo…"
+            placeholder="Search 20,000+ cards: Charizard, Pikachu, Mewtwo…"
             aria-label="Search cards by name"
           />
           {q && (

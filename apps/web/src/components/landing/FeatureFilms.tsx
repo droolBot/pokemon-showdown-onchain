@@ -1,0 +1,107 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import FILMS from './films.json';
+
+/**
+ * "Also inside": one short film per feature (scripts/video renders them), each beside its story.
+ * A film shows the screen and cursor doing the real flow, then a drawn shot of what happens
+ * underneath. The steps beside it are the film's own captions (films.json, written by the
+ * renderer): the current one lights up and fills as the film plays, and clicking one jumps there.
+ * Desktop plays a film while it's on screen; phones and reduced motion get the poster and a tap.
+ */
+
+type Key = keyof typeof FILMS;
+const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; cta: string }[] = [
+  { id: 'pokedex', kanji: '図鑑', name: 'Pokédex', href: '/pokedex', cta: 'Open the Pokédex',
+    desc: 'Every official card since 1999, over 20,000 of them, with the real scan. Look one up before you buy, battle or bet it.' },
+  { id: 'team', kanji: '編成', name: 'Team', href: '/team', cta: 'Build your team',
+    desc: 'Pick up to six of your cards. Each one fights as its Pokémon, with the same moves every time you bring it.' },
+  { id: 'friends', kanji: '仲間', name: 'Friends', href: '/friends', cta: 'Find friends',
+    desc: 'Add trainers by name and challenge them for SOL or a card. Escrow holds both stakes until the match ends.' },
+  { id: 'launches', kanji: '銘柄', name: 'Launches', href: '/markets', cta: 'See the launches',
+    desc: 'Every Pokémon coin on the pad. Half of each coin’s trading fees buy its card, and the cards stay in a public reserve.' },
+  { id: 'lab', kanji: '実験', name: 'Launch lab', href: '/launch-lab', cta: 'Open the lab',
+    desc: '17 ways a coin can work with real cards, from reserves and collateral to gacha pulls and raffles. Each has a working demo.' },
+  { id: 'devnet', kanji: '稽古', name: 'Practice on devnet', href: '/settings', cta: 'Open settings',
+    desc: 'Switch to devnet, grab free test SOL, and battle, trade and launch without spending real money.' },
+];
+
+export function FeatureFilms() {
+  return (
+    <div className="fm-list">
+      {LIST.map((f, i) => <Film key={f.id} {...f} flip={i % 2 === 1} />)}
+    </div>
+  );
+}
+
+function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[number] & { flip: boolean }) {
+  const { len, steps } = FILMS[k];
+  const video = useRef<HTMLVideoElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const [paused, setPaused] = useState(true);
+
+  useEffect(() => {
+    const v = video.current, ol = list.current;
+    if (!v || !ol) return;
+    const items = Array.from(ol.children) as HTMLElement[];
+    const still = window.matchMedia('(max-width: 760px), (prefers-reduced-motion: reduce)');
+    let raf = 0;
+    const paint = () => {
+      const t = v.currentTime;
+      steps.forEach((s, i) => {
+        const end = steps[i + 1]?.t ?? len;
+        items[i]?.style.setProperty('--fp', Math.min(1, Math.max(0, (t - s.t) / (end - s.t))).toFixed(3));
+        items[i]?.classList.toggle('is-on', t >= s.t && t < end);
+      });
+      raf = v.paused ? 0 : requestAnimationFrame(paint);
+    };
+    const onPlay = () => { setPaused(false); cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); };
+    const onPause = () => { setPaused(true); paint(); };
+    v.addEventListener('play', onPlay);
+    v.addEventListener('pause', onPause);
+    v.addEventListener('seeked', paint);
+    const io = new IntersectionObserver(([e]) => {
+      if (still.matches) return;
+      if (e?.isIntersecting) v.play().catch(() => {});
+      else v.pause();
+    }, { threshold: 0.5 });
+    io.observe(v);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      v.removeEventListener('play', onPlay);
+      v.removeEventListener('pause', onPause);
+      v.removeEventListener('seeked', paint);
+    };
+  }, [len, steps]);
+
+  // play() rejects when a pause interrupts it; that's expected, not an error
+  const toggle = () => { const v = video.current; if (!v) return; if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  const jump = (t: number) => { const v = video.current; if (!v) return; v.currentTime = t; v.play().catch(() => {}); };
+
+  return (
+    <article className={`fm-ch${flip ? ' is-flip' : ''}`}>
+      <div className={`fm-media${paused ? ' is-paused' : ''}`}>
+        <video ref={video} muted loop playsInline preload="none" width={1280} height={720} poster={`/media/features/${k}.webp`}>
+          <source src={`/media/features/${k}.mp4`} type="video/mp4" />
+        </video>
+        <button type="button" className="fm-toggle" onClick={toggle} aria-label={`${paused ? 'Play' : 'Pause'} the ${name} film`} />
+      </div>
+      <div className="fm-txt">
+        <div className="fm-title">
+          <span className="fm-seal" lang="ja" aria-hidden>{kanji}</span>
+          <h3>{name}</h3>
+        </div>
+        <p className="fm-lede">{desc}</p>
+        <ol ref={list} className="fm-steps" aria-label={`What the ${name} film shows`}>
+          {steps.map((s) => (
+            <li key={s.t}><button type="button" onClick={() => jump(s.t)}>{s.text}</button></li>
+          ))}
+        </ol>
+        <Link href={href} className="jp-btn">{cta}</Link>
+      </div>
+    </article>
+  );
+}

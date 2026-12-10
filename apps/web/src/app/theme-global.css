@@ -111,6 +111,13 @@ html .nav .brand {
   font: 700 18px/1 var(--font-display) !important; letter-spacing: -0.02em; color: var(--c-ink) !important;
   text-shadow: none !important; gap: 8px; margin-right: 14px;
 }
+/* the brand mark is the hero's painted ball (public/art/mark.webp), held still: not the glossy spinning CSS ball */
+html .brand .pokeball {
+  width: 30px !important; height: 30px !important; border: 0 !important; border-radius: 0 !important;
+  background: url(/art/mark.webp) center / contain no-repeat !important;
+  box-shadow: none !important; animation: none !important; overflow: visible !important;
+}
+html .brand .pokeball > span { display: none !important; }
 html .brand-chain {
   color: var(--c-red) !important; background: none !important;
   -webkit-text-fill-color: var(--c-red) !important; background-clip: border-box !important;
@@ -138,7 +145,7 @@ html .nav-drawer .navlink { font-size: 15px !important; padding: 12px 14px !impo
 
 /* brand + 10 links + Login need ~1300px on one line; below that show only the Pokéball */
 @media (min-width: 961px) and (max-width: 1399px) {
-  html .nav .brand > span {
+  html .nav .brand > span:not(.pokeball) {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }

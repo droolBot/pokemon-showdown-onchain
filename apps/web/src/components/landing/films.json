@@ -1,0 +1,136 @@
+{
+  "pokedex": {
+    "len": 15.8,
+    "steps": [
+      {
+        "t": 5.8,
+        "text": "Search every official card."
+      },
+      {
+        "t": 8.45,
+        "text": "Type a name. Every print shows up."
+      },
+      {
+        "t": 10.86,
+        "text": "Open any card to inspect the real scan."
+      }
+    ]
+  },
+  "team": {
+    "len": 18.1,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Pick up to six of your cards."
+      },
+      {
+        "t": 5,
+        "text": "Each one fights as its Pokémon."
+      },
+      {
+        "t": 8.13,
+        "text": "Save once. Your team follows you into battle."
+      },
+      {
+        "t": 11.23,
+        "text": "The same card always brings the same fighter."
+      },
+      {
+        "t": 14.03,
+        "text": "Your six, ready for any battle."
+      }
+    ]
+  },
+  "friends": {
+    "len": 18.4,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Add friends by their trainer name."
+      },
+      {
+        "t": 5.12,
+        "text": "Challenge anyone on your list."
+      },
+      {
+        "t": 7.39,
+        "text": "Stake SOL or one of your cards."
+      },
+      {
+        "t": 11.21,
+        "text": "Both stakes go into escrow."
+      },
+      {
+        "t": 14.01,
+        "text": "The winner takes both."
+      }
+    ]
+  },
+  "launches": {
+    "len": 15.8,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Every coin on the pad, live."
+      },
+      {
+        "t": 4.86,
+        "text": "Half of every trading fee goes to its card reserve."
+      },
+      {
+        "t": 8.06,
+        "text": "Every trade pays a fee."
+      },
+      {
+        "t": 9.71,
+        "text": "Half of it fills the card reserve."
+      },
+      {
+        "t": 11.26,
+        "text": "When it’s full, it buys the card."
+      }
+    ]
+  },
+  "lab": {
+    "len": 16.1,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "17 ways a coin can work with real cards."
+      },
+      {
+        "t": 6.11,
+        "text": "Each one has a working demo."
+      },
+      {
+        "t": 9.82,
+        "text": "The creator fee buys real cards for the pool."
+      },
+      {
+        "t": 11.72,
+        "text": "Pull one, and it’s yours."
+      }
+    ]
+  },
+  "devnet": {
+    "len": 15.7,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Switch to devnet in Settings."
+      },
+      {
+        "t": 5.07,
+        "text": "Grab free test SOL from the faucet."
+      },
+      {
+        "t": 8.78,
+        "text": "Free test SOL. No real money."
+      },
+      {
+        "t": 11.23,
+        "text": "Battle, trade and launch, all for free."
+      }
+    ]
+  }
+}

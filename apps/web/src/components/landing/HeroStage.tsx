@@ -40,7 +40,7 @@ const CHAPTERS = [
   },
   {
     n: '04', k: '取引', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
-    p: 'Buy and sell cards with other players, and look up any of 17,000+ cards in the Pokédex.',
+    p: 'Buy and sell cards with other players, and look up any of 20,000+ cards in the Pokédex.',
   },
   {
     n: '05', k: '発行', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
@@ -227,9 +227,11 @@ export function HeroStage({ net }: { net: string }) {
         return (j - (k - 1) / 2) * gap - (i - (SLOTS - 1) / 2) * 0.9 * em;
       };
 
-      // ---- stage intro, once it scrolls into view: dot-matrix field, the card prints itself in dots ----
+      // ---- stage intro, once it scrolls into view: the card is dealt face down and turned over ----
+      gsap.set(q('.jp-gl'), { autoAlpha: 0 }); // nothing on the stage until it is dealt (never a blank card)
       intro
-        .to(S, { reveal: 1, duration: 2.4, ease: 'power1.inOut' }, 0.1)
+        .to(q('.jp-gl'), { autoAlpha: 1, duration: 0.6, ease: 'power1.out' }, 0)
+        .to(S, { reveal: 1, duration: 1.7, ease: 'power3.inOut' }, 0.15)
         .fromTo(q('.jp-enso-mask'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.7, ease: 'power2.inOut' }, 0.45)
         .fromTo(letters, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, stagger: 0.06 }, 0.55)
         .fromTo(q('.jp-ch-0 .jp-ch-in'), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.8 }, 1.0)
@@ -242,7 +244,7 @@ export function HeroStage({ net }: { net: string }) {
         once: true,
         onEnter: () => {
           seen = true;
-          timer = window.setTimeout(() => { late = true; startIntro(); }, 2000);
+          timer = window.setTimeout(() => { late = true; startIntro(); }, 4000);
           startIntro();
         },
       });

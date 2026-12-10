@@ -23,7 +23,7 @@ export type CardState = {
   focus: number;
   /** 0..cards-1; the fraction is how far the dither dissolve into the next card has got */
   morph: number;
-  /** 0..1 dot-matrix intro */
+  /** 0 = face down (dealt), 1 = turned over */
   reveal: number;
   /** idle float, 0..1 */
   lift: number;
@@ -79,7 +79,6 @@ const FRONT = /* glsl */ `
   uniform sampler2D uA;
   uniform sampler2D uB;
   uniform float uMix;
-  uniform float uReveal;
   uniform float uTime;
   uniform vec4 uArtA;
   uniform vec4 uArtB;
@@ -126,26 +125,10 @@ const FRONT = /* glsl */ `
       col = l < 0.3 ? uInk : (l < 0.62 ? tint : uPaper);
     }
 
-    // dot-matrix intro: blank paper -> dots pop in -> halftone -> full colour
-    if (uReveal < 0.999) {
-      float n = 44.0;
-      vec2 g = vec2(uv.x * n, uv.y * n * 1.4);
-      vec2 id = floor(g);
-      vec2 fr = fract(g) - 0.5;
-      vec3 cc = texture2D(uA, (id + 0.5) / vec2(n, n * 1.4)).rgb;
-      float h = hash(id + 3.1);
-      float appear = smoothstep(h * 0.5, h * 0.5 + 0.18, uReveal);
-      float grow = smoothstep(0.5, 0.95, uReveal);
-      float r = mix(0.1 + (1.0 - luma(cc)) * 0.36, 0.75, grow) * appear;
-      float dm = 1.0 - smoothstep(r - 0.06, r + 0.02, length(fr));
-      vec3 dc = mix(uInk, cc, smoothstep(0.3, 0.75, uReveal));
-      col = mix(mix(uPaper, dc, dm), col, smoothstep(0.88, 1.0, uReveal));
-    }
-
     // holo foil inside the art window: angle-driven rainbow + glitter
     vec3 N = normalize(vN);
     float ndv = clamp(dot(N, normalize(-vP)), 0.0, 1.0);
-    float inArt = rect(uv, art) * holo * uReveal;
+    float inArt = rect(uv, art) * holo;
     float ang = N.x * 2.6 - N.y * 1.7 + (uv.x + uv.y) * 1.1;
     vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (ang + vec3(0.0, 0.33, 0.67)));
     col = mix(col, col + rainbow * 0.45 - 0.08, inArt * (0.25 + 0.75 * pow(1.0 - ndv, 1.2)) * 0.55);
@@ -153,7 +136,7 @@ const FRONT = /* glsl */ `
     float glit = step(0.988, hash(gp)) * (0.5 + 0.5 * sin(uTime * 3.0 + hash(gp + 7.0) * 40.0 + ang * 8.0));
     col += glit * inArt * 0.6;
 
-    gl_FragColor = vec4(shade(col, N, vP, uReveal), 1.0);
+    gl_FragColor = vec4(shade(col, N, vP, 1.0), 1.0);
   }
 `;
 
@@ -333,7 +316,6 @@ export function mountCardScene(
     uA: { value: tex[0] as THREE.Texture },
     uB: { value: tex[0] as THREE.Texture },
     uMix: { value: 0 },
-    uReveal: { value: 0 },
     uTime: { value: 0 },
     uArtA: { value: new THREE.Vector4() },
     uArtB: { value: new THREE.Vector4() },
@@ -411,7 +393,7 @@ export function mountCardScene(
     const s = state;
     card.rotation.set(
       s.rotX - ptr.y * 0.1 + Math.sin(t * 0.8) * 0.015 * s.lift,
-      s.rotY + ptr.x * 0.16,
+      s.rotY + ptr.x * 0.16 + (1 - s.reveal) * Math.PI, // dealt face down, turned over by the intro
       s.rotZ + Math.sin(t * 0.6) * 0.012 * s.lift,
       'YXZ',
     );
@@ -433,7 +415,6 @@ export function mountCardScene(
     frontU.uArtB.value.set(...b.art);
     frontU.uHoloA.value = a.holo;
     frontU.uHoloB.value = b.holo;
-    frontU.uReveal.value = s.reveal;
     frontU.uTime.value = t;
     const now = mix > 0.5 ? k : i;
     if (now !== shown) { shown = now; on.face?.(now); }

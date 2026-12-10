@@ -5,7 +5,7 @@
    2 stage (HeroStage.tsx, desktop): one real card turns over a watercolour sun,
      one chapter per feature. 2b lite: the same chapters as a list (phones,
      reduced motion).
-   3 also inside (InkIndex.tsx), then the ink footer.
+   3 also inside (FeatureFilms.tsx): a short film per feature, then the ink footer.
    Palette, type and the paper texture come from theme-global.css; the art from
    scripts/art/washi.py.
    ========================================================================== */
@@ -107,9 +107,11 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 @keyframes wh-fade { from { opacity: 0; translate: 0 14px; } }
 
 /* ---- the painting: ensō, band, button, then the vermilion wash; signed and sealed ---- */
-.wh-art { display: grid; place-items: center; min-width: 0; }
-.wh-ball { position: relative; width: min(100%, 66svh, 640px); aspect-ratio: 1; margin: 0; cursor: pointer; }
-.wh-ball img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.wh-art { display: grid; justify-items: center; align-content: center; row-gap: clamp(8px, 1.4vh, 16px); min-width: 0; }
+.wh-ball { position: relative; width: min(100%, 56svh, 600px); aspect-ratio: 1; margin: 0; container-type: inline-size; }
+.wh-orb, .wh-win, .wh-face, .wh-lid, .wh-seam, .wf, .wf-s { position: absolute; inset: 0; }
+.wh-orb { transform-origin: 50% 88%; } /* the capture wobble rocks on its base */
+.wh-l { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 /* each stroke runs clockwise from where the brush landed: the ensō low on the left (7 o'clock), the button at 10; conic 0deg = 12 o'clock */
 .wh-enso, .wh-button {
   -webkit-mask: conic-gradient(from var(--from) at 50% var(--cy, 50%), #000 calc(var(--p) * 1deg), transparent calc(var(--p) * 1deg + 8deg));
@@ -133,7 +135,7 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 }
 @keyframes wh-bloom { from { --p: -16; } to { --p: 86; } }
 
-.wh-sign { position: absolute; top: 6%; right: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.wh-sign { position: absolute; top: 6%; right: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .wh-ins {
   margin: 0; writing-mode: vertical-rl;
   font: 500 clamp(14px, 1.25vw, 18px)/1 var(--font-display); letter-spacing: 0.34em; color: var(--sumi);
@@ -143,6 +145,131 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .wh-seal { display: block; width: clamp(30px, 2.6vw, 40px); height: auto; animation: wh-press 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 3.95s both; }
 .wh-seal text { font-family: var(--font-display); font-weight: 800; font-size: 40px; }
 @keyframes wh-press { from { opacity: 0; scale: 1.4; rotate: -7deg; } 45% { opacity: 1; } }
+
+/* ---- the film (BallFilm.tsx): the face parts behind the ring, light blooms inside, the product comes out.
+   Everything below starts hidden; GSAP brings it out. Sizes are in cqw (1% of the ball). ---- */
+.wh-face, .wh-win { clip-path: circle(38.6% at 50% 50%); }
+.wh-sun, .wh-glow { position: absolute; inset: 6%; width: 88%; height: 88%; opacity: 0; visibility: hidden; }
+.wh-glow { border-radius: 50%; background: radial-gradient(circle at 50% 52%, rgba(255, 252, 244, 0.95), rgba(255, 252, 244, 0) 62%); }
+.wf-pulse {
+  position: absolute; left: 50%; top: 50.4%; width: 17%; aspect-ratio: 1; margin: -8.5% 0 0 -8.5%;
+  border: 0.6cqw solid var(--shu); border-radius: 50%; opacity: 0; visibility: hidden;
+}
+.wf-chart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; visibility: hidden; }
+.wf-chart path {
+  fill: none; stroke: var(--sumi); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 2; stroke-dashoffset: 1; filter: url(#wf-rough); /* 1 2: no round-cap dot at either end while hidden */
+}
+.wf { z-index: 2; pointer-events: none; }
+.wf-s > * { position: absolute; left: 50%; top: 52%; margin: 0; opacity: 0; visibility: hidden; }
+.wf-card {
+  display: block; width: 27%; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.5% / 3.2%; background: #ddd5c4;
+  box-shadow: 0 1.4cqw 2.8cqw -1.1cqw rgba(52, 40, 24, 0.5), 0 0 0 1px rgba(52, 40, 24, 0.08);
+}
+.wf-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wf-chip {
+  display: block; padding: 1.3cqw 1.9cqw; white-space: nowrap;
+  font: 400 2.3cqw/1.3 var(--font-ui); color: var(--c-text);
+  background: var(--c-surface) var(--paper); background-size: 560px; background-blend-mode: overlay;
+  border: 1px solid rgba(52, 40, 24, 0.12); border-radius: 1.1cqw;
+  box-shadow: 0 1.1cqw 2.6cqw -1.3cqw rgba(52, 40, 24, 0.45);
+}
+.wf-chip b { font-weight: 700; color: var(--sumi); }
+.wf-pot, .wf-wallet { display: grid; }
+.wf-chip > .a, .wf-chip > .b { grid-area: 1 / 1; text-align: center; }
+.wf-seal {
+  display: grid; place-items: center; width: 9%; aspect-ratio: 1; border-radius: 1cqw; z-index: 4;
+  font: 800 5.2cqw/1 var(--font-display); color: var(--c-surface); background: var(--shu);
+  box-shadow: 0 0.6cqw 1.8cqw -0.6cqw rgba(200, 48, 24, 0.6); filter: url(#wh-stamp);
+}
+.wf-cursor { width: 4.2cqw; height: auto; z-index: 6; overflow: visible; }
+.wf-cursor path { fill: var(--sumi); stroke: var(--c-surface); stroke-width: 1.3; stroke-linejoin: round; }
+.wf-tap { width: 7cqw; aspect-ratio: 1; border: 0.5cqw solid var(--shu); border-radius: 50%; z-index: 5; }
+
+/* battle */
+.wf-hp { display: grid; gap: 0.5cqw; width: 25%; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: 1.1cqw 1.7cqw 1.3cqw; }
+.wf-hp > b { font: 700 2.5cqw/1.2 var(--font-display); }
+.wf-hp .n { display: grid; font: 600 2.1cqw/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--c-mute); }
+.wf-hp .n > span { grid-area: 1 / 1; justify-self: end; }
+.wf-hp i { grid-column: 1 / -1; height: 0.9cqw; overflow: hidden; border-radius: 1cqw; background: rgba(31, 27, 23, 0.1); }
+.wf-hp s { display: block; height: 100%; background: var(--ai); transform-origin: left; }
+.wf-vs { width: 8.5%; }
+.wf-win { width: 11%; font-size: 6.6cqw; }
+.wf-slash {
+  width: 34%; height: auto; z-index: 5;
+  -webkit-mask: linear-gradient(220deg, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 10%));
+          mask: linear-gradient(220deg, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 10%));
+}
+.wf-pot { padding-inline: 2.4cqw; }
+/* collect */
+.wf-f { width: 18%; }
+.wf-wallet, .wf-sheet { z-index: 2; }
+.wf-sheet { display: grid; width: 31%; gap: 0.3cqw; padding: 2cqw 2.2cqw; white-space: normal; }
+.wf-sheet > b { font: 700 3.6cqw/1.1 var(--font-display); }
+.wf-sheet > span { font-size: 2.1cqw; color: var(--c-mute); }
+.wf-sheet ul { display: grid; gap: 0.6cqw; margin: 1.2cqw 0 0; padding: 0; list-style: none; }
+.wf-sheet li { padding: 0.8cqw 1.2cqw; border-radius: 0.8cqw; background: rgba(31, 27, 23, 0.05); font: 500 2.15cqw/1.2 var(--font-ui); color: var(--sumi); }
+.wf-ring {
+  width: 56%; height: auto; z-index: 4;
+  -webkit-mask: conic-gradient(from 290deg, #000 calc(var(--p) * 1deg), transparent calc(var(--p) * 1deg + 8deg));
+          mask: conic-gradient(from 290deg, #000 calc(var(--p) * 1deg), transparent calc(var(--p) * 1deg + 8deg));
+}
+/* market */
+.wf-q { display: grid; width: 48%; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.3cqw; padding: 1.4cqw 2.2cqw; border-radius: 99px; }
+.wf-q svg { width: 2.8cqw; fill: none; stroke: var(--c-mute); stroke-width: 2; stroke-linecap: round; }
+.wf-qt { font: 500 2.6cqw/1 var(--font-ui); color: var(--sumi); }
+.wf-lot { display: grid; gap: 1cqw; width: 19%; }
+.wf-lot .wf-card { width: 100%; }
+.wf-lot figcaption {
+  display: flex; align-items: center; justify-content: space-between; padding: 0.7cqw 0.7cqw 0.7cqw 1.2cqw;
+  font: 400 2.1cqw/1 var(--font-ui); border-radius: 0.9cqw;
+  background: var(--c-surface) var(--paper); background-size: 560px; background-blend-mode: overlay;
+  box-shadow: 0 0.8cqw 2cqw -1cqw rgba(52, 40, 24, 0.45);
+}
+.wf-lot figcaption b { font-weight: 700; color: var(--sumi); }
+.wf-lot figcaption span { padding: 0.7cqw 1.2cqw; border-radius: 0.7cqw; font-weight: 600; color: var(--c-surface); background: var(--sumi); }
+.wf-approve { display: grid; width: 40%; gap: 0.7cqw; padding: 2cqw 2.4cqw; z-index: 4; }
+.wf-approve > b { font: 700 2.9cqw/1.2 var(--font-display); }
+.wf-approve > span:not(.wf-ok) { color: var(--c-mute); }
+.wf-amt-row { display: flex; justify-content: space-between; padding-top: 0.8cqw; border-top: 1px solid rgba(52, 40, 24, 0.12); }
+.wf-ok { display: grid; margin-top: 0.6cqw; padding: 1.2cqw; border-radius: 0.9cqw; text-align: center; font-weight: 700; color: var(--c-surface); background: var(--shu); }
+.wf-ok > span { grid-area: 1 / 1; }
+.wf-got { display: flex; align-items: center; gap: 1.4cqw; padding: 1cqw 2cqw 1cqw 1cqw; z-index: 3; }
+.wf-got img { width: 5.4cqw; aspect-ratio: 63 / 88; height: auto; border-radius: 0.4cqw; box-shadow: 0 0.3cqw 0.8cqw rgba(52, 40, 24, 0.3); }
+.wf-sold {
+  padding: 0.6cqw 1.8cqw; border: 0.5cqw solid var(--shu); border-radius: 1cqw; z-index: 5;
+  font: 800 3.6cqw/1.1 var(--font-display); color: var(--shu); background: rgba(248, 244, 236, 0.86); filter: url(#wh-stamp);
+}
+/* launch */
+.wf-coin {
+  display: grid; place-items: end center; width: 21%; aspect-ratio: 1; overflow: hidden; border-radius: 50%;
+  border: 0.8cqw solid var(--sumi); background: var(--c-surface);
+  box-shadow: 0 1.2cqw 2.6cqw -1cqw rgba(52, 40, 24, 0.5);
+}
+.wf-coin img { position: absolute; left: -32%; top: -27%; width: 164%; height: auto; } /* the art window of a 1999 card */
+.wf-coin b { position: relative; margin-bottom: 9%; padding: 0.4cqw 1.3cqw; border-radius: 99px; font: 700 2.2cqw/1.2 var(--font-ui); color: var(--c-surface); background: var(--sumi); }
+.wf-meter { display: grid; width: 24%; gap: 0.9cqw; padding: 1.6cqw 1.8cqw; white-space: normal; }
+.wf-meter > b { font: 700 2.7cqw/1.2 var(--font-display); }
+.wf-meter i { position: relative; display: block; height: 12cqw; overflow: hidden; border: 1px solid rgba(52, 40, 24, 0.12); border-radius: 1cqw; background: rgba(31, 27, 23, 0.05); }
+.wf-meter s { position: absolute; inset: 0; background: linear-gradient(#d4462a, var(--shu)); transform-origin: bottom; }
+.wf-meter > span { font-size: 2cqw; line-height: 1.35; color: var(--c-mute); }
+.wf-drop { width: 2.2cqw; aspect-ratio: 1; border-radius: 50%; background: var(--shu); z-index: 3; }
+.wf-target { width: 17%; }
+.wf-buyseal { width: 8%; }
+
+/* ---- chapter tabs + caption under the ball ---- */
+.wh-reel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px clamp(14px, 2.2vw, 32px); }
+.wh-reel button {
+  position: relative; display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 2px 11px;
+  border: 0; background: none; cursor: pointer; font: 500 14px/1 var(--font-ui); color: var(--c-mute);
+}
+.wh-reel button:hover, .wh-reel button.is-on { color: var(--sumi); }
+.wh-reel button:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; border-radius: 3px; }
+.wh-reel .k { font: 700 15px/1 var(--font-display); }
+.wh-reel button.is-on .k { color: var(--shu); }
+.wh-reel i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; background: rgba(31, 27, 23, 0.1); }
+.wh-reel i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: left; transform: scaleX(var(--prog, 0)); }
+.wh-cap { margin: 0; min-height: 2.9em; max-width: 46ch; text-align: center; text-wrap: balance; font: 500 clamp(15px, 1.1vw, 17px)/1.45 var(--font-display); color: var(--sumi); }
 
 /* ---- the four guarantees ---- */
 .wh-proof {
@@ -328,33 +455,46 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 }
 
 /* ============================================================================
-   3 · ALSO INSIDE — one row per page; hovering slides an ink band in from the
-   edge the pointer came through (after React Bits' FlowingMenu)
+   3 · ALSO INSIDE — a short film per feature (FeatureFilms.tsx; scripts/video
+   renders them) beside its story; the steps fill as the film plays
    ========================================================================== */
-.ii { padding-block: clamp(72px, 10vw, 136px) clamp(72px, 9vw, 120px); }
-.ii-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: clamp(24px, 3vw, 40px); }
-.ii-head h2 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px)/1.05 var(--font-display) !important; letter-spacing: -0.01em !important; color: var(--sumi); }
-.ii-head p { margin: 0; font: 400 16px/1.5 var(--font-ui); color: var(--c-mute); }
-.ii-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-line-2); }
-.ii-row { position: relative; overflow: hidden; border-bottom: 1px solid var(--c-line-2); }
-.ii-row > a {
-  display: grid; grid-template-columns: minmax(180px, 0.85fr) minmax(0, 1.6fr) minmax(110px, auto); align-items: baseline;
-  gap: 6px clamp(20px, 3vw, 48px); padding: clamp(20px, 2.4vw, 30px) 4px;
-  color: inherit !important; text-decoration: none !important;
+.fm { padding-block: clamp(72px, 10vw, 136px) clamp(40px, 5vw, 72px); }
+.fm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; }
+.fm-head h2 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px)/1.05 var(--font-display) !important; letter-spacing: -0.01em !important; color: var(--sumi); }
+.fm-head p { margin: 0; max-width: 46ch; font: 400 16px/1.55 var(--font-ui); color: var(--c-mute); }
+.fm-ch {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center;
+  gap: clamp(28px, 5vw, 84px); padding-block: clamp(40px, 6vw, 88px); border-bottom: 1px solid var(--c-line);
 }
-.ii-row > a:focus-visible { outline: 2px solid var(--shu); outline-offset: -2px; }
-.ii-name { font: 600 clamp(26px, 2.8vw, 40px)/1.1 var(--font-display); color: var(--sumi); }
-.ii-desc { max-width: 58ch; font: 400 15.5px/1.65 var(--font-ui); color: var(--c-text); }
-.ii-meta { justify-self: end; font: 500 14px/1.3 var(--font-ui); color: var(--c-mute); white-space: nowrap; }
-/* GSAP slides the band (and the track the other way); it starts below the row */
-.ii-band { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--sumi); transform: translateY(101%); }
-.ii-band-in { height: 100%; }
-.ii-track { display: flex; align-items: center; width: max-content; height: 100%; animation: ii-roll 22s linear infinite paused; }
-.ii-row:hover .ii-track { animation-play-state: running; }
-.ii-track > * { margin-right: 30px; } /* a margin, not a gap: the halves stay exactly equal, so -50% loops seamlessly */
-.ii-track span { font: 600 clamp(26px, 2.8vw, 40px)/1 var(--font-display); color: var(--c-surface); white-space: nowrap; }
-.ii-track img { height: 74%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4px; }
-@keyframes ii-roll { to { translate: -50% 0; } }
+.fm-ch:last-child { border-bottom: 0; }
+.fm-ch.is-flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.fm-ch.is-flip .fm-media { order: 2; }
+.fm-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); background: var(--c-sunken); box-shadow: 0 0 0 1px var(--c-line), var(--e-3); }
+.fm-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fm-toggle { position: absolute; inset: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.fm-toggle:focus-visible { outline: 2px solid var(--shu); outline-offset: 3px; }
+.fm-toggle::after { /* the play mark, only while paused */
+  content: ''; position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
+  background: rgba(31, 27, 23, 0.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l10.5-6.5z' fill='%23f8f4ec'/%3E%3C/svg%3E") 56% 50% / 26px no-repeat;
+  opacity: 0; transition: opacity 0.2s;
+}
+.fm-media.is-paused .fm-toggle::after { opacity: 1; }
+.fm-title { display: flex; align-items: center; gap: 16px; }
+.fm-title h3 { margin: 0; font: 600 clamp(30px, 3.2vw, 46px)/1.1 var(--font-display) !important; letter-spacing: -0.005em !important; color: var(--sumi); }
+.fm-seal { /* the film's kanji as a vermilion seal, as on its title card */
+  display: grid; place-items: center; flex: none; width: 40px; padding: 8px 0; border-radius: var(--r);
+  writing-mode: vertical-rl; font: 800 17px/1.1 var(--font-display); color: var(--c-surface); background: var(--shu);
+}
+.fm-lede { margin: 18px 0 0; max-width: 46ch; font: 400 16.5px/1.75 var(--font-ui); color: var(--c-text); }
+.fm-steps { list-style: none; margin: 20px 0 28px; padding: 0; }
+.fm-steps button {
+  position: relative; display: block; width: 100%; padding: 8px 0 8px 22px; text-align: left; cursor: pointer;
+  font: 500 15px/1.5 var(--font-ui); color: var(--c-mute); background: none; border: 0; transition: color 0.25s;
+}
+.fm-steps button::before, .fm-steps button::after { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 1px; background: var(--c-line-2); }
+.fm-steps button::after { background: var(--shu); transform-origin: 50% 0; transform: scaleY(var(--fp, 0)); }
+.fm-steps li.is-on button, .fm-steps button:hover { color: var(--sumi); }
+.fm-steps button:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; }
 
 /* ============================================================================
    FOOTER — ink
@@ -386,8 +526,9 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   .wh-main { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .wh-ball { width: min(100%, 520px); }
   .wh-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ii-row > a { grid-template-columns: minmax(0, 1fr) auto; }
-  .ii-desc { grid-column: 1 / -1; grid-row: 2; }
+  .fm-ch, .fm-ch.is-flip { grid-template-columns: minmax(0, 1fr); }
+  .fm-ch.is-flip .fm-media { order: 0; }
+  .fm-lede { max-width: 60ch; }
 }
 
 @media (max-width: 760px) {
@@ -404,18 +545,15 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   .wh-seal { width: 26px; }
   .wh-proof { grid-template-columns: minmax(0, 1fr); padding-block: 22px 34px; }
 
-  .ii-name { font-size: 26px; }
-  .ii-meta { font-size: 13px; }
-
   .jp-foot-in { grid-template-columns: 1fr; }
   .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* phones and reduced motion get the finished painting, no entrances */
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
-  .wh :is(.wh-title > span > span, .wh-fade, .wh-ball img, .wh-ins, .wh-seal) { animation: none; }
+  .wh :is(.wh-title > span > span, .wh-fade, .wh-l, .wh-ins, .wh-seal) { animation: none; }
+  .wh :is(.wf, .wh-win, .wh-reel, .wh-cap) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .jp-hint::after { animation: none; }
-  .ii-band { display: none; }
 }

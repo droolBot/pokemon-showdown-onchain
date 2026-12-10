@@ -67,7 +67,7 @@ export default function TeamPage() {
     <PageShell>
       <PageHero
         title="Team"
-        subtitle="Pick up to six playable cards. The server re-derives your team at match start."
+        subtitle="Pick up to six of your cards. Each one fights as its Pokémon."
         stats={[
           { value: `${selected.length}/6`, label: 'Selected' },
           { value: String(playableCards.length), label: 'Available' },

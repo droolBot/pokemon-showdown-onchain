@@ -10,6 +10,9 @@ band-l/-r    the Poké Ball's band, two brush strokes either side of the button.
 button.webp  the button ring, a small ensō.
 wash.webp    vermilion watercolour for the ball's top half: blotchy, granulated, darker edges.
 sun.webp     a round vermilion wash (the sun behind the card stage).
+mark.webp    the painted ball, flattened and cropped small: the brand mark in the nav.
+slash.webp   one fast vermilion stroke, top right to bottom left: an attack in the hero film.
+ring.webp    a thin vermilion ensō that fills its frame: circles things in the hero film.
 """
 import os
 import numpy as np
@@ -260,9 +263,42 @@ def sun(n=1200):
     save_ink(gaussian_filter(np.clip(np.clip(edge / 2.5, 0, 1) * pigment, 0, 1), 0.7), 'sun.webp', rgb=(206, 52, 26), size=900)
 
 
+def slash(n=1000):
+    t = np.linspace(0, 1, 900)
+    x = n * (0.8 - 0.6 * t) + n * 0.05 * np.sin(t * np.pi)
+    y = n * (0.14 + 0.72 * t)
+    cv = (np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n)))
+    stroke(cv, np.stack([x, y], 1), n * 0.075, seed=71, bristles=260, dry_at=0.78, dry_spread=0.14, press=1.2, lift=0.2)
+    save_ink(finish(cv, tooth_map(n, 72)), 'slash.webp', rgb=(200, 48, 24), size=700)
+
+
+def ring(n=900):
+    t = np.linspace(0, 1, 2000)
+    a = np.radians(200) + np.radians(340) * t
+    r = n * 0.43 * (1 + 0.025 * np.sin(2 * a + 0.4))
+    cv = (np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n)))
+    stroke(cv, np.stack([n / 2 + r * np.cos(a), n / 2 + r * np.sin(a)], 1), n * 0.03, seed=81, bristles=200, dry_at=0.95, press=1.1)
+    save_ink(finish(cv, tooth_map(n, 82)), 'ring.webp', rgb=(200, 48, 24), size=600)
+
+
+def mark(size=128):
+    """Flatten the ball's layers (they share one 1200px frame) and crop to the ring."""
+    layers = [Image.open(os.path.join(OUT, f + '.webp')).convert('RGBA') for f in ('wash', 'enso', 'band-l', 'band-r', 'button')]
+    out = layers[0]
+    for l in layers[1:]:
+        out = Image.alpha_composite(out, l)
+    n = out.width
+    c, h = n / 2, n * 0.445
+    out.crop((round(c - h), round(c - h), round(c + h), round(c + h))).resize((size, size), Image.LANCZOS).save(
+        os.path.join(OUT, 'mark.webp'), quality=92, method=6)
+
+
 if __name__ == '__main__':
     washi()
     enso_set()
     sun()
+    slash()
+    ring()
+    mark()
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
