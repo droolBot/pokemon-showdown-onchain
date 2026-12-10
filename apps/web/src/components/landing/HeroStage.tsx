@@ -5,17 +5,16 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { Icon } from '@/components/Icon';
 import { SHOW_CARDS, cardImage } from './cards';
 import type { CardScene, CardState } from './cardScene';
-import { ENSO, FOCUS_LINES, Halftone } from './fx';
+import { ENSO } from './fx';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Below the header (PromoHero):
- *  1. Stage (desktop): one real card, centred, turns slowly as you scroll and keeps
- *     dissolving (dither) into other real cards while the camera closes in. One chapter
+ * Below the hero (EnsoHero):
+ *  1. Stage (desktop): one real card, centred over a watercolour sun, turns slowly as you
+ *     scroll and keeps dissolving (a three-colour print) into other real cards while the camera closes in. One chapter
  *     per thing you can do in the app: a giant word BEHIND the card morphs chapter to
  *     chapter and a note explains the feature and links to it. At the end the camera pulls
  *     back: the card settles whole under a SHOWDOWN masthead (still behind it), with the
@@ -28,23 +27,23 @@ const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in 
 const SLOTS = 8;
 const CHAPTERS = [
   {
-    n: '01', h: 'Collect', icon: 'cards', href: '/collection', cta: 'See your collection', at: [0, 14],
+    n: '01', k: '収集', h: 'Collect', href: '/collection', cta: 'See your collection', at: [0, 14],
     p: 'Real Pokémon cards, kept in a vault. The cNFT in your Solana wallet is your claim on one, and a fighter for your team.',
   },
   {
-    n: '02', h: 'Battle', icon: 'team', href: '/team', cta: 'Build your team', at: [18, 31],
+    n: '02', k: '対戦', h: 'Battle', href: '/team', cta: 'Build your team', at: [18, 31],
     p: 'Pick up to six cards. Each one becomes its Pokémon in a 6v6 Showdown battle: same card, same fighter, every time.',
   },
   {
-    n: '03', h: 'Wager', icon: 'trophy', href: '/battle', cta: 'Start a battle', at: [35, 48],
+    n: '03', k: '勝負', h: 'Wager', href: '/battle', cta: 'Start a battle', at: [35, 48],
     p: 'Challenge a friend by username or take a random match. Stake SOL or the card itself; escrow pays the winner.',
   },
   {
-    n: '04', h: 'Trade', icon: 'swap', href: '/market', cta: 'Open the market', at: [52, 64],
+    n: '04', k: '取引', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
     p: 'Buy and sell cards with other players, and look up any of 17,000+ cards in the Pokédex.',
   },
   {
-    n: '05', h: 'Launch', icon: 'spark', href: '/launch', cta: 'Launch a coin', at: [68, 79],
+    n: '05', k: '発行', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
     p: 'Launch a Pokémon coin. Half of its trading fees buy real cards into a reserve anyone can check.',
   },
 ] as const;
@@ -110,7 +109,7 @@ const Lockup = ({ className }: { className: string }) => (
     <span className="jp-lock-a">Pokémon</span>
     <span className="jp-lock-line" aria-hidden />
     <span className="jp-lock-b">Onchain</span>
-    <span className="jp-hanko" aria-hidden>Real<br />cards</span>
+    <span className="jp-hanko" lang="ja" title="Real cards">本物</span>
   </div>
 );
 
@@ -118,8 +117,8 @@ const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
     <p>Real Pokémon cards, battle-ready on Solana. <b>Win the battle, win the card.</b></p>
     <div className="jp-cta">
-      <Link href="/login" className="jp-btn is-shu"><Icon name="bolt" size={16} /> Connect &amp; play</Link>
-      <Link href="/battle" className="jp-btn"><Icon name="sword" size={16} /> Enter the arena</Link>
+      <Link href="/login" className="jp-btn is-shu">Connect &amp; play</Link>
+      <Link href="/battle" className="jp-btn">Start a battle</Link>
     </div>
   </div>
 );
@@ -214,7 +213,6 @@ export function HeroStage({ net }: { net: string }) {
       const L = q('.jp-l');
       const giant = q('.jp-giant');
       const enso = q('.jp-enso');
-      const lines = q('.jp-lines');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
       const lockY = () => vh() * 0.25; // the letters wait mid-stage; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
@@ -231,7 +229,6 @@ export function HeroStage({ net }: { net: string }) {
 
       // ---- stage intro, once it scrolls into view: dot-matrix field, the card prints itself in dots ----
       intro
-        .fromTo(q('.jp-dm'), { '--dm': 0 }, { '--dm': 1, duration: 1.8, ease: 'power2.out' }, 0)
         .to(S, { reveal: 1, duration: 2.4, ease: 'power1.inOut' }, 0.1)
         .fromTo(q('.jp-enso-mask'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.7, ease: 'power2.inOut' }, 0.45)
         .fromTo(letters, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, stagger: 0.06 }, 0.55)
@@ -274,21 +271,13 @@ export function HeroStage({ net }: { net: string }) {
       for (let w = 2; w < WORDS.length - 1; w++) {
         T.to(L, { x: (i) => spreadX(w, i), duration: 6, ease: 'power2.inOut' }, WORD_AT[w]! - 6);
       }
-      T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'back.out(1.5)', stagger: 0.3 }, 83)
+      T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'power3.out', stagger: 0.3 }, 83)
         .fromTo(giant, { '--fill': 0 }, { '--fill': 1, duration: 3 }, 87);
 
       // ensō: turns with the card, then the camera flies through it
       T.fromTo(enso, { rotation: -8, scale: 1 }, { rotation: 10, scale: 1.08, duration: FINALE }, 0)
         .to(enso, { scale: 2.8, opacity: 0, duration: 9, ease: 'power2.in' }, FINALE);
 
-      // speed lines while the card whips round through its back, and again at the slam
-      T.fromTo(lines, { opacity: 0, scale: 1.15 }, { opacity: 0.85, scale: 1, duration: 6 }, 31)
-        .to(lines, { opacity: 0, duration: 6 }, 47)
-        .to(lines, { opacity: 1, scale: 0.94, duration: 1.2 }, 87)
-        .to(lines, { opacity: 0, duration: 5 }, 89);
-      T.fromTo(q('.jp-flash'), { opacity: 0 }, { opacity: 0.6, duration: 0.5 }, 87)
-        .to(q('.jp-flash'), { opacity: 0, duration: 2.2 }, 87.5);
-      T.to(q('.jp-world'), { keyframes: { x: [0, -10, 9, -6, 4, 0], y: [0, 6, -5, 3, -2, 0] }, duration: 2.4 }, 87.2);
 
       // chapters
       q('.jp-ch').forEach((ch, c) => {
@@ -308,7 +297,7 @@ export function HeroStage({ net }: { net: string }) {
         .to(q('.jp-hud'), { autoAlpha: 0, duration: 3 }, FINALE)
         .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
-        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 2.2, ease: 'back.out(1.7)' }, 92)
+        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 1.14, rotation: -4 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 2.2, ease: 'power2.out' }, 92)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
         .set({}, {}, 100);
 
@@ -361,12 +350,9 @@ export function HeroStage({ net }: { net: string }) {
       <section className="jp-hero" ref={root} aria-label="What you can do">
         <div className="jp-stage">
           <div className="jp-world">
-            {/* paper layer */}
-            <div className="jp-dm" aria-hidden />
-            <Halftone shape="sun" className="jp-sun" />
-            <svg className="jp-lines" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden>
-              <path d={FOCUS_LINES} />
-            </svg>
+            {/* paper layer: a watercolour sun */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="jp-sun" src="/art/sun.webp" alt="" aria-hidden width={900} height={900} decoding="async" />
 
             {/* under the card */}
             <svg className="jp-enso jp-enso-back" viewBox="0 0 1000 400" aria-hidden>
@@ -401,8 +387,9 @@ export function HeroStage({ net }: { net: string }) {
             {CHAPTERS.map((c, i) => (
               <div className={`jp-ch jp-ch-${i} ${i % 2 ? 'is-r' : 'is-l'}`} key={c.n}>
                 <div className="jp-ch-in">
+                  <span className="jp-ch-k" lang="ja" aria-hidden>{c.k}</span>
                   <span className="jp-ch-n">{c.n} / {OF}</span>
-                  <h2><Icon name={c.icon} size={26} /> {c.h}</h2>
+                  <h2>{c.h}</h2>
                   <p>{c.p}</p>
                   <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
                   <svg className="jp-arrow" viewBox="0 0 144 40" aria-hidden><path d={ARROW} pathLength={1} /></svg>
@@ -413,7 +400,7 @@ export function HeroStage({ net }: { net: string }) {
             <div className="jp-tag jp-in">
               <span className="jp-tag-no">No. {card.no}</span>
               <b>{card.name}</b>
-              <span>{card.set} · {card.year}</span>
+              <span>{card.set}, {card.year}</span>
               <span className="jp-tag-rare">{card.rarity}</span>
             </div>
 
@@ -432,7 +419,6 @@ export function HeroStage({ net }: { net: string }) {
               ))}
             </nav>
             <div className="jp-hint jp-in" aria-hidden>Scroll to explore</div>
-            <div className="jp-flash" aria-hidden />
           </div>
         </div>
       </section>
@@ -443,8 +429,9 @@ export function HeroStage({ net }: { net: string }) {
         <ol className="jp-lite-list">
           {CHAPTERS.map((c) => (
             <li className="jp-ch-in" key={c.n}>
+              <span className="jp-ch-k" lang="ja" aria-hidden>{c.k}</span>
               <span className="jp-ch-n">{c.n} / {OF}</span>
-              <h3><Icon name={c.icon} size={24} /> {c.h}</h3>
+              <h3>{c.h}</h3>
               <p>{c.p}</p>
               <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
             </li>

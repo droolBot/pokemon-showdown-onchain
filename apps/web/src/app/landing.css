@@ -1,10 +1,13 @@
 /* ============================================================================
-   LANDING (components/landing/PromoHero.tsx + HeroStage.tsx + app/page.tsx), on washi.
-   1 header (indigo night) · 2 stage (desktop; day: white paper, red sun) ·
-   2b lite list (phones, reduced motion) · 3 also inside · footer.
-   Palette and fonts come from theme-global.css.
-   Stage layers inside .jp-world (one stacking context): paper (0) → under the
-   card (1) → WebGL card (2) → over the card (3) → flash (4); grain on top (5).
+   LANDING (app/page.tsx + components/landing/*), on washi.
+   1 hero (EnsoHero.tsx): live strip, the brand and its promise beside an ensō
+     that paints itself into a Poké Ball, then the four guarantees.
+   2 stage (HeroStage.tsx, desktop): one real card turns over a watercolour sun,
+     one chapter per feature. 2b lite: the same chapters as a list (phones,
+     reduced motion).
+   3 also inside (InkIndex.tsx), then the ink footer.
+   Palette, type and the paper texture come from theme-global.css; the art from
+   scripts/art/washi.py.
    ========================================================================== */
 
 /* Lenis smooth scroll (landing only) */
@@ -20,307 +23,165 @@ html:has(.ow.jp) { overflow-x: clip; }
 body:has(.ow.jp) .app-main { padding-top: 0; padding-bottom: 0; }
 body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: none !important; }
 .jp img { image-rendering: auto; }
-
-/* stage paper: a lit centre falling off to slightly darker edges */
-.jp-stage {
-  background: radial-gradient(72% 64% at 50% 42%, #fff, var(--washi) 56%, var(--washi-2) 100%);
+/* one content column: 1320px at most, never closer than 20px to the edge */
+.jp-pad { padding-inline: max(clamp(20px, 5vw, 72px), calc((100% - 1320px) / 2)); }
+/* a sheet of washi laid on the page */
+.jp-ch-in, .jp-tag, .jp-end p {
+  background: var(--c-surface) var(--paper); background-size: 560px; background-blend-mode: overlay;
+  border-radius: var(--r-sm);
 }
 
 /* ============================================================================
-   1 · HEADER (PromoHero.tsx) — one indigo night band: live strip, a promo hero
-   under a pale moon (after marketrare.com's rotating hero + the TCG 30th
-   Celebration header), a proof row, and a gold foil rule that closes the band.
-   The stage below is day: white paper and a red sun. Each slide's prop is real
-   cards + hanko stamps.
+   1 · HERO
+   The painting is CSS only: each layer's mask is driven by --p, a registered
+   number whose initial value means "fully painted". Phones and reduced motion
+   drop the animations and get the finished painting; so does a browser without
+   @property (the masks then never apply).
    ========================================================================== */
-.jp-top { position: relative; color: #fff; background: #0a1739; }
+@property --p { syntax: '<number>'; inherits: false; initial-value: 360; }
 
-/* ---- live strip: real counts, latest sale, card search ---- */
-.jp-live {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
-  padding: 7px clamp(16px, 3vw, 40px);
-  font: 500 13px/1.3 var(--font-ui); color: #a9b4d1;
-  background: #071130; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.jp-live-tag { display: inline-flex; align-items: center; gap: 8px; color: #fff; }
-.jp-live-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a44; }
-.jp-live-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
-.jp-live-stats li, .jp-live-sale { padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.16); }
-.jp-live b { font-weight: 700; color: var(--yama); }
-.jp-live-search {
-  display: flex; align-items: center; gap: 8px; width: min(340px, 100%); margin-left: auto;
-  padding: 3px 3px 3px 12px; color: var(--sumi); background: #fff; border-radius: 999px;
-}
-.jp-live-search:focus-within { box-shadow: 0 0 0 3px rgba(255, 203, 5, 0.5); }
-.jp-live-search input {
-  flex: 1; min-width: 0; padding: 4px 0; border: 0; outline: 0; background: none; box-shadow: none;
-  font: 400 13.5px/1.2 var(--font-ui); color: var(--sumi);
-}
-.jp-live-search input::placeholder { color: var(--cha); opacity: 1; }
-.jp-live-search input::-webkit-search-cancel-button { display: none; }
-.jp-live-search button {
-  padding: 7px 13px 6px; border: 0; border-radius: 999px; cursor: pointer; box-shadow: none;
-  font: 600 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: #fff; background: var(--shu);
+.wh {
+  display: grid; grid-template-rows: auto 1fr auto; min-height: calc(100svh - var(--jp-nav));
+  background: var(--c-bg) var(--paper); background-size: 560px; background-blend-mode: overlay;
 }
 
-/* ---- promo hero: Prussian-blue night, moonlit around the cards ---- */
-.jp-promo {
-  position: relative; overflow: hidden; isolation: isolate;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: 1fr auto;
-  column-gap: clamp(24px, 4vw, 72px);
-  min-height: clamp(580px, calc(100svh - var(--jp-nav) - 150px), 780px);
-  padding: clamp(28px, 3.6vw, 52px) clamp(20px, 6vw, 96px) 18px;
-  background:
-    radial-gradient(52% 68% at 77% 47%, rgba(70, 120, 230, 0.3), transparent 72%),
-    radial-gradient(60% 80% at 4% 0%, rgba(44, 94, 205, 0.4), transparent 64%),
-    linear-gradient(180deg, #112459, #0b1a42 80%);
+/* ---- live strip: real counts, the latest sale, card search ---- */
+.wh-live {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; padding-block: 9px;
+  font: 400 13.5px/1.4 var(--font-ui); color: var(--c-mute);
+  border-bottom: 1px solid var(--c-line);
 }
-/* print screen: gold halftone fading out of the bottom-left corner */
-.jp-promo::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 203, 5, 0.16) 0 1.2px, transparent 1.7px) 0 0 / 12px 12px;
-  -webkit-mask: radial-gradient(70% 80% at 0% 100%, #000, transparent 70%);
-          mask: radial-gradient(70% 80% at 0% 100%, #000, transparent 70%);
+.wh-live b { font-weight: 700; color: var(--sumi); font-variant-numeric: tabular-nums; }
+.wh-live-tag { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--sumi); }
+.wh-live-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--shu); }
+.wh-search {
+  display: flex; align-items: center; gap: 8px; width: min(320px, 100%); margin-left: auto;
+  padding: 3px 3px 3px 12px; color: var(--c-mute);
+  background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: var(--r);
+  transition: border-color 0.2s;
 }
-.jp-promo-main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; }
+.wh-search:focus-within { border-color: var(--sumi); }
+.wh-search input {
+  flex: 1; min-width: 0; padding: 5px 0; border: 0; outline: 0; background: none; box-shadow: none;
+  font: 400 14px/1.2 var(--font-ui); color: var(--sumi);
+}
+.wh-search input::placeholder { color: var(--c-mute); opacity: 1; }
+.wh-search input::-webkit-search-cancel-button { display: none; }
+.wh-search button {
+  padding: 7px 12px; border: 0; border-radius: var(--r-sm); cursor: pointer; box-shadow: none;
+  font: 500 13px/1 var(--font-ui); color: var(--c-surface); background: var(--sumi); transition: background-color 0.2s;
+}
+.wh-search button:hover { background: var(--shu); }
 
-/* the emblem: Pokémon / SHOWDOWN with a Poké Ball for its O / Onchain */
-.jp-emblem { display: grid; justify-items: start; gap: 8px; width: max-content; max-width: 100%; margin: 0; }
-.jp-emblem-top, .jp-emblem-tag { padding: 6px 11px; font: 700 13px/1 var(--font-ui); border-radius: 999px; }
-.jp-emblem-top { color: var(--kon); background: var(--yama); }
-.jp-emblem-tag { justify-self: end; color: #fff; background: var(--shu); }
-.jp-emblem-word {
-  display: block; white-space: nowrap;
-  font: 800 clamp(34px, 3.4vw, 50px)/1 var(--font-display); letter-spacing: -0.02em; color: #fff;
+/* ---- the brand, the promise, two ways in ---- */
+.wh-main {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center;
+  column-gap: clamp(24px, 4vw, 64px); padding-block: clamp(20px, 3.5vh, 48px);
 }
-.jp-ball { display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.03em; vertical-align: -0.05em; transform-origin: 50% 92%; }
+.wh-copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.wh-title {
+  display: grid; margin: 0;
+  font: 800 clamp(52px, 6.6vw, 112px)/0.98 var(--font-display) !important; letter-spacing: -0.015em !important; color: var(--sumi);
+}
+.wh-title > span { display: block; overflow: hidden; padding-block: 0.1em 0.04em; margin-block: -0.1em -0.04em; } /* room for é and descenders */
+.wh-title > span > span { display: block; animation: wh-rise 1.1s cubic-bezier(0.2, 0.7, 0.1, 1) calc(0.1s + var(--i) * 0.09s) both; }
+@keyframes wh-rise { from { translate: 0 110%; } }
+.wh-promise { margin: clamp(18px, 3vh, 30px) 0 10px; font: 600 clamp(22px, 2vw, 30px)/1.3 var(--font-display); color: var(--sumi); }
+.wh-lede { margin: 0; max-width: 46ch; font: 400 clamp(15.5px, 1.15vw, 17.5px)/1.8 var(--font-ui); color: var(--c-text); }
+.wh-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; margin-top: clamp(22px, 3.4vh, 36px); }
+.wh-btn {
+  display: inline-flex; align-items: center; min-height: 50px; padding: 0 26px;
+  font: 700 16px/1 var(--font-ui); color: var(--c-surface) !important; text-decoration: none !important;
+  background: var(--shu); border-radius: var(--r); box-shadow: 0 1px 1px rgba(110, 28, 10, 0.25), 0 10px 20px -14px rgba(110, 28, 10, 0.7);
+  transition: background-color 0.2s;
+}
+.wh-btn:hover { background: var(--shu-2); }
+.wh-btn:active { translate: 0 1px; }
+.wh-link {
+  font: 700 16px/1 var(--font-ui); color: var(--sumi) !important;
+  text-decoration: underline !important; text-decoration-thickness: 1px !important; text-underline-offset: 7px !important;
+  transition: color 0.2s;
+}
+.wh-link:hover { color: var(--shu) !important; }
+.wh-fade { animation: wh-fade 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) var(--d, 0s) both; }
+@keyframes wh-fade { from { opacity: 0; translate: 0 14px; } }
 
-/* slide copy: stacked in one grid cell so the tallest slide sets the height */
-.jp-copy-stack { display: grid; }
-.jp-copy { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s; }
-.jp-copy.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease 0.1s, visibility 0s; }
-.jp-copy h2 {
-  margin: 0 0 16px; max-width: 12em; text-wrap: balance;
-  font: 800 clamp(36px, 3.8vw, 56px)/1.05 var(--font-display) !important; letter-spacing: -0.025em; color: #fff;
+/* ---- the painting: ensō, band, button, then the vermilion wash; signed and sealed ---- */
+.wh-art { display: grid; place-items: center; min-width: 0; }
+.wh-ball { position: relative; width: min(100%, 66svh, 640px); aspect-ratio: 1; margin: 0; cursor: pointer; }
+.wh-ball img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+/* each stroke runs clockwise from where the brush landed: the ensō low on the left (7 o'clock), the button at 10; conic 0deg = 12 o'clock */
+.wh-enso, .wh-button {
+  -webkit-mask: conic-gradient(from var(--from) at 50% var(--cy, 50%), #000 calc(var(--p) * 1deg), transparent calc(var(--p) * 1deg + 8deg));
+          mask: conic-gradient(from var(--from) at 50% var(--cy, 50%), #000 calc(var(--p) * 1deg), transparent calc(var(--p) * 1deg + 8deg));
 }
-.jp-copy p { margin: 0; max-width: 44ch; font: 400 clamp(16px, 1.2vw, 18px)/1.6 var(--font-ui); color: #b9c3de; }
-.jp-promo-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.wh-enso { --from: 205deg; animation: wh-arc 1.25s cubic-bezier(0.5, 0.05, 0.3, 1) 0.25s both; }
+.wh-button { --from: 290deg; --cy: 50.4%; animation: wh-arc 0.55s cubic-bezier(0.45, 0.05, 0.35, 1) 2.05s both; }
+@keyframes wh-arc { from { --p: -8; } to { --p: 372; } }
+.wh-band-l, .wh-band-r {
+  -webkit-mask: linear-gradient(90deg, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 5%));
+          mask: linear-gradient(90deg, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 5%));
+}
+.wh-band-l { animation: wh-band-l 0.38s cubic-bezier(0.5, 0, 0.3, 1) 1.38s both; }
+.wh-band-r { animation: wh-band-r 0.38s cubic-bezier(0.5, 0, 0.3, 1) 1.7s both; }
+@keyframes wh-band-l { from { --p: 4; } to { --p: 50; } }
+@keyframes wh-band-r { from { --p: 50; } to { --p: 96; } }
+.wh-wash {
+  -webkit-mask: radial-gradient(circle at 32% 26%, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 16%));
+          mask: radial-gradient(circle at 32% 26%, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + 16%));
+  animation: wh-bloom 1.5s cubic-bezier(0.2, 0.6, 0.2, 1) 2.35s both;
+}
+@keyframes wh-bloom { from { --p: -16; } to { --p: 86; } }
 
-/* slide props, in front of a pale moon */
-.jp-art-stack { grid-column: 2; grid-row: 1; position: relative; min-height: 440px; }
-.jp-art-stack::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: min(88%, 540px); aspect-ratio: 1; translate: -50% -50%;
-  border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 38% 34%, rgba(255, 249, 232, 0.2), rgba(255, 238, 200, 0.11) 62%, rgba(255, 232, 186, 0.06));
-  box-shadow: 0 0 140px 30px rgba(120, 160, 255, 0.12);
+.wh-sign { position: absolute; top: 6%; right: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.wh-ins {
+  margin: 0; writing-mode: vertical-rl;
+  font: 500 clamp(14px, 1.25vw, 18px)/1 var(--font-display); letter-spacing: 0.34em; color: var(--sumi);
+  animation: wh-write 1.1s cubic-bezier(0.4, 0, 0.2, 1) 3.05s both;
 }
-.jp-art { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s; }
-.jp-art.is-on { opacity: 1; visibility: visible; transition: opacity 0.45s ease, visibility 0s; }
+@keyframes wh-write { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.wh-seal { display: block; width: clamp(30px, 2.6vw, 40px); height: auto; animation: wh-press 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 3.95s both; }
+.wh-seal text { font-family: var(--font-display); font-weight: 800; font-size: 40px; }
+@keyframes wh-press { from { opacity: 0; scale: 1.4; rotate: -7deg; } 45% { opacity: 1; } }
 
-.jp-pc {
-  position: absolute; display: block; height: 74%; aspect-ratio: 480 / 670; overflow: hidden;
-  border-radius: 4.6% / 3.3%; background: #1c2c58;
-  box-shadow: 0 30px 56px -18px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+/* ---- the four guarantees ---- */
+.wh-proof {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px clamp(20px, 3vw, 48px);
+  margin: 0; padding-block: 22px 30px; list-style: none; border-top: 1px solid var(--c-line);
 }
-.jp-pc img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* holo light sweep across the card, like the 30th Celebration gallery */
-.jp-pc::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
-  background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 226, 150, 0.6) 52%, transparent 64%) 0 0 / 280% 100% no-repeat;
+.wh-proof li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; row-gap: 4px; }
+.wh-proof .k {
+  grid-row: span 2; writing-mode: vertical-rl;
+  font: 700 21px/1 var(--font-display); letter-spacing: 0.08em; color: var(--shu);
 }
-.jp-chip {
-  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-  padding: 9px 14px 8px; font: 600 14px/1 'Inter', system-ui, sans-serif; color: var(--sumi);
-  background: #fff; border-radius: 999px; box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.6);
-}
-.jp-chip svg { color: var(--shu); }
-/* badges: what happens in each slide */
-.jp-stamp {
-  position: absolute; z-index: 4; display: grid; place-items: center; text-align: center;
-  font: 800 20px/1.1 var(--font-display); color: #fff; background: var(--shu);
-  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.65);
-}
-.jp-stamp.vs { color: var(--kon); background: #fff; }
-.jp-stamp.win { background: var(--matcha); }
-.jp-stamp.seal { font: 700 13px/1.25 var(--font-ui); background: var(--kon); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 16px 32px -12px rgba(0, 0, 0, 0.65); }
-.jp-stamp.bought { color: var(--kon); background: var(--yama); }
-.jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { padding: 10px 18px; border-radius: 999px; }
+.wh-proof b { font: 700 16.5px/1.35 var(--font-display); color: var(--sumi); }
+.wh-proof li > span:last-child { font: 400 14px/1.65 var(--font-ui); color: var(--c-mute); }
+.wh-proof a { color: var(--ai); text-decoration: underline; text-underline-offset: 3px; }
 
-/* battle: two cards square up, VS between them, escrow holds the pot, one wins */
-.a-battle .b1 { left: 3%; top: 8%; z-index: 1; rotate: -10deg; }
-.a-battle .b2 { right: 3%; top: 11%; rotate: 9deg; }
-.a-battle .vs { left: 50%; top: 44%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; font-size: 30px; }
-.a-battle .win { left: 1%; top: 3%; }
-.a-battle .k1 { left: 50%; bottom: 4%; transform: translateX(-50%); }
-
-/* collect: the card in a vault slab, stamped, with what it means for you */
-.jp-slab {
-  position: absolute; left: 50%; top: 50%; z-index: 1; width: min(52%, 300px);
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px;
-  transform: translate(-50%, -50%); rotate: 4deg;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(226, 230, 244, 0.86) 60%, rgba(255, 255, 255, 0.94));
-  border-radius: 16px; box-shadow: 0 34px 64px -20px rgba(0, 0, 0, 0.75), inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+/* the hero drifts as it scrolls away */
+@supports (animation-timeline: view()) {
+  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .wh-art { animation: wh-drift linear both; animation-timeline: view(); animation-range: exit; }
+    @keyframes wh-drift { to { translate: 0 16%; opacity: 0.5; } }
+  }
 }
-.jp-slab-l { display: grid; gap: 4px; padding: 8px 10px; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; }
-.jp-slab-l b { font: 700 15px/1.1 var(--font-display); color: var(--sumi); }
-.jp-slab-l i { font: 500 12px/1.2 var(--font-ui); font-style: normal; color: var(--c-mute); }
-.jp-slab .jp-pc { position: relative; width: 100%; height: auto; box-shadow: none; }
-.a-collect .seal { right: 11%; bottom: 10%; width: 92px; height: 92px; border-radius: 50%; }
-.a-collect .k1 { left: 0; top: 18%; }
-.a-collect .k2 { left: 4%; bottom: 17%; }
-
-/* market: a search, three cards at their print prices, one sells */
-.jp-fsearch {
-  position: absolute; left: 50%; top: 1%; z-index: 3; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px; width: min(76%, 360px); padding: 12px 16px;
-  font: 500 15px/1 var(--font-ui); color: var(--sumi);
-  background: #fff; border-radius: 999px; box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.6);
-}
-.jp-fsearch svg { flex: none; color: var(--shu); }
-.jp-fsearch span { width: 12.4ch; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--shu); }
-.jp-lot { position: absolute; margin: 0; height: 62%; aspect-ratio: 480 / 670; }
-.jp-lot .jp-pc { inset: 0; height: 100%; }
-.jp-lot figcaption {
-  position: absolute; z-index: 2; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap;
-  padding: 7px 12px; font: 700 14px/1 var(--font-ui); color: var(--kon); background: #fff;
-  border-radius: 999px; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.6);
-}
-.a-market .m1 { left: 1%; top: 27%; rotate: -8deg; }
-.a-market .m2 { left: 50%; top: 21%; z-index: 2; height: 68%; transform: translateX(-50%); }
-.a-market .m3 { right: 1%; top: 27%; rotate: 8deg; }
-.a-market .sold { right: 4%; top: 32%; }
-
-/* launch, read left to right: the coin, its reserve filling from fees, the card it buys */
-.jp-coin {
-  position: absolute; left: 0; top: 50%; translate: 0 -50%; z-index: 2;
-  display: grid; place-items: center; width: clamp(108px, 9.4vw, 138px); aspect-ratio: 1;
-  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6cf, #f5c64c 46%, #c9962c 100%);
-  border: 1px solid #a37a1f;
-  box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.3), inset 0 0 0 10px rgba(122, 85, 19, 0.45), 0 18px 34px -10px rgba(0, 0, 0, 0.65);
-}
-.jp-coin b { font: 800 clamp(15px, 1.3vw, 19px)/1 var(--font-display); color: var(--sumi); }
-.jp-meter {
-  position: absolute; left: 25%; right: 43%; top: 50%; translate: 0 -50%; z-index: 1;
-  display: grid; gap: 10px; text-align: center; font: 500 13px/1.2 var(--font-ui); color: #dbe2f4;
-}
-.jp-meter i {
-  position: relative; height: 20px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 99px;
-  background: linear-gradient(90deg, #e9a92c, var(--yama)) 0 0 / 100% 100% no-repeat, rgba(255, 255, 255, 0.08);
-}
-.jp-meter i::after { /* arrowhead: the reserve pays out to the card */
-  content: ''; position: absolute; right: -20px; top: 50%; translate: 0 -50%;
-  border: 9px solid transparent; border-left: 13px solid rgba(255, 255, 255, 0.85); border-right: 0;
-}
-.a-launch .l1 { right: 2%; top: 50%; height: 68%; translate: 0 -50%; rotate: 5deg; }
-.a-launch .bought { right: 4%; bottom: 12%; }
-
-/* slide tabs (the active one's fill is the timer) + controls */
-.jp-promo-nav {
-  grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-.jp-tabs { display: flex; gap: 10px; }
-.jp-tab {
-  display: flex; flex-direction: column; gap: 10px; min-width: 132px; padding: 6px 2px 2px; border: 0; background: none; cursor: pointer; text-align: left;
-  font: 600 14px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: #fff; opacity: 0.55; transition: opacity 0.2s;
-}
-.jp-tab > span { display: flex; align-items: center; gap: 8px; }
-.jp-tab > span svg { color: var(--yama); }
-.jp-tab.is-on, .jp-tab:hover, .jp-tab:focus-visible { opacity: 1; }
-.jp-tab i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(var(--yama), var(--yama)) 0 0 / 0% 100% no-repeat, rgba(255, 255, 255, 0.16); }
-.jp-tab.is-on i { background-size: 100% 100%, auto; }
-.jp-promo-ctrl { display: flex; gap: 8px; }
-.jp-promo-ctrl button {
-  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer;
-  color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.jp-promo-ctrl button:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.6); }
-
-/* ---- proof row ---- */
-.jp-proof {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0 clamp(20px, 6vw, 96px); list-style: none;
-  background: #0a1739; border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-.jp-proof li { display: flex; align-items: flex-start; gap: 12px; padding: 20px 18px 20px 0; }
-.jp-proof li + li { padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
-.jp-proof svg { flex: none; margin-top: 1px; color: var(--yama); }
-.jp-proof b { display: block; margin-bottom: 4px; font: 700 15px/1.25 var(--font-display); color: #fff; }
-.jp-proof span { font: 400 13.5px/1.5 var(--font-ui); color: #a7b2cf; }
-.jp-proof a { color: var(--yama); text-decoration: underline; text-underline-offset: 2px; }
-/* motion (desktop, motion OK): the ball wobbles once, slides rotate, props act out */
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .jp-ball { animation: jp-wobble 1.1s ease-in-out 0.6s; }
-  .jp-live-tag i { animation: jp-ripple 1.8s ease-out infinite; }
-  .jp-art.is-on .jp-pc::after { animation: jp-shimmer 5s ease-in-out 1.4s infinite; }
-
-  .jp-tab.is-on i { animation: jp-tabfill 7s linear; }
-  .jp-promo:is(.is-paused, :focus-within, :has(.jp-promo-main:hover, .jp-promo-nav:hover)) .jp-tab.is-on i { animation-play-state: paused; }
-
-  .jp-copy.is-on h2 { animation: jp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s backwards; }
-  .jp-copy.is-on p { animation: jp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s backwards; }
-
-  .a-battle.is-on .b1 { animation: jp-in-l 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  .a-battle.is-on .b2 { animation: jp-in-r 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards; }
-  .a-battle.is-on .vs { animation: jp-slam 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s backwards; }
-  .a-battle.is-on .k1 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s backwards; }
-  .a-battle.is-on .win { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2s backwards; }
-
-  .a-collect.is-on .jp-slab { animation: jp-drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  .a-collect.is-on .seal { animation: jp-slam 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s backwards; }
-  .a-collect.is-on .k1 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s backwards; }
-  .a-collect.is-on .k2 { animation: jp-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 1.25s backwards; }
-
-  .a-market.is-on .jp-fsearch span { animation: jp-type 0.9s steps(12) 0.25s backwards, jp-caret 0.9s step-end infinite; }
-  .a-market.is-on .jp-lot { animation: jp-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
-  .a-market.is-on .m2 { animation-delay: 1.1s; }
-  .a-market.is-on .m3 { animation-delay: 1.2s; }
-  .a-market.is-on .sold { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.95s backwards; }
-
-  .a-launch.is-on .jp-coin { animation: jp-spin 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  .a-launch.is-on .jp-meter i { animation: jp-fill 1.8s cubic-bezier(0.5, 0, 0.3, 1) 0.5s backwards; }
-  .a-launch.is-on .l1 { animation: jp-buy 0.5s ease-out 2.3s backwards; }
-  .a-launch.is-on .bought { animation: jp-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2.45s backwards; }
-}
-@keyframes jp-wobble { 0%, 100% { rotate: 0deg; } 20% { rotate: -16deg; } 40% { rotate: 13deg; } 60% { rotate: -8deg; } 80% { rotate: 4deg; } }
-@keyframes jp-ripple { from { box-shadow: 0 0 0 0 rgba(255, 90, 68, 0.6); } to { box-shadow: 0 0 0 9px rgba(255, 90, 68, 0); } }
-@keyframes jp-shimmer { 0% { background-position: 0% 0; } 45%, 100% { background-position: 100% 0; } }
-@keyframes jp-tabfill { from { background-size: 0% 100%, auto; } }
-@keyframes jp-up { from { opacity: 0; translate: 0 26px; } }
-@keyframes jp-in-l { from { opacity: 0; translate: -80px 24px; rotate: -26deg; } }
-@keyframes jp-in-r { from { opacity: 0; translate: 80px 24px; rotate: 26deg; } }
-@keyframes jp-slam { from { opacity: 0; scale: 0.6; } }
-@keyframes jp-pop { from { opacity: 0; translate: 0 14px; scale: 0.9; } }
-@keyframes jp-drop { from { opacity: 0; translate: 0 -40px; } }
-@keyframes jp-type { from { width: 0; } }
-@keyframes jp-caret { 50% { border-color: transparent; } }
-@keyframes jp-rise { from { opacity: 0; translate: 0 40px; } }
-@keyframes jp-spin { from { opacity: 0; rotate: -200deg; scale: 0.6; } }
-@keyframes jp-fill { from { background-size: 0% 100%, auto; } }
-@keyframes jp-buy { from { opacity: 0.5; filter: grayscale(1); } } /* the target card, until the reserve buys it */
 
 /* ============================================================================
    2 · STAGE (desktop)
+   Layers inside .jp-world (one stacking context): sun (0) → under the card (1)
+   → WebGL card (2) → over the card (3).
    ========================================================================== */
 .jp-hero { position: relative; height: 420vh; }
 .jp-stage {
   position: sticky; top: var(--jp-nav); height: calc(100svh - var(--jp-nav)); min-height: 520px;
   overflow: hidden; isolation: isolate;
+  background: var(--c-bg) var(--paper); background-size: 560px; background-blend-mode: overlay;
 }
-.jp-world { position: absolute; inset: 0; }
-
-/* ---- paper layer ---- */
-.jp-dm {
-  position: absolute; inset: -2%; --dm: 1;
-  background: radial-gradient(circle, rgba(18,24,41,0.12) 0 1.1px, transparent 1.6px) 0 0 / 13px 13px;
-  -webkit-mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
-          mask: radial-gradient(circle at 50% 50%, #000 calc(var(--dm) * 60%), transparent calc(var(--dm) * 60% + 16%));
-}
+.jp-world { position: absolute; inset: 0; --wordw: calc(min(12.5vw, 19svh) * 7.2); } /* the masthead's width: 8 slots of 0.9em */
 .jp-sun { /* centred by margins, not translate: GSAP moves it at the finale */
-  position: absolute; inset: 0; margin: auto; width: min(80vmin, 780px); height: min(80vmin, 780px);
-  fill: var(--shu); opacity: 0.85;
+  position: absolute; inset: 0; margin: auto; width: min(78vmin, 760px); height: min(78vmin, 760px);
+  mix-blend-mode: multiply; pointer-events: none;
 }
-.jp-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--sumi); opacity: 0; }
 
 /* ---- under the card ---- */
 .jp-enso {
@@ -336,7 +197,6 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 
 /* giant word: while the card turns the letters wait mid-stage as a faint watermark, BEHIND
    the card; at the finale they regroup into a solid SHOWDOWN masthead above it (still behind, z 1) */
-.jp-world { --wordw: calc(min(12.5vw, 19svh) * 7.2); } /* the masthead's width: 8 slots of 0.9em */
 .jp-giant {
   position: absolute; left: 0; right: 0; top: 25%; margin: 0; pointer-events: none;
   display: flex; justify-content: center;
@@ -344,43 +204,43 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   --fill: 0;
 }
 .jp-l { position: relative; z-index: 1; display: block; width: 0.9em; margin-top: -0.5em; text-align: center; font-style: normal; } /* centred on its line by margin: GSAP owns y */
-.jp-l b { display: block; font-weight: 800; color: rgb(18 24 41 / calc(0.1 + var(--fill) * 0.9)); }
+.jp-l b { display: block; font-weight: 800; color: rgb(31 27 23 / calc(0.08 + var(--fill) * 0.92)); }
 
 /* ---- the card ---- */
 .jp-gl { position: absolute; inset: 0; z-index: 2; }
 .jp-gl canvas { display: block; width: 100%; height: 100%; }
 .jp-still {
   position: absolute; left: 50%; top: 50%; height: 70%; translate: -50% -50%;
-  rotate: -7deg; border-radius: 4.6% / 3.3%; box-shadow: 0 40px 80px -30px rgba(18, 24, 41, 0.45);
+  rotate: -7deg; border-radius: 4.6% / 3.3%; box-shadow: 0 40px 80px -30px rgba(64, 46, 22, 0.5);
 }
 
-/* ---- over the card: chapter notes ---- */
-.jp-ch { position: absolute; z-index: 3; top: 19%; width: min(340px, 27vw); }
-.jp-ch.is-l { left: clamp(56px, 9vw, 150px); }
-.jp-ch.is-r { right: clamp(56px, 9vw, 150px); }
+/* ---- over the card: chapter notes, each on a sheet with its kanji down the side ---- */
+.jp-ch { position: absolute; z-index: 3; top: 19%; width: min(370px, 28vw); }
+.jp-ch.is-l { left: clamp(48px, 8vw, 150px); }
+.jp-ch.is-r { right: clamp(48px, 8vw, 150px); }
 .jp-ch:not(.jp-ch-0) { visibility: hidden; }
 .jp-ch-in {
-  position: relative; padding: 22px 22px 20px;
-  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-3);
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: start;
+  padding: 22px 24px 22px 18px; box-shadow: var(--e-3);
 }
-.jp-ch-n { display: block; font: 600 13px/1 var(--font-ui); color: var(--shu); }
-.jp-ch-in :is(h2, h3) {
-  display: flex; align-items: center; gap: 12px; margin: 10px 0 8px;
-  font: 800 clamp(26px, 2.5vw, 36px)/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--sumi);
+.jp-ch-in > :not(.jp-ch-k, svg) { grid-column: 2; }
+.jp-ch-k {
+  grid-column: 1; grid-row: 1 / span 4; align-self: stretch;
+  padding-right: 15px; border-right: 1px solid var(--c-line); writing-mode: vertical-rl;
+  font: 700 24px/1 var(--font-display); letter-spacing: 0.16em; color: var(--shu);
 }
-.jp-ch-in :is(h2, h3) svg { flex: none; color: var(--shu); }
-.jp-ch-in p { margin: 0; min-height: 4.6em; font: 400 15px/1.55 var(--font-ui); color: var(--sumi-2); }
+.jp-ch-n { font: 500 13px/1 var(--font-ui); color: var(--c-mute); font-variant-numeric: tabular-nums; }
+.jp-ch-in :is(h2, h3) { margin: 10px 0 8px; font: 700 clamp(28px, 2.6vw, 38px)/1.05 var(--font-display) !important; letter-spacing: 0 !important; color: var(--sumi); }
+.jp-ch-in p { margin: 0; min-height: 4.95em; font: 400 15px/1.65 var(--font-ui); color: var(--c-text); }
 .jp-ch-go {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 10px 14px;
-  font: 600 14px/1 var(--font-ui); color: #fff !important; text-decoration: none !important;
-  background: var(--c-ink); border-radius: var(--r); transition: background-color 0.15s;
+  justify-self: start; margin-top: 14px;
+  font: 700 14.5px/1.2 var(--font-ui); color: var(--shu) !important;
+  text-decoration: underline !important; text-decoration-thickness: 1px !important; text-underline-offset: 5px !important;
 }
-.jp-ch-go:hover { background: var(--c-red); }
-.jp-ch-go span { transition: translate 0.15s; }
-.jp-ch-go:hover span { translate: 3px 0; }
+.jp-ch-go:hover { color: var(--shu-2) !important; }
 .jp-arrow {
   position: absolute; top: 44%; width: clamp(80px, 9vw, 138px); height: 40px; overflow: visible;
-  fill: none; stroke: var(--c-faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: var(--c-mute); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 .jp-arrow path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .is-l .jp-arrow { left: calc(100% + 8px); }
@@ -389,54 +249,44 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 /* ---- hang tag: the card on screen ---- */
 .jp-tag {
   position: absolute; z-index: 3; right: clamp(24px, 8vw, 140px); bottom: 13%;
-  display: grid; gap: 4px; min-width: 200px; padding: 14px 18px;
-  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-2);
-  font: 500 13.5px/1.3 var(--font-ui); color: var(--sumi-2);
+  display: grid; gap: 4px; min-width: 210px; padding: 14px 18px 15px; box-shadow: var(--e-2);
+  font: 400 13.5px/1.35 var(--font-ui); color: var(--c-text);
 }
-.jp-tag b { font: 800 20px/1.1 var(--font-display); letter-spacing: -0.01em; color: var(--sumi); }
-.jp-tag-no { font: 600 12.5px/1 var(--font-ui); color: var(--shu); }
-.jp-tag-rare { font: 600 12.5px/1 var(--font-ui); color: var(--ai); }
+.jp-tag b { font: 700 21px/1.15 var(--font-display); color: var(--sumi); }
+.jp-tag-no { font: 500 12.5px/1 var(--font-ui); color: var(--shu); }
+.jp-tag-rare { font: 500 12.5px/1 var(--font-ui); color: var(--ai); }
 
-/* ---- brand lockup (the stage finale lands in it) ---- */
+/* ---- finale: the brand lockup, sealed, and the pitch ---- */
 .jp-lock {
   position: absolute; z-index: 3; left: 0; right: 0; top: 8%; margin: 0 auto;
-  width: min(var(--wordw), 92vw); display: flex; align-items: center; gap: 14px;
+  width: min(var(--wordw), 92vw); display: flex; align-items: center; gap: 16px;
   visibility: hidden;
 }
-.jp-lock-a, .jp-lock-b { padding: 7px 12px; font: 700 clamp(13px, 1.2vw, 16px)/1 var(--font-ui); color: #fff; border-radius: 999px; }
-.jp-lock-a { color: var(--kon); background: var(--yama); }
-.jp-lock-b { background: var(--shu); }
+.jp-lock-a, .jp-lock-b { font: 700 clamp(15px, 1.4vw, 20px)/1 var(--font-display); color: var(--sumi); }
 .jp-lock-line { flex: 1; height: 1px; background: var(--c-line-2); }
 .jp-hanko {
-  flex: none; display: grid; place-items: center; width: 56px; height: 56px; margin-left: 4px;
-  font: 700 11.5px/1.2 var(--font-ui); text-align: center; color: #fff; background: var(--kon); border-radius: 14px;
+  flex: none; display: grid; place-items: center; width: 38px; height: 62px; margin-left: 4px;
+  writing-mode: vertical-rl; font: 800 16px/1 var(--font-display); letter-spacing: 0.12em;
+  color: var(--c-surface); background: var(--shu); border-radius: var(--r-sm);
 }
 .jp-end {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: 4.5%; margin: 0 auto;
   width: min(var(--wordw), 92vw); display: flex; align-items: center; justify-content: space-between; gap: 20px;
   visibility: hidden;
 }
-.jp-end p {
-  margin: 0; max-width: 430px; padding: 12px 16px; font: 400 15px/1.5 var(--font-ui); color: var(--sumi-2);
-  background: #fff; border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-2);
-}
-.jp-end b { color: var(--sumi); }
+.jp-end p { margin: 0; max-width: 440px; padding: 12px 18px; font: 400 15px/1.55 var(--font-ui); color: var(--c-text); box-shadow: var(--e-2); }
+.jp-end b { font-weight: 700; color: var(--sumi); }
 .jp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .jp-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px;
-  font: 600 15px/1 var(--font-ui); white-space: nowrap; text-decoration: none !important;
-  color: var(--c-ink); background: #fff; border: 1px solid var(--c-line-2); border-radius: var(--r);
-  transition: background-color 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  font: 700 15px/1 var(--font-ui); white-space: nowrap; text-decoration: none !important;
+  color: var(--sumi) !important; background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: var(--r);
+  transition: background-color 0.2s, border-color 0.2s;
 }
-.jp-btn:hover { border-color: #b8bfcc; }
+.jp-btn:hover { border-color: var(--sumi); }
 .jp-btn:active { translate: 0 1px; }
-.jp-btn.is-shu { color: #fff; background: var(--c-red); border-color: transparent; }
-.jp-btn.is-shu:hover { background: var(--c-red-2); }
-.jp-btn.is-ai { color: #fff; background: var(--c-blue); border-color: transparent; }
-.jp-btn.is-ai:hover { background: var(--c-blue-2); }
-/* on the indigo / ink bands the plain button goes ghost */
-:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai) { color: #fff; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.3); }
-:is(.jp-promo, .jp-foot) .jp-btn:not(.is-shu, .is-ai):hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.6); }
+.jp-btn.is-shu { color: var(--c-surface) !important; background: var(--shu); border-color: transparent; }
+.jp-btn.is-shu:hover { background: var(--shu-2); }
 
 /* ---- chrome ---- */
 .jp-hud {
@@ -450,9 +300,9 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s;
   font: 500 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: var(--sumi);
 }
-.jp-index button span { color: var(--shu); }
-.jp-index button b { font-weight: 600; }
-.jp-index button i { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(19,26,51,0.14); }
+.jp-index button span { color: var(--shu); font-variant-numeric: tabular-nums; }
+.jp-index button b { font-weight: 700; }
+.jp-index button i { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 3px; overflow: hidden; border-radius: 2px; background: rgba(31, 27, 23, 0.14); }
 .jp-index button i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
 .jp-index button.is-on, .jp-index button:hover, .jp-index button:focus-visible { opacity: 1; }
 .jp-hint {
@@ -460,17 +310,17 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   display: flex; align-items: center; gap: 10px; pointer-events: none;
   font: 500 13px/1 var(--font-ui); color: var(--c-mute);
 }
-.jp-hint::after { content: ''; width: 1px; height: 26px; background: var(--c-mute); animation: jp-drip 1.6s ease-in-out infinite; transform-origin: top; }
+.jp-hint::after { content: ''; width: 1px; height: 26px; background: var(--c-mute); animation: jp-drip 1.8s ease-in-out infinite; transform-origin: top; }
 @keyframes jp-drip { 0% { scale: 1 0; } 50% { scale: 1 1; } 100% { scale: 1 0; transform-origin: bottom; } }
-.jp-flash { position: absolute; inset: 0; z-index: 4; background: var(--kami); opacity: 0; pointer-events: none; }
+
 /* ============================================================================
    2b · LITE — phones and reduced motion: no stage, the chapters as a list
    ========================================================================== */
-.jp-lite { display: none; padding: 40px 16px 64px; background: var(--c-bg); }
-.jp-lite-h { margin: 0 0 24px; text-align: center; font: 800 clamp(28px, 7vw, 40px)/1.05 var(--font-display) !important; letter-spacing: -0.02em; color: var(--sumi); }
-.jp-lite-list { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; display: grid; gap: 16px; }
-.jp-lite-list .jp-ch-in { box-shadow: var(--e-1); }
-.jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 24px; margin: 8px 0 6px; }
+.jp-lite { display: none; padding: 56px 20px 72px; }
+.jp-lite-h { margin: 0 auto 24px; max-width: 560px; font: 700 clamp(30px, 7vw, 42px)/1.1 var(--font-display) !important; letter-spacing: 0 !important; color: var(--sumi); }
+.jp-lite-list { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; display: grid; gap: 14px; }
+.jp-lite-list .jp-ch-in { box-shadow: var(--e-2); }
+.jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 26px !important; margin: 8px 0 6px; }
 .jp-lite-list .jp-ch-in p { min-height: 0; font-size: 14.5px; }
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
   .jp-hero { display: none; }
@@ -478,134 +328,94 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 }
 
 /* ============================================================================
-   3 · ALSO INSIDE — an indigo panel with seigaiha waves
+   3 · ALSO INSIDE — one row per page; hovering slides an ink band in from the
+   edge the pointer came through (after React Bits' FlowingMenu)
    ========================================================================== */
-.jp-more {
-  position: relative; padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 48px) clamp(64px, 8vw, 120px);
-  color: var(--kami); background-color: var(--kon);
-  background-image:
-    linear-gradient(180deg, rgba(10,14,28,0.5), transparent 26%, transparent 74%, rgba(10,14,28,0.45)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cdefs%3E%3Cg id='s'%3E%3Ccircle r='40' fill='%230e1c40'/%3E%3Ccircle r='33'/%3E%3Ccircle r='25'/%3E%3Ccircle r='17'/%3E%3Ccircle r='9'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.075' stroke-width='1.6'%3E%3Cuse href='%23s' x='0' y='-40'/%3E%3Cuse href='%23s' x='80' y='-40'/%3E%3Cuse href='%23s' x='40' y='-20'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='80' y='0'/%3E%3Cuse href='%23s' x='40' y='20'/%3E%3Cuse href='%23s' x='0' y='40'/%3E%3Cuse href='%23s' x='80' y='40'/%3E%3Cuse href='%23s' x='40' y='60'/%3E%3Cuse href='%23s' x='0' y='80'/%3E%3Cuse href='%23s' x='80' y='80'/%3E%3C/g%3E%3C/svg%3E");
+.ii { padding-block: clamp(72px, 10vw, 136px) clamp(72px, 9vw, 120px); }
+.ii-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: clamp(24px, 3vw, 40px); }
+.ii-head h2 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px)/1.05 var(--font-display) !important; letter-spacing: -0.01em !important; color: var(--sumi); }
+.ii-head p { margin: 0; font: 400 16px/1.5 var(--font-ui); color: var(--c-mute); }
+.ii-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-line-2); }
+.ii-row { position: relative; overflow: hidden; border-bottom: 1px solid var(--c-line-2); }
+.ii-row > a {
+  display: grid; grid-template-columns: minmax(180px, 0.85fr) minmax(0, 1.6fr) minmax(110px, auto); align-items: baseline;
+  gap: 6px clamp(20px, 3vw, 48px); padding: clamp(20px, 2.4vw, 30px) 4px;
+  color: inherit !important; text-decoration: none !important;
 }
-.jp-more-head { display: grid; gap: 10px; width: min(1180px, 100%); margin: 0 auto 36px; }
-.jp-more-kick { order: 2; font: 400 17px/1.5 var(--font-ui); color: #b9c3de; }
-.jp-more-head h2 { margin: 0; font: 800 clamp(32px, 3.6vw, 46px)/1.05 var(--font-display) !important; letter-spacing: -0.025em; color: #fff; }
-.jp-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; width: min(1180px, 100%); margin: 0 auto; }
-.jp-tile {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 248px; padding: 24px;
-  color: var(--sumi) !important; text-decoration: none !important; overflow: hidden;
-  background: #fff; border-radius: var(--r-lg); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.7);
-  transition: translate 0.2s ease, box-shadow 0.2s ease;
-}
-.jp-tile:hover { translate: 0 -3px; box-shadow: 0 32px 60px -28px rgba(0, 0, 0, 0.85); }
-.jp-tile h3 { margin: auto 0 0; font: 700 22px/1.15 var(--font-display) !important; letter-spacing: -0.015em; color: var(--sumi); }
-.jp-tile p { margin: 0; font: 400 14.5px/1.55 var(--font-ui); color: var(--sumi-2); }
-.jp-tile-go { margin-top: 6px; font: 600 14px/1 var(--font-ui); color: var(--shu); }
-.jp-tile-big { line-height: 1; }
-.t-dex, .t-free { grid-column: span 2; }
-
-/* each tile sets its headline its own way */
-.t-dex .jp-tile-big { font: 800 clamp(56px, 6.4vw, 92px)/0.9 var(--font-display); letter-spacing: -0.04em; color: var(--shu); }
-.t-friends .jp-tile-big { align-self: flex-start; font: 700 clamp(28px, 2.6vw, 36px)/1 var(--font-display); letter-spacing: -0.02em; color: var(--ai); }
-.t-coins .jp-tile-big { font: 800 clamp(34px, 3.4vw, 48px)/1 var(--font-display); letter-spacing: -0.03em; color: var(--sumi); }
-.t-port .jp-tile-big { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; color: var(--c-green); background: var(--c-green-soft); }
-.jp-tile-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.jp-tile-tags i { padding: 7px 12px; font: 600 14px/1 var(--font-ui); font-style: normal; color: var(--c-red); background: var(--c-red-soft); border-radius: 999px; }
-.jp-tile-tags i:nth-child(2) { color: var(--c-blue-2); background: var(--c-blue-soft); }
-.jp-tile-tags i:nth-child(3) { color: #7a5c00; background: var(--c-yellow-soft); }
-.t-free { background: var(--yama); }                  /* the one Pokémon-yellow tile */
-.t-free p { max-width: 52ch; color: var(--sumi); }
-.t-free .jp-tile-go { color: var(--sumi); }
-.jp-tile-stamp { align-self: flex-start; padding: 7px 12px; font: 700 13px/1 var(--font-ui); color: var(--sumi); background: #fff; border-radius: 999px; }
+.ii-row > a:focus-visible { outline: 2px solid var(--shu); outline-offset: -2px; }
+.ii-name { font: 600 clamp(26px, 2.8vw, 40px)/1.1 var(--font-display); color: var(--sumi); }
+.ii-desc { max-width: 58ch; font: 400 15.5px/1.65 var(--font-ui); color: var(--c-text); }
+.ii-meta { justify-self: end; font: 500 14px/1.3 var(--font-ui); color: var(--c-mute); white-space: nowrap; }
+/* GSAP slides the band (and the track the other way); it starts below the row */
+.ii-band { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--sumi); transform: translateY(101%); }
+.ii-band-in { height: 100%; }
+.ii-track { display: flex; align-items: center; width: max-content; height: 100%; animation: ii-roll 22s linear infinite paused; }
+.ii-row:hover .ii-track { animation-play-state: running; }
+.ii-track > * { margin-right: 30px; } /* a margin, not a gap: the halves stay exactly equal, so -50% loops seamlessly */
+.ii-track span { font: 600 clamp(26px, 2.8vw, 40px)/1 var(--font-display); color: var(--c-surface); white-space: nowrap; }
+.ii-track img { height: 74%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4px; }
+@keyframes ii-roll { to { translate: -50% 0; } }
 
 /* ============================================================================
-   FOOTER — ink panel
+   FOOTER — ink
    ========================================================================== */
-.jp-foot { position: relative; color: var(--kami); background: var(--sumi); overflow: hidden; }
-.jp-foot-in {
-  position: relative; display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(28px, 6vw, 90px);
-  width: min(1180px, 100%); margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(20px, 5vw, 60px) 40px;
+.jp-foot { /* black-dyed paper: the texture at half strength */
+  color: var(--c-surface);
+  background: linear-gradient(rgba(31, 27, 23, 0.5), rgba(31, 27, 23, 0.5)), var(--sumi) var(--paper);
+  background-size: auto, 560px; background-blend-mode: normal, overlay;
 }
-.jp-foot-brand { display: flex; gap: clamp(16px, 3vw, 36px); align-items: flex-start; }
-.jp-foot-logo { margin: 0; font: 800 clamp(26px, 2.6vw, 34px)/1.1 var(--font-display); letter-spacing: -0.02em; color: #fff; }
-.jp-foot-logo em { font-style: normal; color: var(--shu); }
-.jp-foot-tag { margin: 12px 0 22px; font: 400 16px/1.5 var(--font-ui); color: #b7c0da; }
+.jp-foot-in { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(28px, 6vw, 90px); padding-block: clamp(56px, 8vw, 104px) 44px; }
+.jp-foot-logo { margin: 0; font: 700 clamp(28px, 2.8vw, 38px)/1.1 var(--font-display); color: var(--c-surface); }
+.jp-foot-tag { margin: 12px 0 26px; font: 400 16px/1.6 var(--font-ui); color: rgba(248, 244, 236, 0.66); }
+.jp-foot .jp-btn:not(.is-shu) { color: var(--c-surface) !important; background: transparent; border-color: rgba(248, 244, 236, 0.3); }
+.jp-foot .jp-btn:not(.is-shu):hover { border-color: rgba(248, 244, 236, 0.75); }
 .jp-foot-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-content: start; }
-.jp-foot-nav h4 { margin: 0 0 12px; font: 600 13px/1 var(--font-ui) !important; color: #8f9bbb; }
-.jp-foot-nav a { display: block; padding: 5px 0; font: 500 15px/1.3 var(--font-ui); color: #fff; }
-.jp-foot-nav a:hover { color: var(--yama); text-decoration: none; }
+.jp-foot-nav h4 { margin: 0 0 12px; font: 500 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: rgba(248, 244, 236, 0.5); }
+.jp-foot-nav a { display: block; padding: 5px 0; font: 500 15px/1.3 var(--font-ui); color: var(--c-surface) !important; }
+.jp-foot-nav a:hover { color: #f2b9a8 !important; text-decoration: none; }
 .jp-foot-base {
-  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 5vw, 60px) 48px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font: 400 13px/1.5 var(--font-ui); color: #8a96b6;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-block: 22px 48px; border-top: 1px solid rgba(248, 244, 236, 0.12);
+  font: 400 13px/1.5 var(--font-ui); color: rgba(248, 244, 236, 0.5);
 }
 
 /* ============================================================================
    TABLETS + PHONES
    ========================================================================== */
 @media (max-width: 1000px) {
-  .jp-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .jp-proof li:nth-child(3) { padding-left: 0; border-left: 0; }
-  .jp-proof li:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.1); }
-  .jp-bento { grid-template-columns: repeat(2, 1fr); }
+  .wh-main { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .wh-ball { width: min(100%, 520px); }
+  .wh-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ii-row > a { grid-template-columns: minmax(0, 1fr) auto; }
+  .ii-desc { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @media (max-width: 760px) {
-  /* header: one column, static (no rotation, no prop animation) */
-  .jp-live { gap: 6px 12px; padding: 8px 14px 10px; font-size: 12px; }
-  .jp-live-stats li, .jp-live-sale { padding-left: 12px; }
-  .jp-live-search { order: 9; width: 100%; margin: 2px 0 0; }
-  .jp-promo { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 22px 16px 14px; }
-  .jp-emblem-word { font-size: 10vw; }
-  .jp-copy h2 { font-size: 34px !important; }
-  .jp-copy p { font-size: 15.5px; }
-  .jp-promo-cta { flex-wrap: nowrap; gap: 10px; }
-  .jp-art-stack { min-height: 0; height: min(88vw, 380px); }
-  .jp-chip { padding: 7px 11px 6px; font-size: 12.5px; }
-  .jp-stamp.win, .jp-stamp.sold, .jp-stamp.bought { padding: 8px 14px; font-size: 17px; }
-  .a-battle .vs { width: 64px; height: 64px; margin: -32px 0 0 -32px; font-size: 24px; }
-  .a-collect .seal { width: 76px; height: 76px; font-size: 11px; }
-  .jp-fsearch { padding: 9px 13px; font-size: 13px; }
-  .a-launch .jp-coin { left: 2%; top: 30%; }
-  .a-launch .l1 { top: 42%; height: 64%; }
-  .jp-meter { left: 0; right: 0; top: auto; bottom: 0; translate: none; grid-template-columns: auto 1fr; text-align: left; gap: 6px 10px; }
-  .jp-meter i { grid-row: 2; grid-column: 1 / -1; height: 18px; }
-  .jp-meter i::after { display: none; }
-  .jp-meter span:last-child { text-align: right; }
-  .a-launch .bought { bottom: 30%; }
-  .jp-promo-nav { margin-top: 0; }
-  .jp-tabs { flex: 1; }
-  .jp-tab { flex: 1; min-width: 0; font-size: 13px !important; }
-  .jp-proof { grid-template-columns: 1fr; padding: 0 16px; }
-  .jp-proof li, .jp-proof li + li { padding: 14px 0; border-left: 0; }
-  .jp-proof li + li { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .wh { min-height: 0; }
+  .wh-live { gap: 4px 16px; font-size: 12.5px; }
+  .wh-search { order: 9; width: 100%; margin: 4px 0 2px; }
+  .wh-main { padding-block: 32px 8px; }
+  .wh-title { font-size: clamp(46px, 14.5vw, 66px) !important; }
+  .wh-lede { font-size: 15.5px; }
+  .wh-cta { gap: 14px 24px; }
+  .wh-ball { width: min(100%, 420px); }
+  .wh-sign { gap: 10px; }
+  .wh-ins { font-size: 12.5px; letter-spacing: 0.22em; }
+  .wh-seal { width: 26px; }
+  .wh-proof { grid-template-columns: minmax(0, 1fr); padding-block: 22px 34px; }
 
-  .jp-lock { gap: 8px; }
-  .jp-lock-a, .jp-lock-b { padding: 6px 10px; font-size: 12px; }
-  .jp-hanko { width: 44px; height: 44px; font-size: 9.5px; border-radius: 11px; }
-  .jp-end { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; }
-  .jp-end p { max-width: none; padding: 9px 12px; font-size: 13.5px; }
-  .jp-end .jp-cta { justify-content: center; flex-wrap: nowrap; gap: 10px; }
-  .jp-btn { min-height: 42px; padding: 0 14px; font-size: 14px; }
-
-  .jp-more-head { margin-bottom: 26px; }
-  .jp-more-kick { order: 0; }
-  .jp-bento { grid-template-columns: 1fr; gap: 18px; }
-  .t-dex, .t-free { grid-column: auto; }
-  .jp-tile { min-height: 0; }
-  .t-free p { max-width: none; }
+  .ii-name { font-size: 26px; }
+  .ii-meta { font-size: 13px; }
 
   .jp-foot-in { grid-template-columns: 1fr; }
   .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
-  .jp-foot .jp-cta { justify-content: flex-start; }
 }
 
-/* nothing auto-rotates here, so there's nothing to pause; the tabs still switch slides */
+/* phones and reduced motion get the finished painting, no entrances */
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
-  .jp-promo-ctrl { display: none; }
+  .wh :is(.wh-title > span > span, .wh-fade, .wh-ball img, .wh-ins, .wh-seal) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .jp-hint::after { animation: none; }
-  .jp-copy, .jp-art { transition: none; }
+  .ii-band { display: none; }
 }

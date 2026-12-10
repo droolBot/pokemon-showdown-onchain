@@ -6,7 +6,7 @@
 .pdx {
   /* sharp jet-black / bright-white / sharp-red — gold & blue accents repointed
      to red/white so the whole page reads in the brand's three colours. */
-  --pdx-navy: #0a0a0c;
+  --pdx-navy: #1f1b17;
   --pdx-navy-2: #000000;
   --pdx-indigo: #1a0608;
   --pdx-ink: #ffffff;
@@ -22,7 +22,7 @@
   position: relative;
   z-index: 1;
   color: var(--pdx-ink);
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-ui);
   /* break out of the legacy 1180px container so the gallery reads edge-to-edge */
   width: 100vw;
   margin-left: 50%;
@@ -57,13 +57,6 @@
 /* ============================ HERO ============================ */
 .pdx-hero { position: relative; padding-top: clamp(28px, 6vw, 64px); }
 .pdx-hero-head { text-align: center; max-width: 720px; margin: 0 auto clamp(18px, 3vw, 30px); }
-.pdx-kicker {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--pdx-mut); padding: 6px 14px; border-radius: 999px;
-  border: 1px solid var(--pdx-line); background: rgba(255,255,255,0.04); margin-bottom: 16px;
-}
-.pdx-kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pdx-gold); box-shadow: 0 0 10px 2px rgba(255,30,30,0.7); }
 .pdx-title {
   margin: 0; font-family: var(--font-display), system-ui, sans-serif; font-weight: 800;
   letter-spacing: -0.03em; line-height: 0.95;
@@ -100,7 +93,7 @@
 .reel-card:nth-child(odd) { transform: translateY(-16px) rotate(-2.2deg); }
 .reel-card:nth-child(even) { transform: translateY(16px) rotate(2.2deg); }
 .reel-card img {
-  width: 100%; display: block; border-radius: 13px; background: #0a0a0c;
+  width: 100%; display: block; border-radius: 13px; background: #1f1b17;
   box-shadow: 0 26px 52px -18px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
 }
 .reel-card-glow {
@@ -157,7 +150,7 @@
   transition: all 0.2s var(--pdx-ease);
 }
 .pdx-pill:hover { color: #fff; border-color: rgba(255,255,255,0.34); transform: translateY(-1px); }
-.pdx-pill.on { color: #0a0a0c; background: #fff; border-color: #fff; box-shadow: 0 10px 24px -10px rgba(255,255,255,0.5); }
+.pdx-pill.on { color: #1f1b17; background: #fff; border-color: #fff; box-shadow: 0 10px 24px -10px rgba(255,255,255,0.5); }
 
 /* ============================ GRID ============================ */
 .pdx-results { margin-top: clamp(22px, 3vw, 36px); }
@@ -216,7 +209,7 @@
 .pdx-empty { text-align: center; padding: 60px 0; color: var(--pdx-mut); }
 .pdx-empty-ball {
   display: inline-block; width: 46px; height: 46px; border-radius: 50%; margin-bottom: 14px;
-  background: radial-gradient(circle at 50% 50%, #fff 0 28%, #0a0a0c 28% 36%, #e3120b 36% 50%, #b50d08 50%);
+  background: radial-gradient(circle at 50% 50%, #fff 0 28%, #1f1b17 28% 36%, #e3120b 36% 50%, #b50d08 50%);
   border: 3px solid #0c0e2a; box-shadow: 0 0 30px -4px rgba(227,18,11,0.6);
 }
 
@@ -228,7 +221,7 @@
   font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 14px;
   padding: 13px 26px; border-radius: 999px; transition: transform 0.2s var(--pdx-ease), box-shadow 0.2s, filter 0.2s;
 }
-.pdx-btn-load { color: #0a0a0c; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); box-shadow: 0 14px 30px -12px rgba(246,201,69,0.6); }
+.pdx-btn-load { color: #1f1b17; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); box-shadow: 0 14px 30px -12px rgba(246,201,69,0.6); }
 .pdx-btn-load:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
 .pdx-btn-load:disabled { opacity: 0.6; cursor: progress; }
 .pdx-btn-accent { color: #fff; background: linear-gradient(180deg, #ff5a52, var(--pdx-red)); box-shadow: 0 14px 30px -12px rgba(227,18,11,0.65); text-decoration: none; }
@@ -254,7 +247,7 @@
 .pdx-lightbox-meta h3 { margin: 8px 0 0; font-family: var(--font-display), sans-serif; font-weight: 800; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; color: #fff; }
 .pdx-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pdx-mut); }
 .pdx-lightbox-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
-.pdx-tag { font-size: 12px; font-weight: 700; color: #0a0a0c; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); padding: 4px 11px; border-radius: 999px; }
+.pdx-tag { font-size: 12px; font-weight: 700; color: #1f1b17; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); padding: 4px 11px; border-radius: 999px; }
 .pdx-tag.ghost { color: var(--pdx-mut); background: none; border: 1px solid var(--pdx-line); }
 
 /* ============================ PROFILECARD LIGHTBOX (card click → holographic tilt) ============================ */

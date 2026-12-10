@@ -1,48 +1,7 @@
 /**
- * Static art for the landing: halftone dots, a pixel pokéball, a sumi-ink ensō
- * ring and manga focus lines. Each renders as ONE <path> per colour, and all of
- * it is generated from fixed seeds so server and client markup match.
+ * The stage's sumi-ink ensō ring, as SVG paths generated from a fixed seed so server and
+ * client markup match. (The hero's painted art is raster: scripts/art/washi.py.)
  */
-
-type Falloff = (u: number, v: number) => number;
-
-/** Halftone dots on a cols×rows grid (alternate rows offset, like a print screen); `f` gives 0..1 ink per cell. */
-function halftonePath(cols: number, rows: number, f: Falloff): string {
-  let d = '';
-  for (let y = 0; y < rows; y++) {
-    const shift = y % 2 ? 0.5 : 0;
-    for (let x = 0; x < cols; x++) {
-      const cx = x + 0.5 + shift;
-      const cy = y + 0.5;
-      const r = Math.min(1, Math.max(0, f(cx / cols, cy / rows))) * 0.56;
-      if (r < 0.05) continue;
-      const r2 = r.toFixed(2);
-      d += `M${(cx - r).toFixed(2)} ${cy}a${r2} ${r2} 0 1 0 ${(2 * r).toFixed(2)} 0a${r2} ${r2} 0 1 0 ${(-2 * r).toFixed(2)} 0`;
-    }
-  }
-  return d;
-}
-
-const SUN = halftonePath(34, 34, (u, v) => {
-  const d = Math.hypot(u - 0.5, v - 0.5) * 2;
-  return d > 1 ? 0 : Math.pow(1 - d, 0.55);
-});
-const SHADOW = halftonePath(40, 8, (u, v) => {
-  const d = Math.hypot((u - 0.5) * 2, (v - 0.5) * 2);
-  return d > 1 ? 0 : Math.pow(1 - d, 0.7);
-});
-const FADE = halftonePath(60, 12, (_u, v) => Math.pow(1 - v, 1.3));
-
-const SHAPES = { sun: [34, 34, SUN], shadow: [40, 8, SHADOW], fade: [60, 12, FADE] } as const;
-
-export function Halftone({ shape, className }: { shape: keyof typeof SHAPES; className?: string }) {
-  const [w, h, d] = SHAPES[shape];
-  return (
-    <svg className={className} viewBox={`0 0 ${w + 0.5} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <path d={d} />
-    </svg>
-  );
-}
 
 /** mulberry32: tiny seeded PRNG, so generated art is identical on server and client. */
 function rng(seed: number) {
@@ -120,18 +79,3 @@ function makeEnso(seed: number) {
   return { ...out, line };
 }
 export const ENSO = makeEnso(11);
-
-/** Manga focus lines (集中線): thin wedges pointing at the centre of a 1000×1000 box. */
-function makeFocusLines(seed: number, n: number) {
-  const R = rng(seed);
-  const p = (a: number, r: number) => `${f1(500 + Math.cos(a) * r)} ${f1(500 + Math.sin(a) * r)}`;
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + (R() - 0.5) * 0.03;
-    const r0 = 300 + R() * 170;
-    const w = 0.004 + R() * 0.012;
-    d += `M${p(a, r0)}L${p(a - w, 760)}L${p(a + w, 760)}Z`;
-  }
-  return d;
-}
-export const FOCUS_LINES = makeFocusLines(5, 170);

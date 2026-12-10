@@ -144,7 +144,6 @@ export default function PokedexPage() {
       {/* ───────── HERO — WebGL circular card gallery ───────── */}
       <section className="pdx-hero">
         <div className="pdx-hero-head">
-          <span className="pdx-kicker"><span className="pdx-kicker-dot" /> The Card Database</span>
           <h1 className="pdx-title">POKÉ<span>DEX</span></h1>
           <p className="pdx-lede">
             Every Pokémon Trading Card Game card, in one place. Drag the reel, then search the full

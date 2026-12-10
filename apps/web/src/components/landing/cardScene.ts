@@ -39,10 +39,10 @@ const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 // sRGB palette, kept in step with --sumi / --kami / --shu / --ai (washi.css)
-const INK = new THREE.Color(0x121829);
-const PAPER = new THREE.Color(0xffffff);
-const SHU = new THREE.Color(0xe3350d);
-const AI = new THREE.Color(0x2a75bb);
+const INK = new THREE.Color(0x1f1b17);
+const PAPER = new THREE.Color(0xf8f4ec);
+const SHU = new THREE.Color(0xc8351d);
+const AI = new THREE.Color(0x2c4f86);
 
 const VERT = /* glsl */ `
   uniform float uMirror;
@@ -238,15 +238,15 @@ function drawBack(canvas: HTMLCanvasElement) {
 
   g.textAlign = 'center';
   g.fillStyle = '#ffcb05';
-  g.font = '700 30px "M PLUS 1", "Inter", sans-serif';
+  g.font = '600 30px "Shippori Mincho B1", serif';
   g.fillText('Pokémon', cx, H * 0.135);
   g.fillStyle = '#ffffff';
-  g.font = '800 56px "M PLUS 1", "Inter", sans-serif';
-  g.fillText('SHOWDOWN', cx, H * 0.74);
-  g.font = '600 26px "Inter", sans-serif';
+  g.font = '700 58px "Shippori Mincho B1", serif';
+  g.fillText('Showdown', cx, H * 0.74);
+  g.font = '500 26px "Shippori Mincho B1", serif';
   g.fillText('Onchain', cx, H * 0.79);
   g.fillStyle = '#ffcb05';
-  g.font = '600 19px "Inter", sans-serif';
+  g.font = '500 19px "Zen Kaku Gothic New", sans-serif';
   g.fillText('Real cards. Real battles.', cx, H * 0.885);
 }
 
@@ -322,8 +322,8 @@ export function mountCardScene(
   backTex.anisotropy = aniso;
   // redraw once the display fonts the back uses have arrived
   void Promise.all([
-    document.fonts.load('800 54px "M PLUS 1"', 'SHOWDOWN'),
-    document.fonts.load('24px "Inter"', 'ONCHAIN POKÉMON'),
+    document.fonts.load('700 54px "Shippori Mincho B1"', 'Showdown Pokémon Onchain'),
+    document.fonts.load('19px "Zen Kaku Gothic New"', 'Real cards. Real battles.'),
   ]).then(() => { drawBack(backCanvas); backTex.needsUpdate = true; }).catch(() => {});
 
   // ---- materials ----
