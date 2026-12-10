@@ -17,8 +17,9 @@ gsap.registerPlugin(ScrollTrigger);
  *  1. Stage (desktop): one real card, centred, turns slowly as you scroll and keeps
  *     dissolving (dither) into other real cards while the camera closes in. One chapter
  *     per thing you can do in the app: a giant word BEHIND the card morphs chapter to
- *     chapter and a note explains the feature and links to it. At the end the card holds
- *     still, tilted, close on the Pokémon, and the word slams in front as the brand.
+ *     chapter and a note explains the feature and links to it. At the end the camera pulls
+ *     back: the card settles whole under a SHOWDOWN masthead (still behind it), with the
+ *     brand lockup above and the pitch + buttons along the bottom.
  *     Stage time runs 0..100; the chapters use 0..80, the finale the rest.
  *  2. Lite (phones, reduced motion): no stage; the same chapters as a plain list.
  */
@@ -215,7 +216,7 @@ export function HeroStage({ net }: { net: string }) {
       const enso = q('.jp-enso');
       const lines = q('.jp-lines');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
-      const lockY = () => -vh() * 0.23;
+      const lockY = () => vh() * 0.25; // the letters wait mid-stage; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
       // x is relative to the letter's slot in the final (compact) SHOWDOWN layout
       const giantEl = el.querySelector<HTMLElement>('.jp-giant')!;
@@ -261,9 +262,11 @@ export function HeroStage({ net }: { net: string }) {
       T.to(S, { rotY: 0.55, rotX: -0.06, rotZ: -0.05, morph: 2.7, zoom: 0.1, duration: 30, ease: 'sine.inOut' }, 0)
         .to(S, { rotY: TAU - 0.5, rotX: 0.06, rotZ: 0.06, morph: 4, duration: 22, ease: 'power1.inOut' }, 30)
         .to(S, { rotY: TAU + 0.5, rotX: -0.04, rotZ: -0.05, morph: 8, zoom: 0.24, duration: 28, ease: 'sine.inOut' }, 52)
-        .to(S, { rotY: TAU - 0.27, rotX: 0.2, rotZ: -0.13, morph: 9, zoom: 1, focus: 1, lift: 0.3, duration: 13, ease: 'power2.inOut' }, FINALE);
+        // finale: pull back so the whole card settles under the masthead, clear of the pitch
+        .to(S, { rotY: TAU - 0.22, rotX: 0.09, rotZ: -0.06, morph: 9, zoom: 0, lift: 0.6, duration: 13, ease: 'power2.inOut' }, FINALE)
+        .to(q('.jp-gl'), { yPercent: 9.5, scale: 0.7, duration: 13, ease: 'power2.inOut' }, FINALE); // card spans ~35-84%: under the masthead, above the pitch
 
-      // giant word: bobs behind the card, spread so it reads around it, then slams into the lockup in front
+      // giant word: bobs behind the card, spread so it reads around it, then slams into the masthead
       T.fromTo(L,
         { y: (i) => lockY() + SCATTER[i]!.y, rotation: (i) => SCATTER[i]!.r, scale: 0.94 },
         { y: (i) => lockY() - SCATTER[i]!.y * 0.5, rotation: (i) => -SCATTER[i]!.r * 0.5, duration: 82 }, 0)
@@ -272,7 +275,6 @@ export function HeroStage({ net }: { net: string }) {
         T.to(L, { x: (i) => spreadX(w, i), duration: 6, ease: 'power2.inOut' }, WORD_AT[w]! - 6);
       }
       T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'back.out(1.5)', stagger: 0.3 }, 83)
-        .set(L, { zIndex: 3 }, 87)
         .fromTo(giant, { '--fill': 0, '--sw': '2px', '--so': '5px' }, { '--fill': 1, '--sw': '3.5px', '--so': '9px', duration: 3 }, 87);
 
       // ensō: turns with the card, then the camera flies through it
@@ -303,7 +305,8 @@ export function HeroStage({ net }: { net: string }) {
       T.to(q('.jp-hint'), { autoAlpha: 0, duration: 3 }, 0.5)
         .to(q('.jp-tag'), { autoAlpha: 0, y: 20, duration: 4 }, FINALE)
         .to(q('.jp-index'), { autoAlpha: 0, y: 12, duration: 3 }, FINALE + 2)
-        .to(q('.jp-sun'), { scale: 1.45, duration: 13, ease: 'power2.inOut' }, FINALE)
+        .to(q('.jp-hud'), { autoAlpha: 0, duration: 3 }, FINALE)
+        .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
         .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 2.4, rotation: 18 }, { autoAlpha: 1, scale: 1, rotation: -5, duration: 2.2, ease: 'back.out(2.5)' }, 92)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
@@ -379,11 +382,13 @@ export function HeroStage({ net }: { net: string }) {
             </div>
 
             {/* the card */}
-            <div className="jp-gl" ref={gl} />
-            {noGl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="jp-still" src={cardImage(SHOW_CARDS[SHOW_CARDS.length - 1]!.id)} alt="Charizard, Base Set 1999" />
-            )}
+            {/* the finale moves this layer, so the no-WebGL still lives inside it */}
+            <div className="jp-gl" ref={gl}>
+              {noGl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="jp-still" src={cardImage(SHOW_CARDS[SHOW_CARDS.length - 1]!.id)} alt="Charizard, Base Set 1999" />
+              )}
+            </div>
 
             {/* over the card */}
             <svg className="jp-enso jp-enso-front" viewBox="0 0 1000 400" aria-hidden>

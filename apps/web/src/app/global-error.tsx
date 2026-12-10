@@ -5,7 +5,7 @@
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#e9e3d1', color: '#1c1a17', fontFamily: 'system-ui, sans-serif' }}>
+      <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f5f4f1', color: '#131a33', fontFamily: 'system-ui, sans-serif' }}>
         <main style={{ maxWidth: 440, padding: 24, textAlign: 'center' }}>
           <h1 style={{ fontSize: 28, margin: '0 0 8px' }}>Pokémon Showdown Onchain hit a snag</h1>
           <p style={{ lineHeight: 1.5 }}>Nothing was lost — your cards and any escrowed stakes live on-chain.</p>

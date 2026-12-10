@@ -1,22 +1,22 @@
 /* ============================================================================
-   WASHI — sitewide Japanese hand-drawn layer, loaded after theme-global.css.
-   Toasted washi paper (fibres + mottling + grain) in a few tones, with Japanese
-   traditional colours that double as the Pokémon ones: shu vermilion (Poké Ball red),
-   yamabuki (Pokémon yellow), ai / kon indigo (Pokémon blue), sumi ink. Hand-drawn
-   frames (uneven corner radii), Japanese display + dot-matrix type. Re-points the
-   existing tokens, so every page follows.
+   WASHI — sitewide Japanese layer, loaded after theme-global.css. A print palette
+   whose colours double as the Pokémon ones: gofun (shell-white) paper, ai-zumi
+   indigo ink, bero-ai Prussian blue (Pokémon blue; the night sky in Hiroshige's
+   prints), shu vermilion (Poké Ball red) and yamabuki gold (Pokémon yellow).
+   Hand-drawn frames (uneven corner radii), Japanese display + dot-matrix type.
+   Re-points the existing tokens, so every page follows.
    The nav (liquid glass) and the cursor are left exactly as they are.
    Fonts are linked in layout.tsx (an @import here would land mid-bundle and be
    dropped). Next can bundle this file BEFORE theme-global.css, so every rule is
    prefixed with `html` to win on specificity instead of on order.
    ========================================================================== */
 html:root {
-  --washi: #e9dfc8; --washi-2: #ddd1b5; --washi-3: #cbbb98; /* kinari paper, toasted */
-  --kami: #f5eddc;                                           /* fresh sheet: cards, notes, tags */
-  --sumi: #1c1a1f; --sumi-2: #3b362f; --cha: #6f5d47;        /* ink, warm ink, tea */
-  --shu: #d93a29; --shu-2: #b8301f; --beni: #962620;         /* vermilion → crimson */
-  --ai: #24447f; --ai-2: #1a3263; --kon: #18233f;            /* indigo → navy */
-  --yama: #f2b52e; --kincha: #c8892a; --matcha: #5b7d36;
+  --washi: #f5f4f1; --washi-2: #eae8e3; --washi-3: #d9d5cc; /* gofun paper */
+  --kami: #ffffff;                                           /* fresh sheet: cards, notes, tags */
+  --sumi: #131a33; --sumi-2: #353e5c; --cha: #5c6684;        /* ai-zumi indigo ink, softer, slate */
+  --shu: #e5402b; --shu-2: #c3311e; --beni: #96261a;         /* vermilion → crimson */
+  --ai: #2553b9; --ai-2: #1b3f8f; --kon: #0e1c40;            /* bero-ai Prussian blue → night */
+  --yama: #f7c53a; --kincha: #c9962c; --matcha: #3f8a4a;
 
   --f-display: 'Dela Gothic One', 'Arial Black', system-ui, sans-serif;
   --f-dot: 'DotGothic16', ui-monospace, monospace;
@@ -26,38 +26,43 @@ html:root {
   --hand: 18px 6px 16px 5px / 6px 16px 5px 18px;
   --hand-sm: 10px 3px 9px 4px / 4px 9px 3px 10px;
 
-  /* washi textures (SVG noise, rasterised once per tile) */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .26 0 0 0 0 .21 0 0 0 0 .14 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --paper-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .37 0 0 0 0 .24 0 0 0 1.25 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-  --paper-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  /* paper texture (SVG noise, rasterised once per tile) */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .2 0 0 0 0 .3 0 0 0 .4 -.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* mostly-opaque speckle, for stamped-ink edges */
   --paper-grain-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 2.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
 
   /* existing theme tokens → washi palette */
-  --ink: #1c1a1f; --text: #1c1a1f;
-  --bg: #e9dfc8; --bg-2: #efe6d2;
-  --panel: #f5eddc; --panel-2: #ebe1cc; --panel-3: #dfd3b8;
-  --muted: #6f5d47;
-  --accent: #d93a29; --red: #d93a29; --red-2: #b8301f; --red-3: #962620; --danger: #b8301f;
-  --blue: #24447f; --gold: #f2b52e; --good: #5b7d36; --green: #5b7d36;
-  --border: #1c1a1f; --border-soft: #c4b392;
-  --sh: 4px 4px 0 0 #1c1a1f; --sh-lg: 8px 8px 0 0 #1c1a1f;
-  --shadow: 8px 8px 0 0 #1c1a1f; --shadow-sm: 3px 3px 0 0 #1c1a1f;
+  --ink: #131a33; --text: #131a33;
+  --bg: #f5f4f1; --bg-2: #faf9f7;
+  --panel: #ffffff; --panel-2: #f3f2ee; --panel-3: #e6e4dd;
+  --muted: #5c6684;
+  --accent: #e5402b; --red: #e5402b; --red-2: #c3311e; --red-3: #96261a; --danger: #c3311e;
+  --blue: #2553b9; --gold: #f7c53a; --good: #3f8a4a; --green: #3f8a4a;
+  --border: #131a33; --border-soft: #d9d5cc;
+  --sh: 4px 4px 0 0 #131a33; --sh-lg: 8px 8px 0 0 #131a33;
+  --shadow: 8px 8px 0 0 #131a33; --shadow-sm: 3px 3px 0 0 #131a33;
   /* launchpad (overworld) pages */
-  --ow-parch: #e9dfc8; --ow-parch-2: #efe6d2; --ow-card: #f5eddc;
-  --ow-ink: #1c1a1f; --ow-ink-2: #3b362f; --ow-mut: #6f5d47;
-  --ow-red: #d93a29; --ow-blue: #24447f; --ow-green: #5b7d36; --ow-gold: #f2b52e;
+  --ow-parch: #f5f4f1; --ow-parch-2: #faf9f7; --ow-card: #ffffff;
+  --ow-ink: #131a33; --ow-ink-2: #353e5c; --ow-mut: #5c6684;
+  --ow-red: #e5402b; --ow-blue: #2553b9; --ow-green: #3f8a4a; --ow-gold: #f7c53a;
   --ow-pixel: var(--f-display); --ow-mono: var(--f-dot);
 }
 
-/* ---- washi paper everywhere ---- */
+/* ---- gofun paper everywhere: clean, with just a little tooth ---- */
 html:root, html body {
   background-color: var(--washi) !important;
-  background-image: var(--paper-fiber), var(--paper-cloud), var(--paper-grain),
-    radial-gradient(120% 70% at 50% -10%, #f3ebd9, transparent 60%) !important;
+  background-image: var(--paper-grain), radial-gradient(120% 70% at 50% -10%, #ffffff, transparent 60%) !important;
   background-attachment: scroll !important;
 }
-html .ow-bg { background: var(--paper-fiber), var(--paper-cloud), var(--paper-grain), var(--washi) !important; }
+html .ow-bg { background: var(--paper-grain), var(--washi) !important; }
+/* the Pokédex reskin (theme-global.css) hard-codes its own parchment tokens: point them here too */
+html .pdx {
+  --pdx-navy: var(--washi); --pdx-navy-2: var(--bg-2); --pdx-indigo: var(--bg-2);
+  --pdx-ink: var(--sumi); --pdx-mut: var(--cha); --pdx-mut-2: #8089a3; --pdx-line: rgba(19, 26, 51, 0.18);
+  --pdx-gold: var(--shu); --pdx-gold-2: var(--shu-2); --pdx-red: var(--shu); --pdx-blue: var(--ai);
+}
+html .pdx-bg { background: var(--paper-grain), radial-gradient(120% 80% at 50% -8%, #fff, var(--washi) 72%) !important; }
+html .pdx-search { background: var(--kami) !important; }
 html .ow-burst { opacity: 0.045; }
 html:root { scrollbar-color: var(--sumi) var(--washi-2); }
 ::selection { background: var(--shu); color: var(--kami); }
@@ -81,7 +86,7 @@ html .empty-state { overflow: visible !important; }
 html .empty-state::before {
   left: 50% !important; top: -14px !important; z-index: 1 !important; width: 110px !important; height: 26px !important;
   translate: -50% 0; rotate: -3deg;
-  background: repeating-linear-gradient(45deg, rgba(36,68,127,0.5) 0 7px, rgba(36,68,127,0.34) 7px 14px) !important;
+  background: repeating-linear-gradient(45deg, rgba(37,83,185,0.5) 0 7px, rgba(37,83,185,0.34) 7px 14px) !important;
   -webkit-mask: none !important; mask: none !important;
   clip-path: polygon(0 12%, 5% 0, 95% 6%, 100% 0, 97% 50%, 100% 100%, 94% 92%, 5% 100%, 0 88%, 3% 50%);
 }

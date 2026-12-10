@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#e9dfc8' };
+export const viewport: Viewport = { themeColor: '#f5f4f1' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

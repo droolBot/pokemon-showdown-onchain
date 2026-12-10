@@ -249,7 +249,7 @@ export function PromoHero({ net }: { net: string }) {
                 aria-pressed={i === on}
                 onClick={() => go(i)}
               >
-                {s.tab}
+                <span><Icon name={s.cta.icon} size={15} /> {s.tab}</span>
                 {/* the progress fill is the timer: when its animation ends, the next slide comes up */}
                 <i aria-hidden onAnimationEnd={i === on ? () => go(on + 1) : undefined} />
               </button>

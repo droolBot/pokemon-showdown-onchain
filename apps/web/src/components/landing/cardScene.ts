@@ -40,10 +40,10 @@ const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 // sRGB palette, kept in step with --sumi / --kami / --shu / --ai (washi.css)
-const INK = new THREE.Color(0x1c1a1f);
-const PAPER = new THREE.Color(0xf5eddc);
-const SHU = new THREE.Color(0xd93a29);
-const AI = new THREE.Color(0x24447f);
+const INK = new THREE.Color(0x131a33);
+const PAPER = new THREE.Color(0xffffff);
+const SHU = new THREE.Color(0xe5402b);
+const AI = new THREE.Color(0x2553b9);
 
 const VERT = /* glsl */ `
   uniform float uMirror;
@@ -187,18 +187,18 @@ function drawBack(canvas: HTMLCanvasElement) {
   const W = canvas.width;
   const H = canvas.height;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#24447f';
+  g.fillStyle = '#1b3f8f';
   g.fillRect(0, 0, W, H);
 
   const r = 30;
   g.lineWidth = 2.2;
   for (let row = 0, y = -r; y < H + r; row++, y += r / 2) {
     for (let x = (row % 2 ? r : 0) - r; x < W + r; x += r * 2) {
-      g.fillStyle = '#24447f';
+      g.fillStyle = '#1b3f8f';
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = '#3d62a3';
+      g.strokeStyle = '#2f5cc4';
       for (let k = 1; k <= 4; k++) {
         g.beginPath();
         g.arc(x, y, r * (1.06 - k * 0.22), 0, Math.PI * 2);
@@ -207,7 +207,7 @@ function drawBack(canvas: HTMLCanvasElement) {
     }
   }
 
-  g.strokeStyle = '#f5eddc';
+  g.strokeStyle = '#ffffff';
   g.lineWidth = 4;
   g.strokeRect(22, 22, W - 44, H - 44);
   g.lineWidth = 1.5;
@@ -215,16 +215,16 @@ function drawBack(canvas: HTMLCanvasElement) {
 
   const cx = W / 2;
   const cy = H * 0.43;
-  g.fillStyle = '#f5eddc';
+  g.fillStyle = '#ffffff';
   g.beginPath();
   g.arc(cx, cy, 132, 0, Math.PI * 2);
   g.fill();
   g.lineWidth = 6;
-  g.strokeStyle = '#1b1a1f';
+  g.strokeStyle = '#131a33';
   g.stroke();
 
   const px = 11;
-  const colors: Record<string, string> = { '#': '#1b1a1f', r: '#d93a29', w: '#fffaf0' };
+  const colors: Record<string, string> = { '#': '#131a33', r: '#e5402b', w: '#ffffff' };
   BALL.forEach((rowStr, y) => {
     for (let x = 0; x < rowStr.length; x++) {
       const c = colors[rowStr[x]!];
@@ -235,14 +235,14 @@ function drawBack(canvas: HTMLCanvasElement) {
   });
 
   g.textAlign = 'center';
-  g.fillStyle = '#f5eddc';
+  g.fillStyle = '#ffffff';
   g.font = '22px "DotGothic16", monospace';
   g.fillText('P O K É M O N', cx, H * 0.135);
   g.font = '54px "Dela Gothic One", "Arial Black", sans-serif';
   g.fillText('SHOWDOWN', cx, H * 0.74);
   g.font = '24px "DotGothic16", monospace';
   g.fillText('O N C H A I N', cx, H * 0.79);
-  g.fillStyle = '#f2b52e';
+  g.fillStyle = '#f7c53a';
   g.font = '17px "DotGothic16", monospace';
   g.fillText('REAL CARDS · REAL BATTLES', cx, H * 0.885);
 }
@@ -252,9 +252,9 @@ function shadowTexture() {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(27,26,31,0.9)');
-  grad.addColorStop(0.55, 'rgba(27,26,31,0.35)');
-  grad.addColorStop(1, 'rgba(27,26,31,0)');
+  grad.addColorStop(0, 'rgba(19,26,51,0.9)');
+  grad.addColorStop(0.55, 'rgba(19,26,51,0.35)');
+  grad.addColorStop(1, 'rgba(19,26,51,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
@@ -286,7 +286,7 @@ export function mountCardScene(
 
 
   // ---- textures ----
-  const blank = new THREE.DataTexture(new Uint8Array([242, 234, 216, 255]), 1, 1);
+  const blank = new THREE.DataTexture(new Uint8Array([234, 232, 227, 255]), 1, 1);
   blank.needsUpdate = true;
   const tex: THREE.Texture[] = cards.map(() => blank);
   const aniso = renderer.capabilities.getMaxAnisotropy();
