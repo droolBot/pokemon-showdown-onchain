@@ -221,7 +221,7 @@ export async function browseCards(opts: {
       const result: BrowseResult = { cards, page, hasMore: page * pageSize < totalCount, totalCount };
       browseCache.set(cacheKey, { at: Date.now(), result });
       try {
-        await getRedis().set(redisKey, JSON.stringify(result), 'EX', 60 * 60 * 6);
+        await getRedis().set(redisKey, JSON.stringify(result), 'EX', 60 * 60 * 24 * 7); // card data changes rarely; the upstream often doesn't answer
       } catch {
         /* redis optional */
       }
