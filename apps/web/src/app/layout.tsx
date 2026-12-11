@@ -12,6 +12,7 @@ import { BackendBanner } from '@/components/BackendBanner';
 import { PageSprites } from '@/components/PageSprites';
 import { BottomNav } from '@/components/BottomNav';
 import TargetCursor from '@/components/reactbits/TargetCursor';
+import { AfterMount } from '@/components/AfterMount';
 
 const DESCRIPTION =
   'Pokémon Showdown onchain — wager SOL or stake cards in 6v6 battles. Your team is the cNFTs in your Solana wallet.';
@@ -42,6 +43,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <PageSprites />
+        {/* mounted after hydration: it renders nothing on touch devices, which the server can't know */}
+        <AfterMount>
         <TargetCursor
           spinDuration={2.2}
           hideDefaultCursor
@@ -50,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           cursorColor="#0a0a0c"
           cursorColorOnTarget="#e3120b"
         />
+        </AfterMount>
         <Providers>
           <AppDataProvider>
           <div className="app-shell">

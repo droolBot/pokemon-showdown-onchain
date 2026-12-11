@@ -4,19 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
 import { apiClient } from '@/lib/api';
 import { Pokeball } from '@/components/Pokeball';
 import { WalletBalance } from '@/components/WalletBalance';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import './nav.css';
 
 /**
  * The top bar: three menus (Play, Cards, Launchpad) that say what each page is for, the
- * dashboard and docs, and your account on the right. Phones get the same groups in a drawer.
+ * dashboard and docs, and your account on the right. Phones navigate with the bottom bar (BottomNav).
  */
 type Item = { href: string; title: string; desc: string; also?: string };
 const MENUS: { label: string; items: Item[] }[] = [
@@ -47,13 +45,6 @@ const MENUS: { label: string; items: Item[] }[] = [
     ],
   },
 ];
-/** Launchpad pages that live only in the phone drawer. */
-const PAD_EXTRA: Item[] = [
-  { href: '/quote', title: 'Quote', desc: '' },
-  { href: '/rewards', title: 'Trading fees', desc: '' },
-  { href: '/security', title: 'Security', desc: '' },
-];
-
 const isActive = (path: string, it: Item) => path === it.href || (!!it.also && path.startsWith(it.also));
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
@@ -131,8 +122,6 @@ function MenuItem({ it, signedIn }: { it: Item; signedIn: boolean }) {
 export function NavBar() {
   const { signedIn, signOut, pubkey } = useSession();
   const pathname = usePathname();
-  const reduced = useReducedMotion();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [name, setName] = useState<string | null>(null);
   // signedIn comes from localStorage, unknown during SSR: render auth controls after mount only
   const [mounted, setMounted] = useState(false);
@@ -142,18 +131,6 @@ export function NavBar() {
     setName(null);
     if (signedIn) apiClient.getProfile().then((p) => setName(p.username)).catch(() => {});
   }, [signedIn, pubkey]);
-
-  useEffect(() => setDrawerOpen(false), [pathname]);
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false); };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [drawerOpen]);
 
   const home = mounted && signedIn ? '/dashboard' : '/';
   const who = name ?? (pubkey ? short(pubkey) : 'Account');
@@ -218,70 +195,16 @@ export function NavBar() {
           ))}
         </div>
 
-        <button
-          type="button"
-          className={`nav-toggle ${drawerOpen ? 'open' : ''}`}
-          aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={drawerOpen}
-          onClick={() => setDrawerOpen((o) => !o)}
-        >
-          <span /><span /><span />
-        </button>
+        {/* phones: no menu button (the bottom bar has More); just who you are, or Sign in */}
+        {mounted && (signedIn ? (
+          <Link href="/dashboard" className="nv-mobile-me" aria-label="Your dashboard">
+            <span className="nv-avatar" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span>
+          </Link>
+        ) : (
+          <Link href="/login" className="btn accent nav-signin-mobile nv-mobile-signin">Sign in</Link>
+        ))}
       </nav>
 
-      <AnimatePresence>
-        {drawerOpen && (
-          <>
-            <motion.div
-              className="nav-drawer-backdrop"
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setDrawerOpen(false)}
-              aria-hidden
-            />
-            <motion.aside
-              className="nav-drawer"
-              role="dialog"
-              aria-label="Navigation menu"
-              initial={reduced ? false : { x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            >
-              <div className="nav-drawer-head">
-                <Link href={home} className="brand">
-                  <Pokeball size={22} />
-                  <span>Menu</span>
-                </Link>
-                <button type="button" className="banner-dismiss" aria-label="Close" onClick={() => setDrawerOpen(false)}>×</button>
-              </div>
-              {signedIn && <Link href="/dashboard" className="navlink">Dashboard</Link>}
-              {MENUS.map((m) => (
-                <section key={m.label} className="nv-drawer-group">
-                  <p>{m.label}</p>
-                  {(m.label === 'Launchpad' ? [...m.items, ...PAD_EXTRA] : m.items).map((it) => (
-                    <Link key={it.href} href={it.href} className={`navlink${isActive(pathname, it) ? ' active' : ''}`}>{it.title}</Link>
-                  ))}
-                </section>
-              ))}
-              <section className="nv-drawer-group">
-                <p>Help</p>
-                <Link href="/docs" className="navlink">Docs</Link>
-                <Link href="/settings" className="navlink">Settings</Link>
-              </section>
-              <div className="nav-drawer-meta">
-                <WalletBalance />
-                {signedIn ? (
-                  <button className="btn secondary block" onClick={signOut}>Sign out</button>
-                ) : (
-                  <Link href="/login" className="btn accent block">Sign in</Link>
-                )}
-              </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
     </>
   );
 }

@@ -48,3 +48,47 @@
 @media (prefers-reduced-motion: reduce) {
   .nv-panel { animation: none; }
 }
+
+/* ---- phones and tablets (≤960px): the bottom bar is the only menu ---- */
+.nv-mobile-me, .nv-mobile-signin { display: none !important; }
+@media (max-width: 960px) {
+  .nv-account { display: none; }
+  .nv-mobile-me { display: grid !important; place-items: center; text-decoration: none; }
+  .nv-mobile-me .nv-avatar { width: 34px; height: 34px; font-size: 14px; }
+  .nv-mobile-signin { display: inline-flex !important; flex: none; white-space: nowrap; padding: 8px 14px !important; font-size: 14px !important; }
+  html .nav { padding: 8px 14px; }
+  html .nav .brand { font-size: 16px !important; white-space: nowrap; min-width: 0; margin-right: 8px; }
+  html .nav .brand > span:not(.pokeball) { overflow: hidden; text-overflow: ellipsis; }
+}
+/* narrow phones: "Pokémon Showdown" fits beside Sign in; the hero spells out the full name */
+@media (max-width: 420px) {
+  html .nav .brand-chain { display: none; }
+}
+
+/* More: a sheet of tiles above the bottom bar */
+button.bottom-nav-link { background: none; border: 0; cursor: pointer; font: inherit; }
+.bn-backdrop { position: fixed; inset: 0; z-index: 54; background: rgba(31, 27, 23, 0.32); }
+.bn-sheet {
+  position: fixed; left: 12px; right: 12px; bottom: 90px; z-index: 56; max-height: calc(100dvh - 170px); overflow-y: auto;
+  display: grid; gap: 14px; padding: 16px 14px 14px;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-xl); box-shadow: var(--e-3);
+}
+.bn-sheet section > p { margin: 0 0 8px 4px; font: 600 12.5px/1.2 var(--font-ui); color: var(--c-faint); }
+.bn-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.bn-tiles a {
+  display: grid; justify-items: center; gap: 6px; padding: 10px 2px 9px; border-radius: var(--r-lg);
+  font: 500 12px/1.2 var(--font-ui); color: var(--c-ink); text-align: center; text-decoration: none; background: var(--c-subtle);
+}
+.bn-tiles a svg { color: var(--c-red); }
+.bn-tiles a.is-on { background: var(--c-red-soft); color: var(--c-red-2); }
+.bn-account {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; cursor: pointer;
+  font: 600 14.5px/1 var(--font-ui); color: var(--c-ink); text-decoration: none;
+  background: none; border: 1px solid var(--c-line-2); border-radius: var(--r-lg);
+}
+@media (min-width: 961px) { .bn-sheet, .bn-backdrop { display: none; } }
+
+/* launchpad tab row scrolls sideways on phones: fade the edge so the cut-off tab reads as "more" */
+@media (max-width: 760px) {
+  .pad-nav { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); padding-right: 28px; }
+}

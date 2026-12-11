@@ -529,6 +529,7 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 
 @media (max-width: 760px) {
   .wh { min-height: 0; }
+  .wh-ins { display: none; } /* the vertical line sat on top of the ball on phones */
   .wh-live { gap: 4px 16px; font-size: 12.5px; }
   .wh-search { order: 9; width: 100%; margin: 4px 0 2px; }
   .wh-main { padding-block: 32px 8px; }
