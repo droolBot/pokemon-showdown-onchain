@@ -35,6 +35,9 @@ const CSP = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   `connect-src ${connectSrc}`,
+  // the Vercel Toolbar (shown to signed-in Vercel team members) is a full-screen vercel.live frame;
+  // blocked, Chrome paints "This content is blocked" over the whole page
+  "frame-src 'self' https://vercel.live",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
