@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { BallFilm } from './BallFilm';
+import { PlayLink } from './PlayLink';
 
 /**
  * The landing hero, on washi: the brand and one promise beside an ensō that paints itself into
@@ -74,7 +75,7 @@ export function EnsoHero({ net }: { net: string }) {
             stake SOL or the card itself. Escrow pays the winner.
           </p>
           <div className="wh-cta wh-fade" style={{ '--d': '0.74s' } as React.CSSProperties}>
-            <Link href="/login" className="wh-btn">Connect &amp; play</Link>
+            <PlayLink className="wh-btn" />
             <Link href="/battle" className="wh-link">Start a battle</Link>
           </div>
         </div>

@@ -9,7 +9,7 @@ import { AppDataProvider } from '@/components/AppDataProvider';
 import { NavBar } from '@/components/NavBar';
 import { PokeLoader } from '@/components/PokeLoader';
 import { BackendBanner } from '@/components/BackendBanner';
-import { AppBackground } from '@/components/AppBackground';
+import { PageSprites } from '@/components/PageSprites';
 import { BottomNav } from '@/components/BottomNav';
 import TargetCursor from '@/components/reactbits/TargetCursor';
 
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <AppBackground />
+        <PageSprites />
         <TargetCursor
           spinDuration={2.2}
           hideDefaultCursor

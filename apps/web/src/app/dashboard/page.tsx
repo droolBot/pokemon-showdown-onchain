@@ -1,0 +1,243 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useConnection } from '@solana/wallet-adapter-react';
+import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
+import { Check, Copy } from 'lucide-react';
+import { useNetwork, useSession } from '@/components/Providers';
+import { useAppData } from '@/components/AppDataProvider';
+import { Sparkline } from '@/components/Sparkline';
+import { trainerSprite } from '@/components/battle/VsOverlay';
+import { monSprite } from '@/lib/battle';
+import { apiClient } from '@/lib/api';
+import './dashboard.css';
+
+/**
+ * Where you land after signing in: who you are (a trainer card with your party), your money,
+ * your cards, the coins you hold and launched, and a way into every part of the app.
+ */
+
+type Coin = {
+  mint: string; name: string; symbol: string; image: string;
+  priceQuote: number | null; marketCapQuote: number | null; curveProgress: number | null;
+  spark: number[]; uiAmount?: number;
+};
+
+const sol = (n: number | null | undefined, digits = 4) =>
+  n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? digits : 2 });
+const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+const change = (spark: number[]) =>
+  spark.length > 1 && spark[0] ? ((spark[spark.length - 1]! - spark[0]) / spark[0]) * 100 : null;
+
+const EVERYTHING = [
+  { h: 'Play', links: [['/battle', 'Battle for SOL or a card'], ['/battle', 'Wonder Trade a card'], ['/team', 'Edit your team'], ['/friends', 'Friends and challenges']] },
+  { h: 'Cards', links: [['/collection', 'Your collection'], ['/market', 'Buy and sell cards'], ['/pokedex', 'Search the Pokédex'], ['/add-card', 'Preview a card']] },
+  { h: 'Launchpad', links: [['/markets', 'Browse launches'], ['/launch', 'Launch a coin'], ['/portfolio', 'Your coins'], ['/stats', 'Pad stats']] },
+  { h: 'Help', links: [['/docs', 'Docs'], ['/docs/quickstart', 'Quickstart'], ['/docs/safety/what-you-sign', 'What you sign'], ['/settings', 'Settings']] },
+] as const;
+
+export default function DashboardPage() {
+  const { signedIn, pubkey } = useSession();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  if (!mounted) return <div className="db" aria-busy="true" />;
+  if (!signedIn || !pubkey) {
+    return (
+      <div className="db db-out">
+        <h1>Your dashboard</h1>
+        <p>Sign in with your wallet to see your cards, your SOL, the coins you hold and everything you can do.</p>
+        <Link href="/login?next=/dashboard" className="btn accent">Sign in</Link>
+      </div>
+    );
+  }
+  return <Dashboard pubkey={pubkey} />;
+}
+
+function Dashboard({ pubkey }: { pubkey: string }) {
+  const { connection } = useConnection();
+  const network = useNetwork();
+  const { assets, teamIds, syncing } = useAppData();
+  const [profile, setProfile] = useState<{ username: string | null; rating: number } | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
+  const [listed, setListed] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
+  const devnet = network?.mode !== 'mainnet';
+
+  useEffect(() => {
+    let alive = true;
+    apiClient.getProfile().then((p) => alive && setProfile(p)).catch(() => {});
+    apiClient.myListings().then((r) => alive && setListed(r.listings.filter((l) => l.status === 'active').length)).catch(() => {});
+    fetch(`/api/launch/portfolio?owner=${pubkey}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { holdings?: Coin[]; created?: Coin[] } | null) => alive && setCoins({ holdings: d?.holdings ?? [], created: d?.created ?? [] }))
+      .catch(() => alive && setCoins({ holdings: [], created: [] }));
+    const loadBalance = () =>
+      connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setBalance(l / LAMPORTS_PER_SOL)).catch(() => {});
+    void loadBalance();
+    const t = window.setInterval(loadBalance, 20_000);
+    window.addEventListener('balance-refresh', loadBalance);
+    return () => { alive = false; window.clearInterval(t); window.removeEventListener('balance-refresh', loadBalance); };
+  }, [pubkey, connection]);
+
+  const cards = assets?.cards ?? [];
+  const ready = cards.filter((c) => assets?.profiles[c.assetId]);
+  const party = teamIds.map((id) => assets?.profiles[id]).filter(Boolean);
+  const coinValue = useMemo(
+    () => (coins?.holdings ?? []).reduce((s, c) => s + (c.uiAmount ?? 0) * (c.priceQuote ?? 0), 0),
+    [coins],
+  );
+  const trainer = trainerSprite(pubkey);
+  const name = profile?.username ?? 'Trainer';
+
+  const copy = () => {
+    void navigator.clipboard.writeText(pubkey).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1400); });
+  };
+
+  return (
+    <div className="db">
+      <section className="db-top">
+        {/* the trainer card: who you are and the party you fight with */}
+        <div className="db-trainer">
+          {trainer && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="db-trainer-sprite" src={trainer} alt="" width={96} height={96} />
+          )}
+          <div className="db-trainer-id">
+            <p className="db-kicker">Trainer card</p>
+            <h1>{name}</h1>
+            <div className="db-facts">
+              <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
+                {short(pubkey)} {copied ? <Check size={14} aria-label="Copied" /> : <Copy size={14} aria-hidden />}
+              </button>
+              <span>Rating <b>{profile?.rating ?? 1000}</b></span>
+              <span className="db-net">{devnet ? 'Solana devnet' : 'Solana mainnet'}</span>
+              {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
+            </div>
+          </div>
+          <div className="db-party">
+            <p className="db-kicker">Party <span>{party.length}/6</span></p>
+            <ol>
+              {Array.from({ length: 6 }, (_, i) => {
+                const p = party[i];
+                const src = p ? monSprite(p.species, true) : '';
+                return (
+                  <li key={i} className={p ? undefined : 'is-empty'} title={p ? `${p.species} · Lv ${p.level}` : 'Empty slot'}>
+                    {src && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={src} alt={p!.species} loading="lazy" />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <Link href="/team" className="db-more">{party.length ? 'Edit team' : 'Build your team'}</Link>
+          </div>
+        </div>
+
+        <div className="db-money">
+          <p className="db-kicker">Wallet</p>
+          <p className="db-sol"><b>{sol(balance)}</b> SOL</p>
+          <p className="db-note">
+            {devnet ? <>Test SOL. <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">Get more</a></> : 'Spendable balance'}
+          </p>
+          <dl>
+            <div><dt>Coins you hold</dt><dd>{coins ? `${sol(coinValue)} SOL` : '…'}</dd></div>
+            <div><dt>Battle-ready cards</dt><dd>{assets ? ready.length : '…'}</dd></div>
+            <div><dt>Listed on the market</dt><dd>{listed ?? '…'}</dd></div>
+          </dl>
+          <div className="db-actions">
+            <Link href="/battle" className="btn accent">Battle</Link>
+            <Link href="/market" className="btn secondary">Market</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="db-sec">
+        <header>
+          <h2>Your cards</h2>
+          <span>{assets ? `${ready.length} battle-ready of ${cards.length}` : syncing ? 'Reading your wallet…' : ''}</span>
+          <Link href="/collection" className="db-more">Open collection</Link>
+        </header>
+        {assets && ready.length === 0 ? (
+          <p className="db-empty">No battle-ready cards yet. <Link href="/market">Buy your first card</Link> for 0.01 test SOL.</p>
+        ) : (
+          <div className="db-cards">
+            {(assets ? ready.slice(0, 8) : Array.from({ length: 6 }, () => null)).map((c, i) =>
+              c ? (
+                <Link key={c.assetId} href="/collection" className="db-card" title={c.cardName}>
+                  {c.cardImageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.cardImageUrl} alt={c.cardName} loading="lazy" />
+                  )}
+                  <span>{assets?.profiles[c.assetId]?.species} · Lv {assets?.profiles[c.assetId]?.level}</span>
+                </Link>
+              ) : <span key={i} className="db-card is-loading" />,
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="db-sec">
+        <header>
+          <h2>Coins you hold</h2>
+          <span>{coins ? `${coins.holdings.length} ${coins.holdings.length === 1 ? 'coin' : 'coins'}` : ''}</span>
+          <Link href="/portfolio" className="db-more">Your coins</Link>
+        </header>
+        <CoinRows coins={coins?.holdings} empty={<>You don&apos;t hold any coins yet. <Link href="/markets">Browse launches</Link>.</>} held />
+      </section>
+
+      <section className="db-sec">
+        <header>
+          <h2>Your launches</h2>
+          <span>{coins ? `${coins.created.length} launched` : ''}</span>
+          <Link href="/launch" className="db-more">Launch a coin</Link>
+        </header>
+        <CoinRows coins={coins?.created} empty={<>You haven&apos;t launched a coin. <Link href="/launch">Launch one</Link>: its fees buy the card you pick.</>} />
+      </section>
+
+      <section className="db-sec">
+        <header><h2>Everything you can do</h2></header>
+        <div className="db-all">
+          {EVERYTHING.map((g) => (
+            <div key={g.h}>
+              <p className="db-kicker">{g.h}</p>
+              {g.links.map(([href, label]) => <Link key={label} href={href}>{label}</Link>)}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CoinRows({ coins, empty, held = false }: { coins?: Coin[]; empty: React.ReactNode; held?: boolean }) {
+  if (!coins) return <div className="db-rows"><span className="db-row is-loading" /><span className="db-row is-loading" /></div>;
+  if (!coins.length) return <p className="db-empty">{empty}</p>;
+  return (
+    <div className="db-rows">
+      {coins.map((c) => {
+        const pct = change(c.spark);
+        const up = pct == null || pct >= 0;
+        return (
+          <Link key={c.mint} href={`/token/${c.mint}`} className="db-row">
+            {c.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={c.image} alt="" width={36} height={36} loading="lazy" />
+            ) : <span className="db-coin-ph" aria-hidden>{c.symbol.slice(0, 1)}</span>}
+            <span className="db-row-name"><b>{c.name}</b><small>{c.symbol}</small></span>
+            {held ? (
+              <span className="db-row-num"><b>{sol((c.uiAmount ?? 0) * (c.priceQuote ?? 0))} SOL</b><small>{(c.uiAmount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {c.symbol}</small></span>
+            ) : (
+              <span className="db-row-num"><b>{sol(c.marketCapQuote, 2)} SOL</b><small>market cap · {c.curveProgress == null ? '—' : `${Math.round(c.curveProgress * 100)}% of curve`}</small></span>
+            )}
+            <Sparkline data={c.spark} width={120} height={36} positive={up} />
+            <span className={`db-row-pct ${up ? 'is-up' : 'is-down'}`}>{pct == null ? '—' : `${up ? '+' : ''}${pct.toFixed(1)}%`}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}

@@ -8,6 +8,7 @@ import Lenis from 'lenis';
 import { SHOW_CARDS, cardImage } from './cards';
 import type { CardScene, CardState } from './cardScene';
 import { ENSO } from './fx';
+import { PlayLink } from './PlayLink';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -117,7 +118,7 @@ const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
     <p>Pokémon cards on Solana, ready to battle. <b>Win the battle, win the card.</b></p>
     <div className="jp-cta">
-      <Link href="/login" className="jp-btn is-shu">Connect &amp; play</Link>
+      <PlayLink className="jp-btn is-shu" />
       <Link href="/battle" className="jp-btn">Start a battle</Link>
     </div>
   </div>

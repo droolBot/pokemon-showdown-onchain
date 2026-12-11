@@ -1,0 +1,50 @@
+/* Top bar menus (NavBar.tsx). The bar itself (liquid glass, brand, .navlink) is styled in theme-global.css. */
+.nv-links { display: flex; align-items: center; gap: 2px; margin-left: 6px; }
+.nv-menu { position: relative; }
+.nv-trigger { display: inline-flex !important; align-items: center; gap: 4px; cursor: pointer; }
+.nv-chev { opacity: 0.55; transition: transform 0.15s; }
+.nv-trigger[aria-expanded='true'] .nv-chev { transform: rotate(180deg); }
+
+.nv-panel {
+  position: fixed; z-index: 200; display: grid; gap: 2px; min-width: 300px; padding: 6px;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--e-3);
+  animation: nvIn 0.14s ease both;
+}
+.nv-panel.is-end { min-width: 230px; }
+/* a bridge over the gap, so moving the pointer down into the panel doesn't close it */
+.nv-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+@keyframes nvIn { from { opacity: 0; transform: translateY(-4px); } }
+
+.nv-item {
+  display: grid; gap: 2px; padding: 9px 12px; border-radius: var(--r); text-align: left; text-decoration: none !important;
+  font: inherit; background: none; border: 0; cursor: pointer; width: 100%;
+}
+.nv-item strong { font: 600 14px/1.3 var(--font-ui); color: var(--c-ink); }
+.nv-item span { font: 400 12.5px/1.4 var(--font-ui); color: var(--c-mute); }
+.nv-item:hover, .nv-item:focus-visible { background: var(--c-subtle); outline: none; }
+.nv-item.is-on strong { color: var(--c-red-2); }
+.nv-signout { border-top: 1px solid var(--c-line); border-radius: 0 0 var(--r) var(--r); margin-top: 4px; }
+
+.nv-account { display: flex; align-items: center; gap: 10px; }
+.nv-me .nv-trigger { gap: 8px; padding: 5px 10px 5px 5px !important; border: 1px solid var(--c-line) !important; border-radius: 999px !important; color: var(--c-ink) !important; }
+.nv-avatar {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  font: 700 12.5px/1 var(--font-ui); color: #fff; background: var(--c-red);
+}
+.nv-who { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.nv-me-head { display: grid; gap: 2px; padding: 8px 12px 10px; margin-bottom: 2px; border-bottom: 1px solid var(--c-line); }
+.nv-me-head strong { font: 600 14px/1.3 var(--font-ui); color: var(--c-ink); }
+.nv-me-head span { font: 400 12.5px/1.3 var(--font-mono); color: var(--c-mute); }
+
+.nv-drawer-group { display: grid; margin-top: 10px; }
+.nv-drawer-group > p { margin: 6px 14px 2px; font: 600 12px/1.3 var(--font-ui); color: var(--c-faint); }
+
+@media (max-width: 960px) {
+  .nv-links, .nv-me { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .nv-who { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-panel { animation: none; }
+}

@@ -3,7 +3,7 @@ export const DOCS_NAV = [
   {
     tab: 'Guide',
     groups: [
-      { group: 'Get started', pages: [['/docs', 'Introduction'], ['/docs/quickstart', 'Quickstart'], ['/docs/sign-in', 'Sign in'], ['/docs/devnet', 'Devnet and test SOL']] },
+      { group: 'Get started', pages: [['/docs', 'Introduction'], ['/docs/quickstart', 'Quickstart'], ['/docs/sign-in', 'Sign in'], ['/docs/dashboard', 'Dashboard'], ['/docs/devnet', 'Devnet and test SOL']] },
       { group: 'Cards', pages: [['/docs/cards/collection', 'Collection'], ['/docs/cards/how-cards-become-pokemon', 'Card to Pokémon'], ['/docs/cards/market', 'Market'], ['/docs/cards/pokedex', 'Pokédex'], ['/docs/cards/add-card', 'Add a card']] },
       { group: 'Battles', pages: [['/docs/battles/team', 'Build a team'], ['/docs/battles/find-a-match', 'Find a match'], ['/docs/battles/wagers', 'Wagers and escrow'], ['/docs/battles/rules', 'Battle rules'], ['/docs/battles/wonder-trade', 'Wonder Trade'], ['/docs/battles/friends', 'Usernames and friends']] },
       { group: 'Launchpad', pages: [['/docs/launchpad/overview', 'Launch a coin'], ['/docs/launchpad/curve-and-fees', 'Curve and fees'], ['/docs/launchpad/card-reserve', 'Card reserve']] },

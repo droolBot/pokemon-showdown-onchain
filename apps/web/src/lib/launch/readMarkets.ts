@@ -358,7 +358,22 @@ async function toView(
   };
 }
 
-export async function readBoard(): Promise<BoardPayload> {
+/**
+ * The whole pad, scanned from the chain. Shared for 10 s (and while a scan is running) so the
+ * board, every portfolio and the quote page don't each rescan every pool per request.
+ */
+let boardShared: { at: number; board: Promise<BoardPayload> } | undefined;
+export function readBoard(): Promise<BoardPayload> {
+  if (boardShared && Date.now() - boardShared.at < 10_000) return boardShared.board;
+  const board = scanBoard().catch((e: unknown) => {
+    boardShared = undefined; // never keep a failed scan
+    throw e;
+  });
+  boardShared = { at: Date.now(), board };
+  return board;
+}
+
+async function scanBoard(): Promise<BoardPayload> {
   const config = peekLaunchpadConfig();
   const usd = await sv151UsdPrice();
   const connection = launchConnection();

@@ -6,6 +6,7 @@ import { useNetwork } from '@/components/Providers';
 import { HeroStage } from '@/components/landing/HeroStage';
 import { EnsoHero } from '@/components/landing/EnsoHero';
 import { FeatureFilms } from '@/components/landing/FeatureFilms';
+import { PlayLink } from '@/components/landing/PlayLink';
 
 /**
  * Landing, on washi: the ink-painted hero (brand, promise, live strip, guarantees), the pinned
@@ -43,7 +44,7 @@ export default function HomePage() {
             <p className="jp-foot-logo">Pokémon Showdown Onchain</p>
             <p className="jp-foot-tag">Bring your cards. Leave with theirs.</p>
             <div className="jp-cta">
-              <Link href="/login" className="jp-btn is-shu">Connect &amp; play</Link>
+              <PlayLink className="jp-btn is-shu" />
               <Link href="/pokedex" className="jp-btn">Pokédex</Link>
               <Link href="/launch" className="jp-btn">Launch a coin</Link>
             </div>

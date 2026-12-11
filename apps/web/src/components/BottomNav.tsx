@@ -2,57 +2,44 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutGrid,
-  Swords,
-  ShoppingBag,
-  Users,
-  PlusCircle,
-  Settings,
-  Home,
-} from 'lucide-react';
-import { useNetwork, useSession } from '@/components/Providers';
+import { useEffect, useState } from 'react';
+import { Coins, Home, LayoutGrid, ShoppingBag } from 'lucide-react';
+import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
 import { Pokeball } from '@/components/Pokeball';
 
-const ITEMS = [
-  { href: '/', label: 'Home', icon: Home },
-  { href: '/collection', label: 'Cards', icon: LayoutGrid },
-  { href: '/market', label: 'Market', icon: ShoppingBag },
-  { href: '/team', label: 'Team', icon: Users },
-  { href: '/battle', label: 'Battle', icon: Swords, highlight: true },
-  { href: '/add-card', label: 'Add', icon: PlusCircle, mockOnly: false },
-  { href: '/settings', label: 'Settings', icon: Settings },
-] as const;
-
+/** Phone tab bar: the five places people go most. Everything else is in the top-right menu. */
 export function BottomNav() {
   const pathname = usePathname();
-  const network = useNetwork();
   const { signedIn } = useSession();
-  const mode = network?.mode ?? null;
+  const [mounted, setMounted] = useState(false); // signedIn is browser-only; keep SSR and first render equal
+  useEffect(() => setMounted(true), []);
+  const home = mounted && signedIn ? '/dashboard' : '/';
 
-  const links = ITEMS.filter((item) => !('mockOnly' in item && item.mockOnly));
+  const items = [
+    { href: home, label: 'Home', icon: Home },
+    { href: '/collection', label: 'Cards', icon: LayoutGrid },
+    { href: '/battle', label: 'Battle', icon: null },
+    { href: '/market', label: 'Market', icon: ShoppingBag },
+    { href: '/markets', label: 'Coins', icon: Coins },
+  ];
 
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
-      {links.map((item) => {
-        const active = pathname === item.href;
+      {items.map((item) => {
+        const active = pathname === item.href || (item.href === '/markets' && pathname.startsWith('/token/'));
         const Icon = item.icon;
         return (
           <Link
-            key={item.href}
+            key={item.label}
             href={item.href}
             prefetch
             onMouseEnter={() => prefetchRouteData(item.href, signedIn)}
             onFocus={() => prefetchRouteData(item.href, signedIn)}
-            className={`bottom-nav-link ${active ? 'active' : ''} ${'highlight' in item && item.highlight ? 'highlight' : ''}`}
+            className={`bottom-nav-link ${active ? 'active' : ''} ${Icon ? '' : 'highlight'}`}
             aria-current={active ? 'page' : undefined}
           >
-            {'highlight' in item && item.highlight ? (
-              <Pokeball size={22} spin={active} />
-            ) : (
-              <Icon size={20} strokeWidth={2.2} aria-hidden />
-            )}
+            {Icon ? <Icon size={20} strokeWidth={2.2} aria-hidden /> : <Pokeball size={22} spin={active} />}
             <span>{item.label}</span>
           </Link>
         );

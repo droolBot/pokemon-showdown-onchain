@@ -131,10 +131,6 @@ html .navlink {
 }
 html .navlink:hover { color: var(--c-ink) !important; background: rgba(52, 40, 24, 0.05) !important; text-decoration: none !important; }
 html .navlink.active { color: var(--c-ink) !important; font-weight: 600 !important; background: rgba(52, 40, 24, 0.07) !important; }
-html .new-badge-dot {
-  width: 6px !important; height: 6px !important; top: 5px !important; right: 4px !important;
-  background: var(--c-red) !important; border: 0 !important; box-shadow: none !important; animation: none !important;
-}
 html .wallet-bal {
   background: var(--c-subtle) !important; border: 1px solid var(--c-line) !important; border-radius: 999px !important;
   box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
@@ -142,17 +138,6 @@ html .wallet-bal {
 }
 html .wallet-bal-sol { color: var(--c-ink) !important; }
 html .nav-drawer .navlink { font-size: 15px !important; padding: 12px 14px !important; }
-
-/* brand + 10 links + Login need ~1300px on one line; below that show only the Pokéball */
-@media (min-width: 961px) and (max-width: 1399px) {
-  html .nav .brand > span:not(.pokeball) {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip: rect(0 0 0 0); white-space: nowrap;
-  }
-  /* the Pokéball is position:absolute, so with the wordmark hidden the link collapsed to 0px */
-  html .nav .brand { flex-shrink: 0; min-width: 40px; min-height: 40px; margin-right: 4px; }
-  html .nav .navlink { padding: 9px 8px !important; font-size: 13.5px !important; white-space: nowrap; }
-}
 
 /* ---- buttons ---- */
 html .btn {
