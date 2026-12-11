@@ -8,7 +8,7 @@ import type { ShowCard } from './cards';
  * - Front: the real card scan, a Bayer-dither dissolve into the next card (its
  *   moving edge printed as a 4-ink riso dither), a dot-matrix intro, holo foil in
  *   the art window, gloss + a softbox reflection that sweeps as it turns.
- * - Back: our own card back (indigo seigaiha waves, pixel ball, hanko), drawn on a canvas.
+ * - Back: the official Pokémon TCG card back.
  * - Edge: paper with the dark core line real cards have.
  * Everything the page animates lives in `state`; GSAP tweens it, the loop reads it.
  */
@@ -32,6 +32,7 @@ export type CardState = {
 export type CardScene = { pointer(x: number, y: number): void; dispose(): void };
 
 // flat front face of card.glb (card 2.5 x 3.5, rim bevel 0.013) and its thickness
+const CARD_BACK = 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg';
 const FACE_W = 2.474;
 const FACE_H = 3.474;
 const THICK = 0.036;
@@ -164,75 +165,6 @@ const EDGE = /* glsl */ `
   }
 `;
 
-/** Our own card back: navy seigaiha waves, a Poké Ball, the brand. */
-function drawBack(canvas: HTMLCanvasElement) {
-  const W = canvas.width;
-  const H = canvas.height;
-  const g = canvas.getContext('2d')!;
-  g.fillStyle = '#14306e';
-  g.fillRect(0, 0, W, H);
-
-  const r = 30;
-  g.lineWidth = 2.2;
-  for (let row = 0, y = -r; y < H + r; row++, y += r / 2) {
-    for (let x = (row % 2 ? r : 0) - r; x < W + r; x += r * 2) {
-      g.fillStyle = '#14306e';
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = '#2a4f9e';
-      for (let k = 1; k <= 4; k++) {
-        g.beginPath();
-        g.arc(x, y, r * (1.06 - k * 0.22), 0, Math.PI * 2);
-        g.stroke();
-      }
-    }
-  }
-
-  g.strokeStyle = '#ffffff';
-  g.lineWidth = 4;
-  g.strokeRect(22, 22, W - 44, H - 44);
-  g.lineWidth = 1.5;
-  g.strokeRect(32, 32, W - 64, H - 64);
-
-  const cx = W / 2;
-  const cy = H * 0.43;
-  // Poké Ball: red top, white bottom, ink band and button
-  const R = 124;
-  g.lineWidth = 12;
-  g.strokeStyle = '#121829';
-  g.fillStyle = '#e3350d';
-  g.beginPath();
-  g.arc(cx, cy, R, Math.PI, 0);
-  g.fill();
-  g.fillStyle = '#ffffff';
-  g.beginPath();
-  g.arc(cx, cy, R, 0, Math.PI);
-  g.fill();
-  g.beginPath();
-  g.arc(cx, cy, R, 0, Math.PI * 2);
-  g.moveTo(cx - R, cy);
-  g.lineTo(cx + R, cy);
-  g.stroke();
-  g.beginPath();
-  g.arc(cx, cy, 36, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-
-  g.textAlign = 'center';
-  g.fillStyle = '#ffcb05';
-  g.font = '600 30px "Shippori Mincho B1", serif';
-  g.fillText('Pokémon', cx, H * 0.135);
-  g.fillStyle = '#ffffff';
-  g.font = '700 58px "Shippori Mincho B1", serif';
-  g.fillText('Showdown', cx, H * 0.74);
-  g.font = '500 26px "Shippori Mincho B1", serif';
-  g.fillText('Onchain', cx, H * 0.79);
-  g.fillStyle = '#ffcb05';
-  g.font = '500 19px "Zen Kaku Gothic New", sans-serif';
-  g.fillText('Real cards. Real battles.', cx, H * 0.885);
-}
-
 function shadowTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -296,18 +228,16 @@ export function mountCardScene(
     return Promise.all(cards.slice(1).map((_, k) => load(k + 1)));
   });
 
-  const backCanvas = document.createElement('canvas');
-  backCanvas.width = 512;
-  backCanvas.height = Math.round((512 * FACE_H) / FACE_W);
-  drawBack(backCanvas);
-  const backTex = new THREE.CanvasTexture(backCanvas);
-  backTex.flipY = false;
-  backTex.anisotropy = aniso;
-  // redraw once the display fonts the back uses have arrived
-  void Promise.all([
-    document.fonts.load('700 54px "Shippori Mincho B1"', 'Showdown Pokémon Onchain'),
-    document.fonts.load('19px "Zen Kaku Gothic New"', 'Real cards. Real battles.'),
-  ]).then(() => { drawBack(backCanvas); backTex.needsUpdate = true; }).catch(() => {});
+  // the official Pokémon TCG card back, through our proxy (its host sends no CORS header, which WebGL needs)
+  const backU = { uMirror: { value: -1 }, uTex: { value: blank as THREE.Texture } };
+  let backTex: THREE.Texture | null = null;
+  loader.load(`/api/cardimg?w=720&u=${encodeURIComponent(CARD_BACK)}`, (t) => {
+    t.flipY = false;
+    t.anisotropy = aniso;
+    t.needsUpdate = true;
+    backTex = t;
+    backU.uTex.value = t;
+  });
 
   // ---- materials ----
   const light = { value: new THREE.Vector3(-3, 4, 2) };
@@ -331,7 +261,7 @@ export function mountCardScene(
   const back = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: BACK,
-    uniforms: { uMirror: { value: -1 }, uTex: { value: backTex }, uLight: light },
+    uniforms: { ...backU, uLight: light },
   });
   const edge = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: EDGE, uniforms: { uMirror: { value: 1 }, uLight: light } });
 
@@ -456,7 +386,7 @@ export function mountCardScene(
       shadow.geometry.dispose();
       shadowMat.map?.dispose();
       new Set(tex).forEach((t) => t.dispose());
-      backTex.dispose();
+      backTex?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

@@ -2807,7 +2807,7 @@ html, body {
 .pad-chart-cross { stroke: rgba(31, 27, 23, 0.4); stroke-dasharray: 3 3; }
 .pad-chart-empty { display: grid; place-items: center; text-align: center; padding: 24px; color: var(--c-mute); }
 .pad-chart-meta { display: flex; justify-content: space-between; margin-bottom: 8px; }
-.pad-coin { display: grid; grid-template-columns: 1.6fr 0.8fr; gap: 16px; }
+.pad-coin { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr); gap: 16px; }
 .pad-coin-side { padding: 18px; }
 .pad-coin-side dl { margin: 0; display: grid; gap: 12px; }
 .pad-coin-side dt, .pad-reserve dt { font: 500 12.5px/1.3 var(--font-ui); color: var(--c-mute); }
@@ -2849,7 +2849,7 @@ html, body {
 .pad-drawer-label { margin: 10px 0 0; font: 600 12.5px/1.3 var(--font-ui); color: var(--c-mute); }
 @media (max-width: 900px) {
   .pad-stats { grid-template-columns: repeat(2, 1fr); }
-  .pad-coin, .pad-docs, .pad-quote-card dl { grid-template-columns: 1fr; }
+  .pad-coin, .pad-docs, .pad-quote-card dl { grid-template-columns: minmax(0, 1fr); } /* minmax: the trades table scrolls in its own box instead of widening the page */
   .pad-docs-nav { position: static; flex-direction: row; flex-wrap: wrap; }
 }
 

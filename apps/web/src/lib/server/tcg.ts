@@ -42,6 +42,7 @@ const imageCache = new Map<string, string | null>();
 const IMAGE_HOSTS = new Set([
   'images.scrydex.com',
   'images.pokemontcg.io',
+  'tcg.pokemon.com', // the official card back
   'gateway.irys.xyz',
   'arweave.net',
 ]);
