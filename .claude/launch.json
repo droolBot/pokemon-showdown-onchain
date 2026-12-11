@@ -4,35 +4,9 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@battler/web",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "@battler/web", "dev"],
       "autoPort": false,
       "port": 3000
-    },
-    {
-      "name": "web-prod",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@battler/web",
-        "start"
-      ],
-      "autoPort": false,
-      "port": 3000
-    },
-    {
-      "name": "battle",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@battler/battle-service",
-        "start"
-      ],
-      "autoPort": false,
-      "port": 3001
     }
   ]
 }
