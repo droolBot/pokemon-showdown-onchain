@@ -1,3 +1,14 @@
+/* PageSprites backdrop: the original site's floating Pokémon, faint and behind everything (desktop only). */
+.ps-bg { display: none; }
+@media (min-width: 961px) {
+  .ps-bg { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .ps-bg img {
+    position: absolute; height: auto; image-rendering: pixelated; opacity: 0.14; filter: saturate(0.7);
+    animation: psFloat 8s ease-in-out infinite;
+  }
+}
+@keyframes psFloat { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -16px; rotate: 3deg; } }
+
 /* PageSprites: a Pokémon in each side margin. Only where the margins are wide enough (the page
    column is 1200px), so a sprite can never sit on top of content. */
 .ps { display: none; }
@@ -39,5 +50,5 @@
 @keyframes psHop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -26px; } 70% { translate: 0 2px; } }
 @keyframes psHopShadow { 0%, 100% { scale: 1; } 40% { scale: 0.55; opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) {
-  .ps-mon img, .ps-shadow { animation: none !important; }
+  .ps-mon img, .ps-shadow, .ps-bg img { animation: none !important; }
 }

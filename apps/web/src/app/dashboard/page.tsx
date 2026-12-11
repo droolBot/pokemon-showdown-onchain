@@ -11,6 +11,7 @@ import { Sparkline } from '@/components/Sparkline';
 import { trainerSprite } from '@/components/battle/VsOverlay';
 import { monSprite } from '@/lib/battle';
 import { apiClient } from '@/lib/api';
+import { printPriceLamports } from '@/lib/market/devnetOffers';
 import './dashboard.css';
 
 /**
@@ -27,6 +28,12 @@ type Coin = {
 const sol = (n: number | null | undefined, digits = 4) =>
   n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? digits : 2 });
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+const ago = (sec: number | null | undefined) => {
+  if (!sec) return 'pending';
+  const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+type Activity = { signature: string; blockTime?: number | null; err: unknown };
 const change = (spark: number[]) =>
   spark.length > 1 && spark[0] ? ((spark[spark.length - 1]! - spark[0]) / spark[0]) * 100 : null;
 
@@ -64,6 +71,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
   const [listed, setListed] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [activity, setActivity] = useState<Activity[] | null>(null);
   const devnet = network?.mode !== 'mainnet';
 
   useEffect(() => {
@@ -77,6 +85,8 @@ function Dashboard({ pubkey }: { pubkey: string }) {
     const loadBalance = () =>
       connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setBalance(l / LAMPORTS_PER_SOL)).catch(() => {});
     void loadBalance();
+    connection.getSignaturesForAddress(new PublicKey(pubkey), { limit: 8 })
+      .then((a) => alive && setActivity(a)).catch(() => alive && setActivity([]));
     const t = window.setInterval(loadBalance, 20_000);
     window.addEventListener('balance-refresh', loadBalance);
     return () => { alive = false; window.clearInterval(t); window.removeEventListener('balance-refresh', loadBalance); };
@@ -89,6 +99,10 @@ function Dashboard({ pubkey }: { pubkey: string }) {
     () => (coins?.holdings ?? []).reduce((s, c) => s + (c.uiAmount ?? 0) * (c.priceQuote ?? 0), 0),
     [coins],
   );
+  // valuation basis, stated on the page: cards at their house-print price (by rarity), coins at their current price
+  const cardsValue = ready.reduce((s, c) => s + printPriceLamports(c.rarity), 0) / LAMPORTS_PER_SOL;
+  const worth = balance == null ? null : balance + coinValue + cardsValue;
+  const parts = worth ? [balance ?? 0, coinValue, cardsValue].map((v) => (v / worth) * 100) : [0, 0, 0];
   const trainer = trainerSprite(pubkey);
   const name = profile?.username ?? 'Trainer';
 
@@ -138,16 +152,21 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         </div>
 
         <div className="db-money">
-          <p className="db-kicker">Wallet</p>
-          <p className="db-sol"><b>{sol(balance)}</b> SOL</p>
-          <p className="db-note">
-            {devnet ? <>Test SOL. <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">Get more</a></> : 'Spendable balance'}
-          </p>
+          <p className="db-kicker">Net worth</p>
+          <p className="db-sol"><b>{sol(worth)}</b> SOL</p>
+          <div className="db-mix" aria-hidden>
+            <i style={{ width: `${parts[0]}%` }} /><i style={{ width: `${parts[1]}%` }} /><i style={{ width: `${parts[2]}%` }} />
+          </div>
           <dl>
-            <div><dt>Coins you hold</dt><dd>{coins ? `${sol(coinValue)} SOL` : '…'}</dd></div>
-            <div><dt>Battle-ready cards</dt><dd>{assets ? ready.length : '…'}</dd></div>
+            <div><dt><span className="db-dot is-sol" />SOL in your wallet</dt><dd>{sol(balance)} SOL</dd></div>
+            <div><dt><span className="db-dot is-coin" />Coins you hold</dt><dd>{coins ? `${sol(coinValue)} SOL` : '…'}</dd></div>
+            <div><dt><span className="db-dot is-card" />{assets ? ready.length : '…'} cards</dt><dd>{sol(cardsValue)} SOL</dd></div>
             <div><dt>Listed on the market</dt><dd>{listed ?? '…'}</dd></div>
           </dl>
+          <p className="db-note">
+            Cards are valued at their house-print price, coins at their current price.
+            {devnet && <> Test SOL: <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">get more</a>.</>}
+          </p>
           <div className="db-actions">
             <Link href="/battle" className="btn accent">Battle</Link>
             <Link href="/market" className="btn secondary">Market</Link>
@@ -196,6 +215,30 @@ function Dashboard({ pubkey }: { pubkey: string }) {
           <Link href="/launch" className="db-more">Launch a coin</Link>
         </header>
         <CoinRows coins={coins?.created} empty={<>You haven&apos;t launched a coin. <Link href="/launch">Launch one</Link>: its fees buy the card you pick.</>} />
+      </section>
+
+      <section className="db-sec">
+        <header>
+          <h2>Recent activity</h2>
+          <span>Your wallet&apos;s latest transactions</span>
+          <a href={`https://solscan.io/account/${pubkey}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer" className="db-more">All on Solscan</a>
+        </header>
+        {!activity ? (
+          <div className="db-rows"><span className="db-row is-loading" /></div>
+        ) : !activity.length ? (
+          <p className="db-empty">No transactions yet.</p>
+        ) : (
+          <ol className="db-act">
+            {activity.map((a) => (
+              <li key={a.signature}>
+                <span className={`db-act-dot ${a.err ? 'is-bad' : ''}`} aria-hidden />
+                <a href={`https://solscan.io/tx/${a.signature}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">{short(a.signature)}</a>
+                <span>{a.err ? 'Failed' : 'Confirmed'}</span>
+                <time>{ago(a.blockTime)}</time>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <section className="db-sec">

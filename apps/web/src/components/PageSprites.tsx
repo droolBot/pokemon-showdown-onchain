@@ -32,6 +32,18 @@ const PAIRS: [prefix: string, left: string, right: string][] = [
   ['/security', 'magnemite', 'porygon'],
 ];
 const DEFAULT: [string, string] = ['pikachu', 'bulbasaur'];
+/** The original site's backdrop: faint Pokémon floating behind everything. */
+const FLOATERS = [
+  { id: 'pikachu', top: '13%', left: '5%', size: 116, dur: 7.0, delay: 0.0 },
+  { id: 'charizard', top: '63%', left: '3%', size: 148, dur: 9.0, delay: 1.2 },
+  { id: 'bulbasaur', top: '22%', left: '89%', size: 118, dur: 8.0, delay: 0.6 },
+  { id: 'squirtle', top: '70%', left: '91%', size: 120, dur: 7.6, delay: 2.0 },
+  { id: 'gengar', top: '6%', left: '54%', size: 96, dur: 10.0, delay: 0.4 },
+  { id: 'eevee', top: '85%', left: '42%', size: 92, dur: 8.4, delay: 1.6 },
+  { id: 'snorlax', top: '46%', left: '95%', size: 128, dur: 11.0, delay: 0.9 },
+  { id: 'jigglypuff', top: '52%', left: '1%', size: 88, dur: 9.4, delay: 1.1 },
+  { id: 'mew', top: '34%', left: '46%', size: 80, dur: 12.0, delay: 0.3 },
+];
 const name = (id: string) => id.replace(/\d+$/, (n) => ` ${n}`).replace(/^./, (c) => c.toUpperCase());
 
 export function PageSprites() {
@@ -41,6 +53,20 @@ export function PageSprites() {
   const hit = PAIRS.find(([p]) => path === p || path.startsWith(`${p}/`));
   const [left, right] = hit ? [hit[1], hit[2]] : DEFAULT;
   return (
+    <>
+    <div className="ps-bg" aria-hidden>
+      {FLOATERS.map((f) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={f.id}
+          src={`${clientConfig.spriteHost}/gen5ani/${f.id}.gif`}
+          alt=""
+          decoding="async"
+          loading="lazy"
+          style={{ top: f.top, left: f.left, width: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
+        />
+      ))}
+    </div>
     <div className="ps" aria-hidden>
       {[left, right].map((id, i) => (
         <figure key={`${path}-${i}`} className={`ps-mon is-${i ? 'right' : 'left'}`} style={{ '--d': `${i * -1.7}s` } as React.CSSProperties}>
@@ -51,5 +77,6 @@ export function PageSprites() {
         </figure>
       ))}
     </div>
+    </>
   );
 }

@@ -111,3 +111,20 @@
   .db-row svg, .db-row-pct { display: none; }
   .db-sec > header { flex-wrap: wrap; }
 }
+
+/* net worth: how it splits between SOL, coins and cards */
+.db-mix { display: flex; height: 8px; margin: 12px 0 14px; overflow: hidden; border-radius: 999px; background: var(--c-sunken); }
+.db-mix i:nth-child(1), .db-dot.is-sol { background: var(--c-ink); }
+.db-mix i:nth-child(2), .db-dot.is-coin { background: var(--c-red); }
+.db-mix i:nth-child(3), .db-dot.is-card { background: var(--c-yellow); }
+.db-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+.db-money .db-note { margin: 0 0 14px; line-height: 1.5; }
+
+/* recent activity */
+.db-act { display: grid; margin: 0; padding: 0; list-style: none; }
+.db-act li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 11px 8px; border-bottom: 1px solid var(--c-line); font-size: 14.5px; }
+.db-act a { font-family: var(--font-mono); color: var(--c-ink); }
+.db-act span:not(.db-act-dot) { color: var(--c-mute); font-size: 13.5px; }
+.db-act time { min-width: 80px; text-align: right; color: var(--c-mute); font-size: 13.5px; }
+.db-act-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-green); }
+.db-act-dot.is-bad { background: var(--c-red); }

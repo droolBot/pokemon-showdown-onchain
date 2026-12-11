@@ -29,8 +29,9 @@ const ALLOWED = new Set([
   'isblockhashvalid', 'getfeeformessage', 'getsignaturestatuses', 'getsignaturesforaddress',
   'sendtransaction', 'simulatetransaction', 'getslot', 'getblockheight', 'getblocktime',
   'getepochinfo', 'getminimumbalanceforrentexemption', 'gethealth', 'getversion',
-  'getgenesishash', 'gettransaction', 'getparsedtransaction', 'requestairdrop',
-  'getprogramaccounts', 'getinflationreward',
+  'getgenesishash', 'gettransaction', 'getparsedtransaction', 'getinflationreward',
+  // not here on purpose: getProgramAccounts (one call can burn a large share of our Helius credits;
+  // only the server needs it, with its own connection) and requestAirdrop (the browser never asks)
 ]);
 
 function clusterFrom(req: NextRequest): 'mainnet' | 'devnet' {

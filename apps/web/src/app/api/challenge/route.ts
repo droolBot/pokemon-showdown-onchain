@@ -15,12 +15,11 @@ function parseWager(raw: unknown): WagerTerms | null {
   if (w.type === 'none') return null; // friendly stakes disabled — wagers only
   if (
     w.type === 'crypto' &&
-    typeof w.amount === 'number' &&
-    Number.isFinite(w.amount) &&
-    w.amount > 0 &&
-    w.amount <= MAX_WAGER_BASE_UNITS
+    Number.isSafeInteger(w.amount) && // whole lamports only: rounding 0.5 down made a zero stake
+    w.amount! > 0 &&
+    w.amount! <= MAX_WAGER_BASE_UNITS
   ) {
-    return { type: 'crypto', amount: Math.floor(w.amount) };
+    return { type: 'crypto', amount: w.amount! };
   }
   if (w.type === 'card' && isValidAssetId(w.assetId)) {
     return { type: 'card', assetId: w.assetId };
