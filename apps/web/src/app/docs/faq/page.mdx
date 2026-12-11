@@ -1,0 +1,49 @@
+export const metadata = {
+  title: 'Frequently asked questions',
+  description: 'Answers to common questions about Pokémon Showdown Onchain: real money, fairness, losing cards, leaving a battle, card values and how escrow works.',
+};
+
+# Frequently asked questions
+
+<Lead>Answers to common questions about Pokémon Showdown Onchain: real money, fairness, losing cards, leaving a battle, card values and how escrow works.</Lead>
+
+Short answers to the questions players ask most about Pokémon Showdown Onchain, each with a link to the full page.
+
+<AccordionGroup>
+  <Accordion title="Is this real money?">
+    No. The app runs on Solana devnet, where SOL comes free from a faucet and has no value. Cards, coins and stakes are test assets. See [Devnet and test SOL](/docs/devnet).
+  </Accordion>
+  <Accordion title="Are the cards physical cards?">
+    Not on devnet. Cards bought in the market are devnet cNFTs created by the app, with the real card art and data. They are not backed by physical cards.
+  </Accordion>
+  <Accordion title="Can I play without staking anything?">
+    No. Every battle has a stake. Use a tiny SOL amount, such as 0.001 test SOL, for practice. See [Find a match](/docs/battles/find-a-match).
+  </Accordion>
+  <Accordion title="Can I lose a card?">
+    Only if you choose to. A card leaves your wallet when you stake it in a card wager and lose, sell it, or put it into Wonder Trade. A SOL wager never touches your cards. See [Wagers and escrow](/docs/battles/wagers).
+  </Accordion>
+  <Accordion title="Is the battle fair?">
+    The server runs every battle with the Pokémon Showdown simulator, so neither player's browser can change the result. Each card's Pokémon is fixed by the card itself, not chosen by its owner. Every finished battle log is hashed and signed, and anyone can verify it. See [Battle rules](/docs/battles/rules).
+  </Accordion>
+  <Accordion title="What if my opponent leaves mid-battle?">
+    They have 30 seconds to reconnect. If they don't come back, they forfeit and you win. If they stop choosing moves, the 60-second turn timer makes them forfeit. See [Battle rules](/docs/battles/rules).
+  </Accordion>
+  <Accordion title="What if my opponent never deposits?">
+    The deposit window is 2 minutes. If it closes before every stake arrives, the match is cancelled and your deposit is refunded automatically.
+  </Accordion>
+  <Accordion title="Who holds my stake during a battle?">
+    The app's escrow wallet, `2h1AhzxkQzrtgF17fxQ1tmvZmA5s8bP8HHMENLcrmW42`. Its key is held by the app's servers; it is not a smart contract. Every movement in and out of it is public. See [What you sign](/docs/safety/what-you-sign).
+  </Accordion>
+  <Accordion title="Why is my card stronger or weaker than someone else's copy?">
+    Each copy has its own asset ID, which seeds its nature, stats and moves. Level depends on rarity, tier, grade and age. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+  </Accordion>
+  <Accordion title="Do I need a username?">
+    No, but without one other trainers see you as **Unnamed trainer** and can't search for you. See [Usernames and friends](/docs/battles/friends).
+  </Accordion>
+  <Accordion title="Can I use more than one wallet?">
+    Yes. Each wallet has its own session, cards, team and friends. Switch accounts in your wallet and the app switches with you. See [Sign in](/docs/sign-in).
+  </Accordion>
+  <Accordion title="Where is the code?">
+    The app is open source on [GitHub](https://github.com/droolBot/pokemon-showdown-onchain). See the [Developers](/docs/developers/architecture) docs.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,42 @@
+export const metadata = {
+  title: 'Devnet and test SOL: what is real and what is not',
+  description: 'The app runs on Solana devnet. Learn what devnet is, how to get free test SOL, and which cards, coins and balances have no real-world value.',
+};
+
+# Devnet and test SOL: what is real and what is not
+
+<Lead>The app runs on Solana devnet. Learn what devnet is, how to get free test SOL, and which cards, coins and balances have no real-world value.</Lead>
+
+Pokémon Showdown Onchain runs on Solana **devnet**, Solana's public test network. Devnet works like the main network, with real wallets, real transactions and real programs, but its SOL is free and has no market value. Every battle, purchase and coin launch in the app is a real devnet transaction you can look up, and none of it costs real money.
+
+## What is test-only
+
+| Item | On devnet |
+|---|---|
+| SOL in your wallet | Test SOL from a faucet. No value. |
+| Cards you buy in the market | Devnet cNFTs minted by the app. They are not backed by physical cards. |
+| Cards you win or receive in a Wonder Trade | Devnet cNFTs, same as above. |
+| Coins from the launchpad | Devnet tokens paired with test SOL. No dollar price. |
+| Stakes, payouts and fees | Test SOL moved by real devnet transactions. |
+
+## Get test SOL
+
+1. Switch your wallet to devnet. In most wallets this is a developer or testnet mode in the settings, where you then choose **Solana devnet**.
+2. Copy your wallet address.
+3. Request SOL from the [Solana faucet](https://faucet.solana.com). Paste your address and choose devnet.
+
+The faucet limits how often you can request. If you hit the limit, wait and try again later.
+
+<Tip>
+The launchpad's coin pages and launch form link to the faucet as well, under **Get test SOL**.
+</Tip>
+
+## Check a transaction
+
+Every transaction the app sends is on devnet, so look it up with the devnet setting of an explorer. For example, on Solscan add `?cluster=devnet` to the address: `https://solscan.io/tx/<signature>?cluster=devnet`. The app's own Solscan links already include it.
+
+The wallets the app uses, such as the escrow, are listed on [On-chain addresses](/docs/safety/addresses).
+
+## Which network the app uses
+
+The network is set by the people who run the app, not by players. **Settings** shows the network the app is on. While it is devnet, cards load from Solana devnet and every price is in test SOL.

@@ -1,0 +1,63 @@
+export const metadata = {
+  title: 'Tests and checks, including live devnet runs',
+  description: 'Run the unit tests and type checks, and the end-to-end scripts that play real battles, card wagers, Wonder Trades and market purchases on Solana devnet.',
+};
+
+# Tests and checks, including live devnet runs
+
+<Lead>Run the unit tests and type checks, and the end-to-end scripts that play real battles, card wagers, Wonder Trades and market purchases on Solana devnet.</Lead>
+
+Pokémon Showdown Onchain has two layers of checks: fast unit and integration tests that run anywhere, and end-to-end scripts that drive the real app and battle service against Solana devnet with real transactions.
+
+## Unit tests and type checks
+
+```bash
+pnpm test        # Vitest: every package's tests
+pnpm typecheck   # TypeScript for all packages and the web app
+```
+
+The tests cover, among other things:
+
+- Battle profile derivation and team validation.
+- Fee math, escrow payouts and tie refunds, including that a match is settled only once.
+- Deposit verification: a cNFT deposit must move exactly the staked card from the player to escrow, and a SOL deposit signature cannot be reused.
+- Market pricing and the player-sale fee split.
+- Configuration parsing.
+
+## Live devnet end-to-end runs
+
+These scripts live in `apps/web/scripts` and run from `apps/web` with the web app, the battle service, Postgres and Redis running locally. They spend small amounts of test SOL from the escrow wallet you configure, so they need that wallet's keypair on your machine.
+
+```bash
+cd apps/web
+pnpm exec tsx --env-file=.env.local scripts/devnet-battle-e2e.ts
+pnpm exec tsx --env-file=.env.local scripts/devnet-market-e2e.ts
+```
+
+### devnet-battle-e2e.ts
+
+Two script wallets play through every stake type:
+
+1. **Cards and teams**: buy house prints, sync the collection, save teams.
+2. **SOL wager**: random match, both deposit to escrow, battle to the end, check that the winner gained the pot minus the fee and the loser lost one stake.
+3. **Card wager**: a challenge with a staked card, the card deposited to escrow, battle, and a check through DAS that the card now belongs to the winner.
+4. **Wonder Trade**: a forged join with a card the vault holds and an unrelated signature must be refused; then a real swap, checked on-chain.
+5. **Replay**: reusing an old deposit signature must be refused, and the other player's stake refunded when the match is voided.
+
+It prints `ALL GOOD` when every step passes.
+
+### devnet-market-e2e.ts
+
+Two script wallets run the market and the launchpad end to end:
+
+1. **House print**: buy the cheapest Charizard print, payment and mint in one transaction.
+2. **Player sale**: list it, buy it from the second wallet, and check the seller received the price minus 2%.
+3. **Cancel**: list it again and cancel; the vault returns it.
+4. **Launchpad**: launch a Charizard coin, then buy and sell it.
+5. **Reserve**: run one reserve cycle that claims the coin's fees, sends half to the treasury and buys a listed Charizard.
+
+Each ownership change is checked on-chain.
+
+<Warning>
+The scripts write their test wallets to `.runtime/` in the repository. That folder is ignored by git. Never commit keypairs.
+</Warning>

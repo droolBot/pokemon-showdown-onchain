@@ -98,6 +98,8 @@ for (const name of scenes.length ? scenes : ALL) {
   const [code] = await once(enc, 'close');
   if (code) throw new Error(`${name}: encoder exited ${code}`);
   ff('-i', master, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(WEB, `${name}.mp4`));
+  // AV1 is ~half the size at the same look; FeatureFilms offers it first (bump its V after a re-render)
+  ff('-i', master, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libsvtav1', '-preset', '5', '-crf', '44', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(WEB, `${name}.av1.mp4`));
   ff('-ss', String(await run('__poster')), '-i', master, '-frames:v', '1', '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libwebp', '-quality', '80', join(WEB, `${name}.webp`));
   console.log(`\r${name}: ${n} frames, ${len}s, rendered in ${Math.round((Date.now() - t0) / 1000)}s`);
 }

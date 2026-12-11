@@ -1,0 +1,88 @@
+export const metadata = {
+  title: 'Sign in with your Solana wallet',
+  description: 'Pick a wallet from the Detected wallets pane, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.',
+};
+
+# Sign in with your Solana wallet
+
+<Lead>Pick a wallet from the Detected wallets pane, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.</Lead>
+
+Pokémon Showdown Onchain has no usernames or passwords for signing in: your Solana wallet is your account. You prove the wallet is yours by signing one message, a standard called Sign In With Solana. Signing is free, sends no transaction and moves nothing.
+
+## Sign in
+
+<Steps>
+  <Step title="Open the sign-in page">
+    Select **Connect & play** on the home page, or **Login** in the menu.
+  </Step>
+  <Step title="Choose a wallet">
+    Select **Choose a wallet**. A **Detected wallets** pane opens and lists every Solana wallet extension your browser has. Wallet extensions announce themselves to the page through the Wallet Standard, so any compatible wallet shows up without extra setup.
+
+    - **Detected**: an extension installed in this browser. Select it to connect.
+    - **Also available** or **Use a wallet app**: a wallet that opens its own app or web wallet instead of an extension.
+    - **Install one** or **Install another**: links to Phantom, Solflare and Backpack when your browser does not have them.
+  </Step>
+  <Step title="Approve the connection">
+    Your wallet asks whether to connect to the site. Approve it. The wallet's row shows **Connecting…** while this happens.
+  </Step>
+  <Step title="Approve the sign-in message">
+    Straight after connecting, your wallet shows the sign-in message. Check that the first line names the site you are on, then approve it. The row shows **Approve in your wallet…** until you do.
+
+    When the signature checks out, you land on your collection.
+  </Step>
+</Steps>
+
+If the wallet you pick already has a valid session in this browser, the app skips the message and signs you straight in.
+
+## What the message says
+
+The message follows the Sign In With Solana format. The second line is your wallet address and the statement reads `Sign in to Pokemon Showdown Onchain`:
+
+```text Sign-in message
+<site> wants you to sign in with your Solana account:
+<your wallet address>
+
+Sign in to Pokemon Showdown Onchain
+
+URI: <site address>
+Version: <version>
+Chain ID: <chain>
+Nonce: <random value, single use>
+Issued At: <time>
+```
+
+- The **nonce** is random, can be used once, and expires after 5 minutes. A copied or old signature cannot sign anyone in.
+- The **site** must be the page you are on. Wallets warn or refuse when it does not match, which protects you from look-alike sites.
+- A sign-in lasts 24 hours. After that, or if the app reports that your session expired, sign in again.
+
+<Warning>
+Signing in never asks you to approve a transaction. If a site that looks like this app asks you to sign a transaction in order to log in, close it.
+</Warning>
+
+## One session per wallet
+
+The app keeps a separate session for each wallet address you sign in with, in your browser's storage. Your cards, team, battles and friends belong to the wallet, not the browser.
+
+- **Switching accounts in your wallet**: when you switch to another account inside your wallet extension, the app switches with it. If that account has signed in before, its session resumes. If not, you are signed out until you sign in with it.
+- **Returning later**: the app reconnects the wallet you used last and resumes its session if it has not expired.
+- **Signing out**: select **Sign out** in the menu. This ends the session for the current wallet and disconnects it. Sessions for your other wallets stay as they are.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="No Solana wallet extension found in this browser">
+    The pane found no wallet extension. Install one from the links in the pane, refresh the page and select **Choose a wallet** again. If you just installed a wallet, finish creating or importing an account in it first.
+  </Accordion>
+  <Accordion title="You closed the request in your wallet">
+    You dismissed the connection or the message. Pick the wallet again to retry.
+  </Accordion>
+  <Accordion title="Unlock your wallet">
+    The wallet is locked. Unlock it with its password, then pick it again.
+  </Accordion>
+  <Accordion title="This wallet can't sign messages">
+    Some wallets and hardware setups cannot sign plain messages. Pick another wallet.
+  </Accordion>
+  <Accordion title="I see the wrong cards after switching wallets">
+    Each wallet has its own cached data. Open **Collection** and select **Refresh** to read the wallet again from the chain.
+  </Accordion>
+</AccordionGroup>

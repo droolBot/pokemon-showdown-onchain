@@ -1,0 +1,64 @@
+export const metadata = {
+  title: 'Find an opponent: random match or challenge',
+  description: 'Start a battle two ways: a random match with a trainer who staked the same SOL amount, or a direct challenge where you negotiate SOL or card stakes.',
+};
+
+# Find an opponent: random match or challenge
+
+<Lead>Start a battle two ways: a random match with a trainer who staked the same SOL amount, or a direct challenge where you negotiate SOL or card stakes.</Lead>
+
+Every battle in Pokémon Showdown Onchain has a stake: some SOL or one card. You find an opponent on the **Battle** page in one of two ways. A **Random match** pairs you with anyone who staked the same amount. **Challenge a trainer** lets you pick the opponent and agree on the stake together.
+
+<Note>
+Friendly battles with no stake are turned off. Use a small SOL amount, such as 0.001 test SOL, for a practice match.
+</Note>
+
+## Random match
+
+<Steps>
+  <Step title="Choose Random match">
+    Open **Battle** and choose **Random match**.
+  </Step>
+  <Step title="Set your stake">
+    Enter an **Amount (SOL)**. You are only paired with a trainer who entered exactly the same amount.
+  </Step>
+  <Step title="Find wager match">
+    Select **Find wager match**. The page shows **Searching for an equal staker…** until someone joins. Select **Cancel search** to leave the queue.
+  </Step>
+  <Step title="Deposit your stake">
+    When you are paired, your wallet asks you to send your stake to escrow. Approve it within two minutes. See [Wagers and escrow](/docs/battles/wagers).
+  </Step>
+</Steps>
+
+Random matches only take SOL stakes. To bet a card, challenge a specific trainer.
+
+## Challenge a trainer
+
+<Steps>
+  <Step title="Choose Challenge a trainer">
+    Open **Battle** and choose **Challenge a trainer**.
+  </Step>
+  <Step title="Pick your opponent">
+    In **Opponent**, type a username, or click the box to browse every trainer. Your friends are easy to find here. See [Usernames and friends](/docs/battles/friends).
+  </Step>
+  <Step title="Set the stake">
+    Choose a SOL amount, or pick a card to stake. A staked card must be battle-ready and owned by you or your opponent.
+  </Step>
+  <Step title="Send challenge">
+    Select **Send challenge**. Your opponent sees **Incoming challenge!** with the terms.
+  </Step>
+</Steps>
+
+### Negotiate the terms
+
+Both players see a **Negotiation** panel with the stake **On the line**. Either player can:
+
+- **Accept terms**: agree to the current stake.
+- **Counter**: change the stake, then select **Counter with current stake** to send new terms. A counter resets both acceptances.
+- **Reject**: end the challenge.
+
+When both players have accepted the same terms, the panel shows **Terms locked. The battle is starting…** and the deposit step begins. A challenge that nobody completes expires after 5 minutes.
+
+## What happens next
+
+Once terms are locked, the server checks both teams, collects the stakes into escrow and starts the battle. If anything fails before the battle starts, the match is cancelled and every stake that arrived goes back. Read [Wagers and escrow](/docs/battles/wagers) for the full lifecycle.

@@ -1,0 +1,47 @@
+export const metadata = {
+  title: 'Wonder Trade: swap a card for a random one',
+  description: 'Put one card into escrow and receive a random card from the next trainer who joins. How the swap settles in one transaction, and how to leave the queue.',
+};
+
+# Wonder Trade: swap a card for a random one
+
+<Lead>Put one card into escrow and receive a random card from the next trainer who joins. How the swap settles in one transaction, and how to leave the queue.</Lead>
+
+**Wonder Trade** in Pokémon Showdown Onchain swaps one of your cards for a card from another trainer you do not choose. Both cards wait in escrow, and the escrow swaps them in a single transaction, so either both trainers get their new card or neither card moves.
+
+<Warning>
+There are no take-backs after the swap. You cannot see the card you will receive before it arrives.
+</Warning>
+
+## Trade a card
+
+<Steps>
+  <Step title="Open Wonder Trade">
+    Open **Battle** and choose **Wonder Trade**.
+  </Step>
+  <Step title="Pick the card to trade away">
+    Choose one of your cards under **Pick the card to trade away**.
+  </Step>
+  <Step title="Deposit the card">
+    Select **Deposit card & join Wonder Trade**. Your wallet asks you to move that card to the escrow wallet. Approve it.
+  </Step>
+  <Step title="Wait for a partner">
+    The page shows **Your card is in escrow, waiting for another trainer to join the Wonder Trade…**. When another trainer joins, the escrow swaps the two cards.
+  </Step>
+  <Step title="See your new card">
+    The page shows **Wonder Trade complete!** and links to your collection, where the new card is waiting.
+  </Step>
+</Steps>
+
+## Leave the queue
+
+While you are waiting, select **Leave queue (card is returned)**. The escrow sends your card back and the page confirms **Your card was returned to your wallet.**
+
+## How your deposit is checked
+
+The server only queues your card after it reads your deposit transaction from the chain and confirms that it moved exactly that card from your wallet into escrow. A card the escrow already holds, or a transaction that moved something else, is refused with "That transaction did not move this card into escrow". This stops anyone from claiming a card they never deposited.
+
+## Good to know
+
+- A card you put into Wonder Trade leaves your wallet, so take it off your team first if you plan to battle while you wait.
+- The card you receive keeps its own fixed battle profile. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).

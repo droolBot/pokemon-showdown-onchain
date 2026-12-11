@@ -1,0 +1,37 @@
+export const metadata = {
+  title: 'On-chain addresses to verify the app',
+  description: 'The wallets, card collection, programs and pool config Pokémon Showdown Onchain uses on Solana devnet, so you can check stakes, fees and reserves yourself.',
+};
+
+# On-chain addresses to verify the app
+
+<Lead>The wallets, card collection, programs and pool config Pokémon Showdown Onchain uses on Solana devnet, so you can check stakes, fees and reserves yourself.</Lead>
+
+These are the Solana devnet addresses Pokémon Showdown Onchain uses. Look any of them up on a devnet explorer, for example `https://solscan.io/account/<address>?cluster=devnet`, to see every stake, payout, fee and reserve purchase as it happens.
+
+## Wallets
+
+| Wallet | Address | What it does |
+|---|---|---|
+| Escrow and vault | `2h1AhzxkQzrtgF17fxQ1tmvZmA5s8bP8HHMENLcrmW42` | Holds wager stakes and Wonder Trade cards during a match or trade, holds listed cards and the market's stock, and is the authority of the app's card collection. |
+| Treasury | `21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo` | Receives battle fees, market fees, house print payments and half of launchpad fees. |
+| Card reserve | `C9JgatFCsr9XhKQg1y1aRwj6narQHNVZXkaeQGLZeLyD` | Claims launchpad trading fees and holds the cards that coin reserves buy. |
+
+## Cards
+
+| | Address |
+|---|---|
+| The app's devnet card collection (Merkle tree) | `4r8x1xffx4ZiepZfWHeXa84mVH1TzLBX612GWKNuy8vB` |
+
+Cards are compressed NFTs created with the Metaplex Bubblegum program. A card's asset ID is derived from this tree and the card's position in it.
+
+## Launchpad
+
+| | Address |
+|---|---|
+| Meteora DBC program | `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN` |
+| Shared pool config on devnet | `76HQqadT2GWfVd9SsRCZ2Lgjy2bpfqvivSxbDKYcSHbZ` |
+
+## Mainnet
+
+The app is built to also read the Phygitals Pokémon card collection on Solana mainnet, `BSG6DyEihFFtfvxtL9mKYsvTwiZXB1rq5gARMTJC2xAM`. While the app runs on devnet, mainnet cards are not used.

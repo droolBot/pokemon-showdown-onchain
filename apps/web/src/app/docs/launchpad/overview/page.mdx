@@ -1,0 +1,81 @@
+export const metadata = {
+  title: 'Launch and trade a Pokémon coin',
+  description: 'Launch a Pokémon coin on a Meteora bonding curve, pick the card its reserve collects, and buy or sell coins from the coin page with test SOL on devnet.',
+};
+
+# Launch and trade a Pokémon coin
+
+<Lead>Launch a Pokémon coin on a Meteora bonding curve, pick the card its reserve collects, and buy or sell coins from the coin page with test SOL on devnet.</Lead>
+
+The launchpad in Pokémon Showdown Onchain lets anyone launch a Pokémon-themed coin in one transaction. Every coin trades on a [Meteora Dynamic Bonding Curve](https://docs.meteora.ag) pool paired with SOL, and every coin collects a card: half of its trading fees buy the Pokémon card its creator picked into a public reserve. On devnet all of this uses test SOL and test cards.
+
+<Warning>
+Coins are tokens and their price is set by trading. On devnet they have no value. Nothing on the launchpad is investment advice.
+</Warning>
+
+## Launch a coin
+
+<Steps>
+  <Step title="Open Launch">
+    Open **Launch a coin** and connect your wallet. You need some test SOL for the network fees and any dev buy. The form links to the faucet under **get free test SOL**.
+  </Step>
+  <Step title="Fill in the coin details">
+    | Field | Rules |
+    |---|---|
+    | **Name** | Required, up to 32 characters. For example `Ember Fox`. |
+    | **Ticker** | Required, 1 to 10 letters or numbers. It is saved in capitals. |
+    | **Reserve card** | Required. The Pokémon whose card the reserve collects, for example `Charizard`. 2 to 24 characters. |
+    | **Description** | Optional, up to 500 characters. |
+    | **Image** | A PNG, JPEG or WebP file, 800 KB or smaller. |
+    | **Website**, **X**, **Telegram** | Optional links. |
+    | **Optional dev buy (SOL)** | Optional. SOL to spend buying your own coin in the launch transaction. Leave it empty to launch with no first buy. |
+  </Step>
+  <Step title="Launch on DBC">
+    Select **Launch on DBC**. The server creates the coin's mint, partly signs the transaction and sends it to your wallet. Approve it. Your wallet pays the fees and is the pool creator.
+  </Step>
+  <Step title="Open your coin">
+    Once the transaction confirms, the coin appears on **Launches** with its own coin page.
+  </Step>
+</Steps>
+
+<Info>
+The server never sends you a mint private key and never asks you for one. It only broadcasts the launch after your wallet signs it.
+</Info>
+
+## The coin page
+
+Each coin page shows:
+
+- **Price**, **Market cap** and a price chart built from trades.
+- **Curve**: how far the pool is toward graduation.
+- **Trades**: recent buys and sells with links to each transaction.
+- **Largest accounts**: the biggest holders.
+- **Reserve card**, **Cards held** and **Next buy**: the reserve's target, the cards it has bought, and the next purchase. See [Card reserve](/docs/launchpad/card-reserve).
+- Links to the mint, the pool and the reserve wallet on Solscan.
+
+## Buy and sell a coin
+
+<Steps>
+  <Step title="Choose a side">
+    On the coin page, choose **Buy** or **Sell**.
+  </Step>
+  <Step title="Enter an amount">
+    For a buy, enter the SOL to **Spend (SOL)**. For a sell, enter the number of coins to **Sell**.
+  </Step>
+  <Step title="Approve">
+    Select **Buy** or **Sell** with the ticker, for example **Buy FOX**. The server builds the swap with a minimum amount out that allows 3% slippage. Approve it in your wallet.
+  </Step>
+</Steps>
+
+If the price moves more than 3% before your swap lands, the swap fails and nothing is spent except the network fee. Any wallet or router that supports Meteora DBC pools can also trade the coin.
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Curve and fees" icon="chart-line" href="/docs/launchpad/curve-and-fees">
+    Supply, starting market cap, graduation and the fee schedule.
+  </Card>
+  <Card title="Card reserve" icon="vault" href="/docs/launchpad/card-reserve">
+    How trading fees buy the coin's card.
+  </Card>
+</Columns>

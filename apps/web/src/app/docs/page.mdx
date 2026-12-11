@@ -1,0 +1,55 @@
+export const metadata = {
+  title: 'Docs: battle with your Pokémon cards',
+  description: 'Pokémon Showdown Onchain turns the Pokémon card cNFTs in your Solana wallet into a battle team. Stake SOL or a card in escrow, trade cards, launch coins.',
+};
+
+# Pokémon Showdown Onchain: battle with your Pokémon cards
+
+<Lead>Pokémon Showdown Onchain turns the Pokémon card cNFTs in your Solana wallet into a battle team. Stake SOL or a card in escrow, trade cards, launch coins.</Lead>
+
+Pokémon Showdown Onchain is a web app where the Pokémon card cNFTs in your Solana wallet become your battle team. Each card fights as its own Pokémon in a 6v6 battle run on the Pokémon Showdown battle engine, and whatever you put on the line, SOL or a card, waits in an escrow wallet until the battle ends. The winner is paid on-chain.
+
+<Info>
+The app runs on Solana **devnet**. The SOL, cards and coins you use there are test assets with no real value, and you can get test SOL for free. See [Devnet and test SOL](/docs/devnet).
+</Info>
+
+## What you can do
+
+<Columns cols={2}>
+  <Card title="Battle for stakes" icon="swords" href="/docs/battles/wagers">
+    Take a random match at a SOL stake, or challenge a trainer by username and bet SOL or a card.
+  </Card>
+  <Card title="Build a team" icon="users" href="/docs/battles/team">
+    Pick up to six of your cards. Each one always fights as the same Pokémon.
+  </Card>
+  <Card title="Buy and sell cards" icon="store" href="/docs/cards/market">
+    Buy a fresh devnet print of any official card, or buy and sell cards with other players.
+  </Card>
+  <Card title="Wonder Trade" icon="repeat" href="/docs/battles/wonder-trade">
+    Put one card into escrow and swap it for a random card from another trainer.
+  </Card>
+  <Card title="Search the Pokédex" icon="book-open" href="/docs/cards/pokedex">
+    Look up any of 20,000+ official Pokémon TCG cards and inspect the full scan.
+  </Card>
+  <Card title="Launch a coin" icon="rocket" href="/docs/launchpad/overview">
+    Launch a Pokémon coin whose trading fees buy the card you pick into a public reserve.
+  </Card>
+</Columns>
+
+## How it works
+
+- **Your wallet is your account.** You sign in by signing one message with your Solana wallet. It is free and sends no transaction. Each wallet keeps its own cards, team and history. See [Sign in with your wallet](/docs/sign-in).
+- **Your cards are compressed NFTs.** The app reads the cards your wallet holds, keeps the ones it can turn into a Pokémon, and gives each one a fixed battle profile: species, level, moves, nature and stats. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+- **The server runs the battle.** Battles use the Pokémon Showdown simulator on the server, so neither player can change the rules or the result. Every finished battle log is hashed and signed, and anyone can check it. See [Battle rules](/docs/battles/rules).
+- **Stakes sit in escrow.** Before a wager battle starts, both stakes move to the escrow wallet. When the battle ends, one transaction pays the winner and the fee. If the battle never starts, or ends in a tie, stakes go back to whoever put them in. See [Wagers and escrow](/docs/battles/wagers).
+
+## Start here
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="play" href="/docs/quickstart">
+    Go from no wallet to your first battle in six steps.
+  </Card>
+  <Card title="What you sign" icon="shield-check" href="/docs/safety/what-you-sign">
+    Every wallet request the app makes, and what each one moves.
+  </Card>
+</Columns>

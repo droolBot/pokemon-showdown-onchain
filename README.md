@@ -15,7 +15,7 @@ Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP ·
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Solana](https://img.shields.io/badge/Solana-devnet%20%7C%20mainnet-9945FF?logo=solana&logoColor=white)](https://solana.com/)
 
-[**Play live**](https://pktcg.vercel.app) · [**Docs**](https://pokemon-78ec584e.mintlify.app) · [GitHub](https://github.com/droolBot/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
+[**Play live**](https://pktcg.vercel.app) · [**Docs**](https://pktcg.vercel.app/docs) · [GitHub](https://github.com/droolBot/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
 
 </div>
 

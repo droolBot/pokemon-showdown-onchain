@@ -1,0 +1,88 @@
+export const metadata = {
+  title: 'Socket events: the battle service contract',
+  description: 'The typed Socket.IO events between the app and the battle service: matchmaking, negotiation, escrow deposits, battle turns and Wonder Trade, with every payload.',
+};
+
+# Socket events: the battle service contract
+
+<Lead>The typed Socket.IO events between the app and the battle service: matchmaking, negotiation, escrow deposits, battle turns and Wonder Trade, with every payload.</Lead>
+
+The Pokémon Showdown Onchain battle service speaks [Socket.IO](https://socket.io). The event names and payloads below come from the typed contract in `packages/core/src/events.ts`, which both the app and the service compile against. The service is authoritative: clients send intents and battle choices, never game state.
+
+## Connect
+
+Connect with the session token from [POST /api/auth/verify](/docs/developers/rest-api#post-api-auth-verify) in the handshake:
+
+```ts
+import { io } from 'socket.io-client';
+
+const socket = io(BATTLE_SERVICE_URL, { auth: { token } });
+```
+
+Each socket acts as the wallet in its token. Events are rate limited per socket.
+
+## Shared types
+
+```ts
+type WagerTerms =
+  | { type: 'crypto'; amount: number }   // amount in lamports
+  | { type: 'card'; assetId: string };   // the staked card
+
+// "move 1" to "move 4", "switch 1" to "switch 6", "pass" or "default"
+type BattleChoice = string;
+```
+
+## Client to server
+
+| Event | Payload | Purpose |
+|---|---|---|
+| `queue:joinWager` | `{ wager: WagerTerms }` | Join the random queue with a SOL stake. You are paired with an identical stake. |
+| `queue:leaveWager` | none | Leave the random queue. |
+| `negotiation:propose` | `{ challengeId, wager }` | Counter a challenge with new terms. Resets both acceptances. |
+| `negotiation:accept` | `{ challengeId }` | Accept the current terms. |
+| `negotiation:reject` | `{ challengeId }` | Reject the challenge. |
+| `wager:deposit` | `{ roomId, signature }` | Report your confirmed deposit transaction. |
+| `battle:join` | `{ roomId }` | Join a started battle room. |
+| `battle:choice` | `{ roomId, choice }` | Your move or switch for this turn. |
+| `battle:reconnect` | `{ roomId }` | Rejoin a battle after a dropped connection. |
+| `wonder:intent` | `{ assetId }` | Ask for an unsigned transaction that moves this card to escrow. |
+| `wonder:join` | `{ assetId, signature }` | Report the confirmed deposit and enter the Wonder Trade queue. |
+| `wonder:leave` | none | Leave the queue. The escrow returns your card. |
+
+<Note>
+`queue:join` and `queue:leave` are still in the contract, but free battles are turned off and `queue:join` answers with an error.
+</Note>
+
+## Server to client
+
+| Event | Payload | Meaning |
+|---|---|---|
+| `queue:waiting` | `{ since }` | You are in a queue. |
+| `negotiation:update` | `{ challengeId, challengerPubkey, challengeePubkey, status, wager, challengerAccepted, challengeeAccepted }` | A challenge changed. |
+| `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Terms are locked and the battle room exists. Send `battle:join`. |
+| `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Deposit now. For a card wager, `cardTx` is the unsigned card deposit and goes only to the card's owner. |
+| `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message? }` | Deposit progress, or why a deposit was refused. |
+| `battle:matched` | `{ roomId, opponent, wager }` | You were paired. |
+| `battle:protocol` | `{ roomId, lines }` | Raw Pokémon Showdown protocol lines for your side. |
+| `battle:request` | `{ roomId, request }` | The simulator's choice request. Answer with `battle:choice`. |
+| `battle:turn` | `{ roomId, turn, deadline }` | A new turn and the time it must be answered by. |
+| `battle:end` | `{ roomId, winner, reason }` | The battle ended. `winner` is a wallet address, or `null` with reason `tie`. |
+| `battle:error` | `{ roomId?, message }` | A match was cancelled or an action failed. |
+| `wonder:tx` | `{ assetId, txBase64, escrow }` | The unsigned Wonder Trade deposit to sign and send. |
+| `wonder:update` | `{ status, message?, receivedAssetId?, swapSig? }` | `queued`, `matched` (with the card you received), `refunded` or `error`. |
+
+## A wager battle, event by event
+
+```ts Random SOL wager
+socket.on('wager:awaiting-deposit', async ({ roomId, escrow, lamports }) => {
+  const signature = await sendSol(escrow, lamports);  // your wallet signs and sends
+  socket.emit('wager:deposit', { roomId, signature });
+});
+socket.on('negotiation:locked', ({ roomId }) => socket.emit('battle:join', { roomId }));
+socket.on('battle:request', ({ roomId }) => socket.emit('battle:choice', { roomId, choice: 'default' }));
+socket.on('battle:end', ({ winner, reason }) => console.log(winner, reason));
+
+socket.emit('queue:joinWager', { wager: { type: 'crypto', amount: 2_000_000 } });
+```
+
+`sendSol` stands for your own code that sends a SOL transfer with the player's wallet. The repository's devnet end-to-end script drives exactly this flow; see [Tests and checks](/docs/developers/testing).

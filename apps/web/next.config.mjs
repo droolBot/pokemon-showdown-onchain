@@ -1,3 +1,21 @@
+import createMDX from '@next/mdx';
+import remarkGfm from 'remark-gfm';
+
+/** Keep a code fence's title (```json Response) on the <code> element, so the docs can show it. */
+function remarkCodeTitle() {
+  return (tree) => {
+    const walk = (node) => {
+      if (node.type === 'code' && node.meta) {
+        node.data = { ...node.data, hProperties: { ...node.data?.hProperties, 'data-title': node.meta } };
+      }
+      node.children?.forEach(walk);
+    };
+    walk(tree);
+  };
+}
+
+const withMDX = createMDX({ options: { remarkPlugins: [remarkGfm, remarkCodeTitle] } });
+
 /**
  * Production security headers. The CSP is intentionally permissive on
  * script/style (Next's inline runtime + Solana wallet adapters need it) and on
@@ -36,9 +54,17 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // the docs (/docs) are .mdx pages
+  pageExtensions: ['ts', 'tsx', 'mdx'],
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // the feature films and posters are versioned (?v= in FeatureFilms): cache them for a year
+      { source: '/media/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, s-maxage=31536000, immutable' }] },
+      // painted art rarely changes: fresh for a day, then served stale while it revalidates
+      { source: '/art/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, s-maxage=3600, stale-while-revalidate=604800' }] },
+    ];
   },
   // Our workspace packages ship TS source — Next must transpile them.
   transpilePackages: [
@@ -77,4 +103,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withMDX(nextConfig);

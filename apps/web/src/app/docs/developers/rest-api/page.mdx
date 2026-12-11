@@ -1,0 +1,163 @@
+export const metadata = {
+  title: 'REST API reference',
+  description: "The web app's REST endpoints: Sign In With Solana, cards and teams, challenges, friends, the market, the Pokédex and battle verification, with request and response shapes.",
+};
+
+# REST API reference
+
+<Lead>The web app's REST endpoints: Sign In With Solana, cards and teams, challenges, friends, the market, the Pokédex and battle verification, with request and response shapes.</Lead>
+
+The Pokémon Showdown Onchain web app serves a JSON API under `/api` on the same origin as the app, `https://pktcg.vercel.app`. The app itself uses these endpoints, so they reflect exactly what the UI can do. Requests and responses are JSON. Errors return a non-2xx status with `{ "error": "<message>" }`.
+
+<Note>
+These routes are the app's own API, not a versioned public API. They can change between releases.
+</Note>
+
+## Authentication
+
+Sign in with Solana to get a session token, then send it as a Bearer token on every authenticated request.
+
+### GET /api/auth/nonce
+
+Returns a single-use sign-in message for a wallet. The nonce expires after 5 minutes. Limited to 10 requests per minute.
+
+| Query | Description |
+|---|---|
+| `pubkey` | The wallet address (base58) |
+| `domain` | The host of the page, which must be one the server allows |
+
+```json Response
+{ "nonce": "<32 hex characters>", "message": "<the full Sign In With Solana message>" }
+```
+
+### POST /api/auth/verify
+
+Verifies the wallet's signature over the message and starts a session.
+
+```json Request
+{ "pubkey": "<wallet address>", "message": "<message from /api/auth/nonce>", "signature": "<base58 signature>" }
+```
+
+```json Response
+{ "token": "<session token>", "pubkey": "<wallet address>" }
+```
+
+It returns `401` for an invalid signature or a nonce that was already used. Send the token on later requests:
+
+```bash
+curl https://pktcg.vercel.app/api/game/team -H "Authorization: Bearer <token>"
+```
+
+A token lasts 24 hours. A `401` with `unauthorized` means it is missing, invalid or expired.
+
+## Cards and teams
+
+### GET /api/game/assets
+
+*Authenticated.* The signed-in wallet's collection. Add `?refresh=1` to read the wallet from the chain instead of the saved copy.
+
+```json Response
+{
+  "cards": [ { "assetId": "<id>", "name": "2023 Charizard ex #161", "image": "<url>", "...": "..." } ],
+  "profiles": { "<assetId>": { "species": "Charizard", "level": "<1 to 100>", "moves": ["..."], "...": "..." } },
+  "unsupported": [ { "assetId": "<id>", "name": "<name>", "reason": "wrong_collection" } ]
+}
+```
+
+`reason` is `wrong_collection`, `not_compressed` or `not_a_pokemon`.
+
+### GET /api/game/team
+
+*Authenticated.* Returns `{ "assetIds": ["<id>", "..."] }`.
+
+### PUT /api/game/team
+
+*Authenticated.* Saves the team.
+
+```json Request
+{ "assetIds": ["<id>", "<id>"] }
+```
+
+Returns `{ "assetIds": [...] }`. Errors: `400` for duplicate ids, more than 6 cards or an unplayable card; `403` for a card the wallet does not own; `409` when a card has no battle profile yet.
+
+## Trainers and challenges
+
+### GET /api/profile
+
+*Authenticated.* Returns `{ "pubkey", "username", "rating" }`.
+
+### POST /api/profile
+
+*Authenticated.* Claims or changes the username. Body: `{ "username": "ash_ketchum" }`. Returns `{ "ok": true, "username" }`. See [the username rules](/docs/battles/friends).
+
+### GET /api/users/search
+
+*Authenticated.* `?q=<text>` searches usernames and returns up to 8 matches; with no `q` it lists trainers. `?pk=<address>` looks up one wallet. Returns `{ "users": [ { "pubkey", "username", "rating" } ] }`.
+
+### GET, POST /api/friends
+
+*Authenticated.* `GET` returns `{ "friends": [...] }`. `POST` with `{ "username": "misty" }` or `{ "pubkey": "<address>" }` adds a friend and returns `{ "ok": true, "friend": { "pubkey", "username", "rating" } }`.
+
+### POST /api/challenge
+
+*Authenticated.* Opens a challenge. It expires after 5 minutes unless both players accept.
+
+```json Request
+{ "challengeePubkey": "<opponent address>", "wager": { "type": "crypto", "amount": 2000000 } }
+```
+
+`amount` is in lamports. For a card wager use `{ "type": "card", "assetId": "<id>" }`. Returns `{ "challengeId", "negotiation" }`. Accepting, countering and rejecting happen over [Socket events](/docs/developers/socket-events).
+
+## Market
+
+### GET /api/market/offers
+
+`?q=<name>` returns `{ "offers": [...], "sales": [...] }`: house prints, player listings and recent sales for that name.
+
+### POST /api/market/offer-buy
+
+*Authenticated.* Two calls. First, `{ "kind": "print" | "player", "ref": "<offer ref>" }` returns `{ "txBase64", "assetId", "offer" }`: a transaction the vault has already signed. Sign and send it, then call again with the same body plus `"signature"` and `"assetId"` to record the purchase after the server checks it on-chain.
+
+### GET, POST /api/market/listings
+
+*Authenticated.* `GET` returns `{ "listings": [...] }` for the wallet. `POST` takes an `action`:
+
+| `action` | Body | Returns |
+|---|---|---|
+| `list` | `assetId`, `priceSol` (0.001 to 100) | `{ "listing", "txBase64" }`: the transaction that moves the card to the vault |
+| `cancel` | `id` | The return transfer's result |
+
+## Pokédex
+
+### GET /api/pokedex
+
+Public. Limited to 60 requests per minute.
+
+| Query | Description |
+|---|---|
+| `q` | Start of a Pokémon name |
+| `filter` | `all`, `mega`, `ex`, `vmax` or `special` |
+| `page` | Page number, from 1 |
+| `pageSize` | 1 to 36, default 24 |
+
+```json Response
+{
+  "cards": [ { "id": "base1-4", "name": "Charizard", "number": "4", "rarity": "Rare Holo", "set": "Base Set", "printedTotal": 102, "stage": "Stage 2", "types": ["Fire"], "hp": "120", "artist": "Mitsuhiro Arita", "image": "<url>", "thumb": "<url>" } ],
+  "page": 1, "hasMore": true, "totalCount": 108
+}
+```
+
+Returns `502` when the card database does not answer.
+
+## Battles
+
+### GET /api/match/\{id\}/verify
+
+Public. The signed log of a finished match: `{ "matchId", "log", "hash", "signature", "alg", "publicKey" }`. See [Verify a battle](/docs/battles/rules#verify-a-battle).
+
+## Service
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | Status of the web app and its datastores |
+| `GET /api/network` | `{ "mode", "cluster", "onChain" }`: the network the app is on |

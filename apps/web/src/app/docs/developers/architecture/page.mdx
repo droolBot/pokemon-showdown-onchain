@@ -1,0 +1,63 @@
+export const metadata = {
+  title: 'Architecture: how the app is built',
+  description: 'The open-source monorepo behind Pokémon Showdown Onchain: the Next.js web app, the Socket.IO battle service, shared packages, data stores and external services.',
+};
+
+# Architecture: how the app is built
+
+<Lead>The open-source monorepo behind Pokémon Showdown Onchain: the Next.js web app, the Socket.IO battle service, shared packages, data stores and external services.</Lead>
+
+Pokémon Showdown Onchain is open source in the [GitHub repository](https://github.com/droolBot/pokemon-showdown-onchain). It is a pnpm monorepo with two running apps: a Next.js web app that serves the UI, these docs and the REST API, and a Node battle service that runs matchmaking, battles and settlement over Socket.IO. Shared logic lives in packages both apps import.
+
+## Two design rules
+
+1. **The server is the authority.** Clients send only intents and battle choices such as `move 1` or `switch 3`. The simulator, the battle state, the result and every payout are decided on the server.
+2. **Cards are deterministic.** A card's battle profile is derived from its own data with a random number generator seeded by its asset ID, so it is identical every time. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+
+## Repository layout
+
+```text Monorepo
+apps/
+  web/              Next.js 15 + React 19: UI, docs, REST API routes, sign-in, market, launchpad
+  battle-service/   Socket.IO: matchmaking, negotiation, escrow deposits, battles, Wonder Trade
+packages/
+  core/             Shared domain types and the typed socket event contract
+  card-parser/      Card name to Showdown species, tier and owner prefix
+  battle-engine/    Battle profile derivation, team validation, the battle stream (@pkmn/sim)
+  das/              Helius DAS reads and collection filtering
+  ingest/           Wallet sync: read, parse, derive and store cards
+  repositories/     Parameterized Postgres access
+  server-kit/       Config, Postgres and Redis clients, JWT sessions, Sign In With Solana, logging
+  settlement/       Escrow payouts, refunds, fee math, cNFT (Bubblegum) transfers
+db/schema.sql       The Postgres schema
+```
+
+## Runtime pieces
+
+| Piece | Role |
+|---|---|
+| Web app (`apps/web`) | Pages, these docs, the REST API under `/api`, sign-in, the market and launchpad. It also proxies Solana RPC calls through `/api/rpc` so the RPC key stays on the server. |
+| Battle service (`apps/battle-service`) | A Socket.IO server. It pairs players, runs negotiations, asks for and verifies escrow deposits, runs each battle with the Pokémon Showdown simulator, and settles the result on-chain. |
+| Postgres | Users, usernames, friends, cards and battle profiles, teams, matches and signed battle logs, escrow deposit and settlement records, market listings. |
+| Redis | Sign-in nonces, matchmaking queues, rate limits, caches and launchpad state. |
+
+## External services
+
+| Service | Used for |
+|---|---|
+| [Helius](https://helius.dev) DAS and RPC | Reading the cNFTs a wallet holds, card proofs, sending and confirming transactions |
+| [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) via `@pkmn/sim` | The battle simulator and team validator |
+| [Metaplex Bubblegum](https://developers.metaplex.com/bubblegum) | Minting and transferring compressed card NFTs |
+| [Meteora Dynamic Bonding Curve](https://docs.meteora.ag) | Launchpad pools, swaps and fee claims |
+| [Pokémon TCG API](https://pokemontcg.io) | The Pokédex and card data for house prints |
+
+## How a wager battle flows
+
+1. A player joins the random wager queue or both players accept a challenge (Socket.IO events).
+2. The battle service re-checks both teams against the chain, then sends each depositor `wager:awaiting-deposit`.
+3. Each client signs and sends its deposit, then reports the signature with `wager:deposit`. The service reads the transaction from the chain before it counts it.
+4. When all deposits are in, the service starts the room and both clients join with `battle:join`.
+5. The simulator streams protocol lines and choice requests to each side. Clients answer with `battle:choice`.
+6. At the end the service stores and signs the battle log, emits `battle:end`, and settles from escrow in one transaction, or refunds on a tie.
+
+The full event list is on [Socket events](/docs/developers/socket-events).

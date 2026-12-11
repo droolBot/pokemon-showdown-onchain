@@ -1,0 +1,66 @@
+import { EscrowSteps, PayoutCalculator } from '@/components/docs/Widgets';
+
+export const metadata = {
+  title: 'Wagers and escrow: how stakes are held and paid out',
+  description: 'How SOL and card stakes move into escrow before a battle, how the winner is paid minus the 2.5% fee, and when stakes are refunded: timeouts, ties and late deposits.',
+};
+
+# Wagers and escrow: how stakes are held and paid out
+
+<Lead>How SOL and card stakes move into escrow before a battle, how the winner is paid minus the 2.5% fee, and when stakes are refunded: timeouts, ties and late deposits.</Lead>
+
+Every battle in Pokémon Showdown Onchain is a wager, and the stakes never rest with the players during the battle. Before the first turn, each stake moves into the app's escrow wallet. When the battle ends, one transaction from escrow pays the winner. If the battle never starts, or ends in a tie, the stakes go back to whoever put them in.
+
+The escrow wallet is `2h1AhzxkQzrtgF17fxQ1tmvZmA5s8bP8HHMENLcrmW42`. You can watch it on a devnet explorer. See [On-chain addresses](/docs/safety/addresses).
+
+## Two kinds of stake
+
+| | SOL wager | Card wager |
+|---|---|---|
+| Where you set it | Random match or a challenge | A challenge only |
+| What is at stake | The same SOL amount from each player | One battle-ready card, owned by either player |
+| Who deposits | Both players | The card's owner |
+| Winner receives | Both stakes minus the 2.5% fee | The card |
+| Fee | 2.5% of the pot | None |
+
+In a card wager only the staked card moves. If its owner wins, the card comes back to them; if the opponent wins, the card goes to the opponent.
+
+## The lifecycle of a stake
+
+<EscrowSteps />
+
+### What the server checks in a deposit
+
+A deposit only counts after the server reads your transaction from the chain:
+
+- **SOL**: the transaction succeeded, sent at least the stake from your wallet to escrow, and has not been used for any other stake. Reusing an old deposit is refused with "That transaction was already used for another stake."
+- **Card**: the transaction moved exactly the staked card from your wallet to escrow, and it is recent. Escrow merely holding the card is not enough.
+
+## Payout
+
+The pot is the sum of both SOL stakes. The fee is 2.5% of the pot, rounded down to the nearest lamport. The winner receives the rest, and the fee goes to the treasury, in the same transaction. If the match also staked a card, the card moves to the winner in that transaction too, so a payout can never be half done.
+
+<PayoutCalculator />
+
+For example, two players stake 0.002 SOL each. The pot is 0.004 SOL, the fee is 0.0001 SOL, and the winner receives 0.0039 SOL: their own 0.002 back plus 0.0019 from the opponent.
+
+## When stakes come back
+
+| Situation | What happens |
+|---|---|
+| The 2-minute deposit window closes before every stake arrives | The match is cancelled and each deposit that arrived is refunded. A staked card is sent back to its owner. |
+| The battle ends in a tie | Each SOL stake goes back to its depositor and a staked card back to its owner. No fee is taken. |
+| Your deposit lands after the match was cancelled | It is returned to you automatically. |
+| The match is cancelled before deposits are requested | Nothing was collected. The message says "stakes were NOT collected". |
+
+Refunds and payouts are paid by the escrow wallet, including the network fee.
+
+<Warning>
+Always deposit from the wallet you signed in with, and only through the request the app shows you. A transfer you make by hand is not linked to a match and will not count as a deposit.
+</Warning>
+
+## Limits
+
+- A SOL stake must be a positive amount. The upper limit is 1,000,000 SOL.
+- A random match pairs only identical stakes.
+- A staked card must be battle-ready and stay in its owner's wallet until it is deposited.

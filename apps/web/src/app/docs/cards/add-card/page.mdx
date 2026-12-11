@@ -1,0 +1,38 @@
+export const metadata = {
+  title: 'Add a card to your collection by hand',
+  description: 'Add a card from the official Pokémon TCG database to your devnet collection to preview its battle profile. Added cards are not on-chain and cannot be wagered.',
+};
+
+# Add a card to your collection by hand
+
+<Lead>Add a card from the official Pokémon TCG database to your devnet collection to preview its battle profile. Added cards are not on-chain and cannot be wagered.</Lead>
+
+**Add a card** lets you put a card in your Pokémon Showdown Onchain collection without buying it, to see what Pokémon, level and stats it would get. Added cards live only in the app's database. They are not cNFTs, are not in your wallet, and cannot be wagered.
+
+<Warning>
+Wager battles only accept cards held on-chain. If your team includes an added card, a wager match is cancelled before it starts with the message "A team includes a card added with Add card". Swap it out on the **Team** page and use a card from the [Market](/docs/cards/market) instead.
+</Warning>
+
+## Add a card
+
+<Steps>
+  <Step title="Open Add">
+    Sign in, then open **Add** from the menu. Adding cards only works while the app is on devnet.
+  </Step>
+  <Step title="Search the real Pokémon TCG">
+    Type a Pokémon's name, such as Charizard, and pick a card from the results. Select **Pick another** to choose again.
+  </Step>
+  <Step title="Add grading details if you want them">
+    Optionally enter a **Grade (1–10)** and a **Grading company**. A grade raises the card's level and its IV floor, exactly as for an on-chain card. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+  </Step>
+  <Step title="Add to collection">
+    Select **Add to collection**. The app tells you whether the card can battle and at which level.
+  </Step>
+</Steps>
+
+Added cards are listed under **Your added cards**, where you can remove them.
+
+## When to use it
+
+- To preview the level and moves a card would have before you buy a print of it.
+- To try out the collection and team screens without spending test SOL.

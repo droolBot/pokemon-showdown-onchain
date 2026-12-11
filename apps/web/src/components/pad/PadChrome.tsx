@@ -14,14 +14,14 @@ export const PAD_LINKS = [
   { href: '/rewards', label: 'Rewards' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/stats', label: 'Stats' },
-  { href: '/docs', label: 'Docs' },
+  { href: '/docs/launchpad/overview', label: 'Docs' },
   { href: '/security', label: 'Security' },
 ];
 
 function active(pathname: string, href: string): boolean {
   if (href === '/markets') return pathname === '/markets' || pathname.startsWith('/token/');
   if (href === '/quote') return pathname === '/quote' || pathname.startsWith('/quote/');
-  if (href === '/docs') return pathname === '/docs';
+  if (href.startsWith('/docs')) return pathname.startsWith('/docs/launchpad');
   return pathname === href;
 }
 

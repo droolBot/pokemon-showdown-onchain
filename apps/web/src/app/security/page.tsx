@@ -43,7 +43,7 @@ export default function SecurityPage() {
           <li>Before you approve a launch, the wallet simulation should show a pool create, not a new config account you do not expect.</li>
           <li>Fee claimer and leftover receiver are the treasury above.</li>
         </ul>
-        <p>See also <Link href="/docs">how it works</Link>.</p>
+        <p>See also <Link href="/docs/launchpad/overview">how it works</Link>.</p>
       </div>
     </PadFrame>
   );

@@ -1,0 +1,61 @@
+export const metadata = {
+  title: 'Battle rules: turns, timers, disconnects and ties',
+  description: "The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, and how to verify any finished battle's signed log.",
+};
+
+# Battle rules: turns, timers, disconnects and ties
+
+<Lead>The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, and how to verify any finished battle's signed log.</Lead>
+
+Battles in Pokémon Showdown Onchain run on the server with the [Pokémon Showdown](https://pokemonshowdown.com) battle simulator. The server holds the battle state, applies every move and decides the result, so neither player's browser can change the outcome. This page lists the rules the server enforces.
+
+## Format
+
+- Battles use Generation 9 mechanics in Showdown's custom game format, `gen9customgame`. Levels come from the cards, so teams are not level-capped the way standard competitive formats are.
+- Each side brings its saved team of one to six cards. Teams can be different sizes.
+- Every Pokémon's set is fixed by its card. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+- Battles are singles: one active Pokémon per side.
+
+## Turns and the turn timer
+
+Each turn, pick a move or a switch. You have **60 seconds**.
+
+| When the timer runs out | Result |
+|---|---|
+| You have not chosen and your opponent has | You forfeit. Your opponent wins. |
+| Neither player has chosen | The battle ends in a tie. |
+
+The timer restarts every turn.
+
+## Disconnects
+
+If your connection drops, the battle waits **30 seconds** for you to reconnect. Open the app again and the battle picks up where it was. If you are not back within 30 seconds, you forfeit.
+
+<Tip>
+On a phone, keep the app in the foreground during a battle. Switching apps can close the connection.
+</Tip>
+
+## Ties
+
+A battle can end in a tie, either when both players run out the timer on the same turn or when the simulator ends the battle with no winner, for example when both last Pokémon faint at once. In a tie nobody wins the stakes: each SOL stake goes back to its depositor and a staked card back to its owner, with no fee. See [Wagers and escrow](/docs/battles/wagers).
+
+## Verify a battle
+
+When a battle ends, the server stores the full battle log, computes its SHA-256 hash and signs the hash. Anyone can fetch the log, hash and signature for a finished match and check that the result was not changed afterwards:
+
+```bash Fetch a battle's signed log
+curl https://pktcg.vercel.app/api/match/<matchId>/verify
+```
+
+The response contains:
+
+| Field | Meaning |
+|---|---|
+| `matchId` | The match |
+| `log` | The full battle log |
+| `hash` | SHA-256 of the log |
+| `signature` | The server's signature over the hash |
+| `alg` | The signature algorithm |
+| `publicKey` | The public key to verify an ES256 signature with, when that algorithm is used |
+
+Hash the log yourself and compare it to `hash`, then check `signature` against `publicKey`. The endpoint answers `404` for a match that does not exist or has not finished.

@@ -1,0 +1,67 @@
+export const metadata = {
+  title: 'Bonding curve, graduation and trading fees',
+  description: "Every coin's supply, starting market cap and graduation point on devnet, the 4% to 2.5% swap fee schedule, where fees go, and what happens at migration.",
+};
+
+# Bonding curve, graduation and trading fees
+
+<Lead>Every coin's supply, starting market cap and graduation point on devnet, the 4% to 2.5% swap fee schedule, where fees go, and what happens at migration.</Lead>
+
+Every coin on the Pokémon Showdown Onchain launchpad uses the same shared Meteora pool configuration, so the curve, fees and graduation rules are identical for all coins. Nobody can launch a coin with different terms from the launch form.
+
+## The curve
+
+| | Value |
+|---|---|
+| Total supply | 1,000,000,000 tokens |
+| Token decimals | 6 |
+| Paired with | SOL (test SOL on devnet) |
+| Starting market cap on devnet | About 20 SOL |
+| Graduation market cap on devnet | About 200 SOL |
+
+Buying moves the price up the curve and selling moves it down. The coin page's **Curve** figure shows how close the pool is to graduation. These devnet sizes are small on purpose, so faucet SOL goes a long way.
+
+## Swap fees
+
+The swap fee starts at **4%** when a coin launches and steps down to **2.5%** over its first 60 fee periods, about two minutes on Solana. A dynamic fee on top of that rises when the price is volatile.
+
+| Where the trading fee goes | Share |
+|---|---|
+| Coin creator | 0% |
+| Card-reserve wallet, which claims the fees | 100% |
+
+The card-reserve wallet then splits what it claims:
+
+- **50% to the treasury**.
+- **50% to the coin's own reserve**, which buys the card the creator picked. See [Card reserve](/docs/launchpad/card-reserve).
+
+Holders get no automatic share of fees, and there is no holder payout to claim.
+
+## Other fees
+
+| Fee | Amount |
+|---|---|
+| Pool creation | 0 |
+| Migration fee | 0 |
+| Swap fee after graduation | 1% |
+
+## Graduation
+
+When a pool's SOL reserve reaches the migration threshold, the pool can graduate: Meteora's keeper, or anyone, migrates it to a Meteora DAMM v2 pool. Liquidity in the new pool is locked permanently, 50% for the partner and 50% for the creator. On **Launches**, the **Graduating** filter lists curves at least halfway there, and **Graduated** lists pools that have migrated.
+
+## Programs and configuration
+
+| | Address |
+|---|---|
+| Meteora DBC program | `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN` |
+| Shared pool config on devnet | `76HQqadT2GWfVd9SsRCZ2Lgjy2bpfqvivSxbDKYcSHbZ` |
+
+On a devnet explorer, the pool config account is owned by the DBC program. When you approve a launch, your wallet's simulation should show a pool being created, not a new config account. The [security page](/security) shows the config the app is using right now.
+
+## Risks
+
+- Coins are crypto tokens. On mainnet you could lose what you spend; on devnet only test SOL is at stake.
+- The curve price is set by trading, not promised by anyone.
+- Smart-contract risk includes Meteora's DBC and DAMM v2 programs.
+- A coin's name and image are served by this app. If the site is down, wallets may not load the image.
+- Nothing here is investment, legal or tax advice. Availability notes are on the [restricted](/restricted) page.

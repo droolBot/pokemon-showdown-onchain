@@ -1,0 +1,89 @@
+export const metadata = {
+  title: 'Troubleshooting: error messages and fixes',
+  description: 'What each Pokémon Showdown Onchain error message means and how to fix it: cancelled wagers, ownership checks, reused deposits, sessions, listings and searches.',
+};
+
+# Troubleshooting: error messages and fixes
+
+<Lead>What each Pokémon Showdown Onchain error message means and how to fix it: cancelled wagers, ownership checks, reused deposits, sessions, listings and searches.</Lead>
+
+Pokémon Showdown Onchain tells you why something failed in plain words. Find the message you saw below. Messages are grouped by where they appear.
+
+## Battles and wagers
+
+<AccordionGroup>
+  <Accordion title="Wager cancelled (deposit timeout). Any deposit was refunded.">
+    Not every stake reached escrow within the 2-minute deposit window. Each deposit that did arrive is refunded automatically. Try again, and approve the deposit request promptly.
+  </Accordion>
+  <Accordion title="Card ownership re-check failed… re-sync the collection and save the team again">
+    A card on your team, or your opponent's, is no longer in its owner's wallet, for example because it was listed, sold or traded. Open **Collection**, select **Refresh**, then save your team again on **Team**.
+  </Accordion>
+  <Accordion title="A team includes a card added with Add card">
+    Cards from **Add a card** exist only in the app's database and cannot fight for stakes. Remove them from your team. See [Add a card](/docs/cards/add-card).
+  </Accordion>
+  <Accordion title="That transaction was already used for another stake.">
+    A deposit transaction can back one stake only. Deposit through the request the app shows you for this match.
+  </Accordion>
+  <Accordion title="Random match requires a SOL stake">
+    Card stakes need a specific opponent. Use **Challenge a trainer** to stake a card.
+  </Accordion>
+  <Accordion title="Wager rejected: friendly stakes are disabled">
+    Every battle needs a stake. Set a SOL amount or pick a card.
+  </Accordion>
+  <Accordion title="The staked card is no longer in its owner's wallet">
+    The card was moved after the challenge was sent. Refresh your collection and challenge again.
+  </Accordion>
+  <Accordion title="Staked card is not owned by a player or is not playable">
+    A staked card must be battle-ready and belong to you or your opponent. Pick another card.
+  </Accordion>
+  <Accordion title="Your card landed after the wager was cancelled. It has been returned.">
+    Your card deposit confirmed after the match was cancelled. The escrow sent it back to your wallet; nothing else is needed.
+  </Accordion>
+  <Accordion title="Battle failed to start… stakes were NOT collected">
+    The server could not start the match. Nothing was taken from you. Try again in a moment.
+  </Accordion>
+</AccordionGroup>
+
+## Wonder Trade
+
+<AccordionGroup>
+  <Accordion title="That transaction did not move this card into escrow">
+    The server could not find your card's deposit in the transaction it was given. Start the trade again from **Deposit card & join Wonder Trade** and approve the request your wallet shows.
+  </Accordion>
+</AccordionGroup>
+
+## Market
+
+<AccordionGroup>
+  <Accordion title="Price must be between 0.001 and 100 SOL">
+    Listings must be priced in that range.
+  </Accordion>
+  <Accordion title="That is your own listing, cancel it instead">
+    You cannot buy your own listing. Cancel it under **My listings** to get the card back.
+  </Accordion>
+  <Accordion title="My new card is not in my collection">
+    Indexers see a new card a few seconds after the transaction confirms. Open **Collection** and select **Refresh**.
+  </Accordion>
+</AccordionGroup>
+
+## Sign-in and sessions
+
+<AccordionGroup>
+  <Accordion title="Your session expired. Please sign in again.">
+    Sign-ins last 24 hours. Sign in again with the same wallet.
+  </Accordion>
+  <Accordion title="No Solana wallet extension found in this browser">
+    Install a wallet such as Phantom, Solflare or Backpack, refresh the page, and select **Choose a wallet** again. See [Sign in](/docs/sign-in).
+  </Accordion>
+  <Accordion title="My wallet shows the wrong network">
+    The app runs on devnet. Switch your wallet to Solana devnet in its developer or testnet settings. See [Devnet and test SOL](/docs/devnet).
+  </Accordion>
+</AccordionGroup>
+
+## Pokédex
+
+<AccordionGroup>
+  <Accordion title="The card database didn't respond">
+    The public card database did not answer in time. Select **Try again**.
+  </Accordion>
+</AccordionGroup>

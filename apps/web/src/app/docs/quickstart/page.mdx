@@ -1,0 +1,62 @@
+export const metadata = {
+  title: 'Get started: from a new wallet to your first battle',
+  description: 'Set up a Solana wallet on devnet, get free test SOL, sign in, buy your first card, build a team and win your first staked battle in six steps.',
+};
+
+# Get started: from a new wallet to your first battle
+
+<Lead>Set up a Solana wallet on devnet, get free test SOL, sign in, buy your first card, build a team and win your first staked battle in six steps.</Lead>
+
+This guide takes you from no wallet to a finished battle in Pokémon Showdown Onchain. Everything happens on Solana devnet with free test SOL, so nothing you do here costs real money. Plan on about ten minutes.
+
+<Steps>
+  <Step title="Install a Solana wallet">
+    Install a Solana wallet browser extension, such as [Phantom](https://phantom.com/download), [Solflare](https://solflare.com/download) or [Backpack](https://backpack.app/downloads). Any wallet that supports the Solana Wallet Standard and can sign messages works.
+
+    Create a new wallet, or use one you already have.
+  </Step>
+  <Step title="Switch the wallet to devnet and get test SOL">
+    The app runs on Solana devnet, so your wallet must be on devnet too. In your wallet's settings, turn on developer or testnet mode and choose **Solana devnet**.
+
+    Then copy your wallet address and request test SOL from the [Solana faucet](https://faucet.solana.com). About 0.1 test SOL covers a card, a stake and the network fees for this guide.
+
+    <Tip>If the faucet limits you, wait and try again later. Test SOL has no value, so any amount works.</Tip>
+  </Step>
+  <Step title="Sign in">
+    Open the [home page](/) and select **Connect & play**. On the sign-in page, select **Choose a wallet**. A **Detected wallets** pane lists the wallets your browser has. Pick yours, approve the connection, then approve the sign-in message.
+
+    The message is free and sends no transaction. After it is signed you land on your collection. Details are in [Sign in with your wallet](/docs/sign-in).
+  </Step>
+  <Step title="Get your first card">
+    Open **Market**, search for a Pokémon such as Pikachu, and select **Buy** on an offer. A house print of a common card costs 0.01 test SOL. Approve the transaction in your wallet.
+
+    The card is minted straight to your wallet in the same transaction as the payment. It appears in **Collection** as battle-ready. See [Buy and sell cards](/docs/cards/market).
+  </Step>
+  <Step title="Build a team">
+    Open **Team**, select up to six battle-ready cards, then select **Save team**. Your team is saved for your wallet and used in every battle until you change it. See [Build a team](/docs/battles/team).
+  </Step>
+  <Step title="Fight a staked battle">
+    Open **Battle** and choose **Random match**. Enter an **Amount (SOL)**, for example 0.002, then select **Find wager match**. You are paired with a trainer who chose exactly the same stake.
+
+    When a match is found, your wallet asks you to send your stake to the escrow wallet. Approve it within two minutes. Once both stakes arrive, the battle starts. Pick a move or a switch each turn within 60 seconds.
+
+    When the battle ends, the winner receives both stakes minus a 2.5% fee in one transaction. See [Wagers and escrow](/docs/battles/wagers).
+  </Step>
+</Steps>
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Challenge a friend" icon="user-plus" href="/docs/battles/friends">
+    Pick a username, add friends and challenge them directly.
+  </Card>
+  <Card title="Stake a card" icon="layers" href="/docs/battles/wagers">
+    Put one of your cards on the line in a challenge.
+  </Card>
+  <Card title="Sell a card" icon="tag" href="/docs/cards/market">
+    List a card for other players to buy.
+  </Card>
+  <Card title="Read the rules" icon="scale" href="/docs/battles/rules">
+    Turn timers, disconnects, ties and how to verify a result.
+  </Card>
+</Columns>

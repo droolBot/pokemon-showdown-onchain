@@ -1,0 +1,26 @@
+export const metadata = {
+  title: 'All fees in one place',
+  description: 'Every fee in Pokémon Showdown Onchain: the 2.5% battle fee, the 2% market fee, house print prices and launchpad swap fees, with who receives each one.',
+};
+
+# All fees in one place
+
+<Lead>Every fee in Pokémon Showdown Onchain: the 2.5% battle fee, the 2% market fee, house print prices and launchpad swap fees, with who receives each one.</Lead>
+
+This page collects every fee and price Pokémon Showdown Onchain charges, with who receives it. On devnet all of them are paid in test SOL. Solana network fees for your own transactions are extra and small.
+
+| What | Fee or price | Paid to | Details |
+|---|---|---|---|
+| Win a SOL wager | 2.5% of the pot | Treasury | [Wagers and escrow](/docs/battles/wagers) |
+| Win a card wager | None | | [Wagers and escrow](/docs/battles/wagers) |
+| Tie or cancelled wager | None. Stakes are refunded. | | [Wagers and escrow](/docs/battles/wagers) |
+| Wonder Trade | None | | [Wonder Trade](/docs/battles/wonder-trade) |
+| Buy a house print | 0.01 to 0.3 SOL by rarity | Treasury | [Market](/docs/cards/market) |
+| Sell a card to a player | 2% of the price | Treasury | [Market](/docs/cards/market) |
+| List or cancel a listing | None | | [Market](/docs/cards/market) |
+| Launch a coin | No pool creation fee | | [Launch a coin](/docs/launchpad/overview) |
+| Trade a coin on its curve | 4% at launch, stepping down to 2.5%, plus a dynamic fee when volatile | Split 50/50: treasury and the coin's card reserve | [Curve and fees](/docs/launchpad/curve-and-fees) |
+| Trade a graduated coin | 1% | The DAMM v2 pool | [Curve and fees](/docs/launchpad/curve-and-fees) |
+| Sign in | Free | | [Sign in](/docs/sign-in) |
+
+The treasury wallet is `21vUy4XiTRGhrRF7EwaagRHspvk6zQzzfWahuPXpTwEo`. See [On-chain addresses](/docs/safety/addresses).

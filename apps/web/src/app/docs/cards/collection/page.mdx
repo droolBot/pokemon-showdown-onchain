@@ -1,0 +1,50 @@
+export const metadata = {
+  title: 'Your collection: which cards can battle',
+  description: 'How the app reads your wallet, which cNFTs become battle-ready Pokémon, why some show as Not supported, and how to refresh your collection.',
+};
+
+# Your collection: which cards can battle
+
+<Lead>How the app reads your wallet, which cNFTs become battle-ready Pokémon, why some show as Not supported, and how to refresh your collection.</Lead>
+
+The **Collection** page shows everything Pokémon Showdown Onchain found in your signed-in wallet, split into cards that can battle and assets that cannot. The app reads your wallet from the Solana chain, so the page always reflects what the wallet actually holds, including cards you bought, won or received in a trade.
+
+## The three counts
+
+At the top of the page:
+
+- **Wallet assets**: every NFT and cNFT the app found in your wallet.
+- **Battle-ready**: cards that have a battle profile and can go on your team.
+- **Not supported**: everything else, each with the reason it cannot battle.
+
+## What makes a card battle-ready
+
+A card is battle-ready when all of these are true:
+
+1. **It is a compressed NFT (cNFT).** Regular NFTs are not read as cards.
+2. **It comes from a supported collection.** On devnet that is the app's own card collection, the one the market mints into. On mainnet it is the Phygitals Pokémon card collection.
+3. **It names a Pokémon.** The app reads the card's name, for example `2023 Charizard ex #161`, and finds the Pokémon in it. Energy cards, Trainer cards and names without a Pokémon cannot battle.
+
+Each battle-ready card shows its Pokémon, level and stats. How those are chosen is explained in [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
+
+## Why a card is not supported
+
+| Label | Meaning |
+|---|---|
+| **Unsupported collection** | A cNFT from a collection the app does not support for battle. |
+| **Not a cNFT** | A regular, non-compressed NFT. |
+| **Not a Pokémon** | A Pokémon TCG card that is an Energy or Trainer card, or whose name has no Pokémon the app recognizes. |
+
+Not supported assets stay in your wallet untouched. The app only lists them.
+
+## Refresh your collection
+
+The app shows a saved copy of your collection first so the page opens fast, then reads the chain again in the background after you sign in. To force a fresh read, for example right after a purchase lands, select **Refresh** on the Collection page.
+
+<Note>
+A new card can take a few seconds to show up. Solana's indexers see a transaction a moment after it confirms.
+</Note>
+
+## Sell from your collection
+
+Each battle-ready card has a **Sell** button that lists it on the market. While it is listed, the card waits in the vault and is no longer in your wallet. See [Buy and sell cards](/docs/cards/market).

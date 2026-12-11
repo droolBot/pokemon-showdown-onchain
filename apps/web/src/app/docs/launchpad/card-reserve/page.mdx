@@ -1,0 +1,47 @@
+export const metadata = {
+  title: "Card reserve: how a coin's fees buy its card",
+  description: 'Each coin keeps a public reserve: half its trading fees collect SOL until it can buy the card its creator picked, then the card is held in the reserve wallet.',
+};
+
+# Card reserve: how a coin's fees buy its card
+
+<Lead>Each coin keeps a public reserve: half its trading fees collect SOL until it can buy the card its creator picked, then the card is held in the reserve wallet.</Lead>
+
+Every coin on the Pokémon Showdown Onchain launchpad has a **card reserve**: a pot of SOL plus a shelf of cards. Half of the coin's trading fees go into the pot. When the pot can afford the card the coin's creator picked, it buys that card, and the card stays in the reserve wallet where anyone can see it.
+
+## How the reserve fills
+
+<Steps>
+  <Step title="Fees are claimed">
+    About every 10 minutes the card-reserve wallet claims the trading fees each coin's pool has earned.
+  </Step>
+  <Step title="Fees are split">
+    Half goes to the treasury. The other half is credited to that coin's reserve pot.
+  </Step>
+  <Step title="The cheapest matching card is found">
+    The reserve looks for the cheapest card whose name matches the coin's **Reserve card**, for example any Charizard. On devnet it checks player listings on the market first, then a house print of the card.
+  </Step>
+  <Step title="The card is bought">
+    When the pot covers the card's price plus a 0.02 SOL buffer for network fees, the reserve buys the card in one transaction. The card lands in the reserve wallet and the price is taken from the pot.
+  </Step>
+</Steps>
+
+The coin page shows the target under **Reserve card**, the cards bought so far under **Cards held**, and the next purchase under **Next buy**.
+
+## Where the cards are
+
+Reserve cards are held by the card-reserve wallet, `C9JgatFCsr9XhKQg1y1aRwj6narQHNVZXkaeQGLZeLyD` on devnet. The coin page links to it on Solscan. Nothing in the app takes cards out of a reserve.
+
+## Reserve, gacha and vault
+
+These three words mean different things in the app:
+
+| Term | Meaning |
+|---|---|
+| **Reserve** | A coin's pot of SOL and its shelf of cards. It always buys the specific card the creator picked, never a random one. |
+| **Gacha** | A random pull, like a capsule machine. The launch lab's gacha demos work this way. The reserve does not. |
+| **Vault** | The app's own wallet. It holds the market's stock and listed cards, and it is the escrow for wager battles and Wonder Trades. |
+
+## On devnet
+
+On devnet the reserve buys devnet cards from the app's market with test SOL. These cards are not backed by physical cards.

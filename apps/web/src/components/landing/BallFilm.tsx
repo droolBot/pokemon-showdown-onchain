@@ -12,7 +12,7 @@ import { cardImage } from './cards';
  * product comes out of it: a battle staked in escrow, a wallet of cards that fight, a market
  * buy, a coin whose fees buy its card. Each scene is recalled into the ball, the ball closes
  * with a capture wobble, and the next one opens. The tabs under it jump between chapters; it
- * pauses while hovered or off screen. Phones and reduced motion get the finished painting.
+ * pauses only while off screen. Phones and reduced motion get the finished painting.
  */
 
 const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
@@ -276,21 +276,15 @@ export function BallFilm({ devnet }: { devnet: boolean }) {
       film?.seek(k * LEN, false).play();
     };
 
-    let hover = false;
-    let seen = true;
-    const sync = () => { if (started) { if (hover || !seen) film?.pause(); else film?.play(); } };
-    const enter = () => { hover = true; sync(); };
-    const leave = () => { hover = false; sync(); };
-    el.addEventListener('pointerenter', enter);
-    el.addEventListener('pointerleave', leave);
-    const io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; sync(); });
+    // keeps playing under the pointer; it only rests while scrolled out of view
+    const io = new IntersectionObserver(([e]) => {
+      if (started) { if (e?.isIntersecting) film?.play(); else film?.pause(); }
+    });
     io.observe(el);
 
     return () => {
       go.kill();
       io.disconnect();
-      el.removeEventListener('pointerenter', enter);
-      el.removeEventListener('pointerleave', leave);
       ctx.revert();
     };
     // chapters only differ in copy between networks; the timeline doesn't depend on it

@@ -9,8 +9,12 @@ import FILMS from './films.json';
  * A film shows the screen and cursor doing the real flow, then a drawn shot of what happens
  * underneath. The steps beside it are the film's own captions (films.json, written by the
  * renderer): the current one lights up and fills as the film plays, and clicking one jumps there.
- * Desktop plays a film while it's on screen; phones and reduced motion get the poster and a tap.
+ * Desktop starts downloading every film as soon as the page has loaded (AV1, H.264 for older
+ * Safari) and plays each while it's on screen; phones and reduced motion get the poster and a tap.
  */
+
+/** Bump when scripts/video re-renders the films: the files are cached for a year under this version. */
+const V = 2;
 
 type Key = keyof typeof FILMS;
 const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; cta: string }[] = [
@@ -62,6 +66,14 @@ function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[numbe
     v.addEventListener('play', onPlay);
     v.addEventListener('pause', onPause);
     v.addEventListener('seeked', paint);
+    // fetch the film once the page itself has loaded, so it is ready before you scroll to it
+    const warm = () => {
+      if (still.matches || v.preload === 'auto') return;
+      v.preload = 'auto';
+      if (v.readyState === 0 && v.paused) v.load();
+    };
+    if (document.readyState === 'complete') warm();
+    else window.addEventListener('load', warm, { once: true });
     const io = new IntersectionObserver(([e]) => {
       if (still.matches) return;
       if (e?.isIntersecting) v.play().catch(() => {});
@@ -70,6 +82,7 @@ function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[numbe
     io.observe(v);
     return () => {
       io.disconnect();
+      window.removeEventListener('load', warm);
       cancelAnimationFrame(raf);
       v.removeEventListener('play', onPlay);
       v.removeEventListener('pause', onPause);
@@ -84,8 +97,9 @@ function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[numbe
   return (
     <article className={`fm-ch${flip ? ' is-flip' : ''}`}>
       <div className={`fm-media${paused ? ' is-paused' : ''}`}>
-        <video ref={video} muted loop playsInline preload="none" width={1280} height={720} poster={`/media/features/${k}.webp`}>
-          <source src={`/media/features/${k}.mp4`} type="video/mp4" />
+        <video ref={video} muted loop playsInline preload="none" width={1280} height={720} poster={`/media/features/${k}.webp?v=${V}`}>
+          <source src={`/media/features/${k}.av1.mp4?v=${V}`} type='video/mp4; codecs="av01.0.05M.08"' />
+          <source src={`/media/features/${k}.mp4?v=${V}`} type="video/mp4" />
         </video>
         <button type="button" className="fm-toggle" onClick={toggle} aria-label={`${paused ? 'Play' : 'Pause'} the ${name} film`} />
       </div>

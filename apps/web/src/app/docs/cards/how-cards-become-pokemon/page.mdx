@@ -1,0 +1,86 @@
+import { LevelCalculator } from '@/components/docs/Widgets';
+
+export const metadata = {
+  title: 'How a card becomes a Pokémon: species, level and moves',
+  description: 'How the app turns a card into a battle Pokémon: the species from its name, a level from rarity, tier, grade and age, and seeded nature, stats and moves.',
+};
+
+# How a card becomes a Pokémon: species, level and moves
+
+<Lead>How the app turns a card into a battle Pokémon: the species from its name, a level from rarity, tier, grade and age, and seeded nature, stats and moves.</Lead>
+
+Every battle-ready card in Pokémon Showdown Onchain gets one fixed battle profile: a Pokémon species, a level, a nature, an ability, stats and up to four moves. The server builds the profile from the card's own data, so the same card is always the same fighter, for every owner, in every battle. Players cannot pick or change any part of it.
+
+## Species
+
+The species comes from the card's name. The app strips years, set names and card numbers and finds the Pokémon, so `2023 Charizard ex #161` battles as Charizard. The name also gives the card's **tier**, such as `ex`, `V` or `VMAX`, and whether it is an owner card such as *Misty's* or *Team Rocket's*.
+
+## Level
+
+Level needs no luck at all. It is the sum of five parts, rounded and kept between 1 and 100:
+
+**level = rarity base + grade bonus + tier bonus + vintage bonus + owner bonus**
+
+- **Rarity base**: from the card's printed rarity, from 50 for a Common up to 80 for a Gold Rare.
+- **Grade bonus**: graded cards get `floor(grade / 10 × 8)`, so a PSA 10 adds 8. Ungraded cards count as grade 5 and add 4.
+- **Tier bonus**: from 0 for a regular card up to 10 for VMAX.
+- **Vintage bonus**: +6 for cards from before 2000, +3 for 2000 to 2002.
+- **Owner bonus**: +2 for owner cards, such as *Misty's*, *Team Rocket's* or *Dark* cards.
+
+Try it:
+
+<LevelCalculator />
+
+### Rarity base levels
+
+| Rarity | Base level |
+|---|---|
+| Common | 50 |
+| Uncommon | 55 |
+| Rare | 62 |
+| Double Rare | 64 |
+| Rare Holo | 65 |
+| Radiant Rare | 66 |
+| Rare Holo V | 67 |
+| Ultra Rare | 70 |
+| Illustration Rare | 73 |
+| Secret Rare | 75 |
+| Hyper Rare | 77 |
+| Special Illustration Rare | 78 |
+| Rainbow Rare | 79 |
+| Gold Rare | 80 |
+
+A rarity that is not in the table falls into the closest bucket: names with *secret*, *rainbow*, *gold*, *hyper* or *special illustration* get 77; *ultra*, *illustration*, *full art* or *alternate art* get 71; *holo*, *radiant*, *shining*, *double rare* or *rare* get 63; *uncommon* gets 55; anything else 50.
+
+### Tier bonuses
+
+| Tier | Bonus |
+|---|---|
+| VMAX, VGMAX | +10 |
+| VSTAR | +9 |
+| GX | +8 |
+| EX, ex | +7 |
+| LV.X | +6 |
+| V | +5 |
+| BREAK | +4 |
+| Prime | +3 |
+| Regular card | 0 |
+
+## Nature, stats, ability and moves
+
+Everything else is drawn from a random number generator seeded with the card's asset ID. The draw always happens in the same order, so the result never changes:
+
+1. **Nature**: one of the 25 natures.
+2. **IVs**: each stat gets an IV between a floor and 31. The floor rises with grade: `floor(grade / 10 × 20)`, so a PSA 10 never rolls below 20 and an ungraded card never below 10.
+3. **EVs**: 508 points spread over the six stats in steps of 4, at most 252 in one stat.
+4. **Ability**: one of the species' abilities.
+5. **Moves**: up to four from the moves the species can learn at its level, favouring moves of its own type.
+6. **Gender and Tera type**.
+
+The finished profile is checked with Pokémon Showdown's team validator for the battle format. If a move is not legal there, the move is dropped. If the profile still fails, the card falls back to a plain set with a neutral nature rather than becoming unplayable.
+
+## What this means for you
+
+- A rarer, higher-graded or older copy of the same Pokémon is a stronger fighter, because it has a higher level and higher IV floor.
+- Two copies of the same card have different natures, stats and moves, because each copy has its own asset ID.
+- Trading or selling a card moves its battle profile with it. The new owner gets exactly the same fighter.

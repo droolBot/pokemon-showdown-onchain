@@ -1,0 +1,94 @@
+export const metadata = {
+  title: 'Buy and sell cards on the devnet market',
+  description: 'Buy a fresh print of any official Pokémon card, buy cards other players listed, or sell your own. Prices by rarity, the 2% market fee and how each sale settles.',
+};
+
+# Buy and sell cards on the devnet market
+
+<Lead>Buy a fresh print of any official Pokémon card, buy cards other players listed, or sell your own. Prices by rarity, the 2% market fee and how each sale settles.</Lead>
+
+The **Market** in Pokémon Showdown Onchain sells devnet card cNFTs for test SOL. You can buy a new print of any official Pokémon card, buy a card another player listed, or list your own. Every purchase is a single transaction: the payment and the card move together, or nothing moves at all.
+
+<Note>
+Market cards are devnet cNFTs created by the app. They are not backed by physical cards and have no real-world value.
+</Note>
+
+## What you can buy
+
+Search for a Pokémon and the results show three kinds of offer:
+
+| Offer | Where the card comes from | Who gets your SOL |
+|---|---|---|
+| **House print** | A new copy of the official card, minted straight to your wallet when you buy | The treasury |
+| **Player listing** | A card another player listed, held in the vault until it sells | The seller, minus the 2% market fee |
+| **Vault stock** | A card the vault already holds | The treasury |
+
+House prints cover the whole official card database, so every Pokémon is always for sale, including chase cards.
+
+### House print prices
+
+A house print's price depends only on the card's printed rarity:
+
+| Rarity contains | Price |
+|---|---|
+| Hyper, Secret, Rainbow, Special Illustration or Gold | 0.3 SOL |
+| Ultra, Illustration, VMAX, VSTAR, Amazing, Radiant, ACE SPEC, Shiny, Double Rare, or a Holo ex, GX or V | 0.15 SOL |
+| Any other Holo | 0.06 SOL |
+| Rare (not holo) | 0.04 SOL |
+| Uncommon | 0.02 SOL |
+| Common, or no rarity | 0.01 SOL |
+
+The rules are checked from top to bottom, and the first one that matches sets the price.
+
+## Buy a card
+
+<Steps>
+  <Step title="Find the card">
+    Open **Market** and search for a Pokémon by name.
+  </Step>
+  <Step title="Select Buy">
+    Each offer's button shows its price, for example **Buy · 0.01 ◎**. Select it.
+  </Step>
+  <Step title="Approve in your wallet">
+    The button changes to **Confirm in wallet…**. Your wallet shows one transaction that pays the price and gives you the card. Approve it.
+  </Step>
+</Steps>
+
+The app then checks the transaction on-chain before it records the sale. The card shows up in **Collection** a few seconds later, ready to battle.
+
+## Sell a card
+
+<Steps>
+  <Step title="Pick the card">
+    Open **Collection** and select **Sell** under the card.
+  </Step>
+  <Step title="Set a price">
+    Enter a price between 0.001 and 100 SOL.
+  </Step>
+  <Step title="Approve the listing">
+    Your wallet asks you to move the card into the vault, where it waits while it is listed. Approve it. The app confirms with a message such as "Charizard is listed for 0.05 SOL on the market".
+  </Step>
+</Steps>
+
+When another player buys your card, one transaction pays you the price minus the 2% market fee, pays the fee to the treasury, and moves the card from the vault to the buyer. You do not need to be online.
+
+### Cancel a listing
+
+Open **Market**, find the listing under **My listings** and select **Cancel**. The vault sends the card back to your wallet.
+
+<Warning>
+A listed card is in the vault, not your wallet, so it cannot be on your team or in a battle until you cancel the listing.
+</Warning>
+
+## Recent sales
+
+The **Recent sales** list on the Market page shows the latest purchases with their prices.
+
+## Fees at a glance
+
+| Action | Fee |
+|---|---|
+| Buy a house print | The listed price, paid to the treasury |
+| Buy a player listing | The listed price. The seller receives 98%. |
+| List a card | No market fee. You pay the Solana network fee for moving the card into the vault. |
+| Cancel a listing | Free. The vault sends the card back and pays the network fee. |

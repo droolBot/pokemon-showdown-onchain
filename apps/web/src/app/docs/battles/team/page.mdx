@@ -1,0 +1,41 @@
+export const metadata = {
+  title: 'Build a battle team from your cards',
+  description: 'Pick up to six battle-ready cards for your team, save it for your wallet, and choose your lead at Team Preview. What the app checks before every battle.',
+};
+
+# Build a battle team from your cards
+
+<Lead>Pick up to six battle-ready cards for your team, save it for your wallet, and choose your lead at Team Preview. What the app checks before every battle.</Lead>
+
+Your team in Pokémon Showdown Onchain is the set of cards that fight for you in every battle. A team holds one to six battle-ready cards, and each card brings the fixed Pokémon described in [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon). The team is saved for your wallet, so it follows you to any browser where you sign in with that wallet.
+
+## Save a team
+
+<Steps>
+  <Step title="Open Team">
+    Sign in and open **Team**. Your battle-ready cards are listed with their Pokémon and level.
+  </Step>
+  <Step title="Pick up to six cards">
+    Select the cards you want. A team needs at least one card and can have six at most.
+  </Step>
+  <Step title="Select Save team">
+    The app checks every card and saves the team. It is used for every battle until you save a different one.
+  </Step>
+</Steps>
+
+The app refuses a card that is not yours, is not battle-ready, or is listed twice. If a card was just bought, open **Collection** and select **Refresh** first so the app has its battle profile.
+
+## Choose your lead
+
+When a battle starts, **Team Preview** shows both teams. Pick the Pokémon that goes out first with **Choose your lead**, or select **Lead with default order** to send them out in the order you saved.
+
+## Checks before every battle
+
+Just before a battle starts, the server checks both teams against the chain again. A match is cancelled, with nothing collected, when:
+
+- A card on either team has left its owner's wallet, for example because it was sold, listed or traded. The message asks the player to refresh the collection and save the team again.
+- A team includes a card from [Add a card](/docs/cards/add-card). Wager battles only accept cards held on-chain.
+
+<Tip>
+Listing a card on the market moves it into the vault. Remove listed cards from your team, or cancel the listing, before you battle.
+</Tip>
