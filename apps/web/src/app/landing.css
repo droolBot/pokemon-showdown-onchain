@@ -501,12 +501,12 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   background: linear-gradient(rgba(31, 27, 23, 0.5), rgba(31, 27, 23, 0.5)), var(--sumi) var(--paper);
   background-size: auto, 560px; background-blend-mode: normal, overlay;
 }
-.jp-foot-in { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(28px, 6vw, 90px); padding-block: clamp(56px, 8vw, 104px) 44px; }
+.jp-foot-in { display: grid; grid-template-columns: 1fr 1.4fr; gap: clamp(28px, 6vw, 90px); padding-block: clamp(56px, 8vw, 104px) 44px; }
 .jp-foot-logo { margin: 0; font: 700 clamp(28px, 2.8vw, 38px)/1.1 var(--font-display); color: var(--c-surface); }
 .jp-foot-tag { margin: 12px 0 26px; font: 400 16px/1.6 var(--font-ui); color: rgba(248, 244, 236, 0.66); }
 .jp-foot .jp-btn:not(.is-shu) { color: var(--c-surface) !important; background: transparent; border-color: rgba(248, 244, 236, 0.3); }
 .jp-foot .jp-btn:not(.is-shu):hover { border-color: rgba(248, 244, 236, 0.75); }
-.jp-foot-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-content: start; }
+.jp-foot-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; align-content: start; }
 .jp-foot-nav h4 { margin: 0 0 12px; font: 500 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: rgba(248, 244, 236, 0.5); }
 .jp-foot-nav a { display: block; padding: 5px 0; font: 500 15px/1.3 var(--font-ui); color: var(--c-surface) !important; }
 .jp-foot-nav a:hover { color: #f2b9a8 !important; text-decoration: none; }

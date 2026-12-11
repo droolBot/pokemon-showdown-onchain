@@ -4,11 +4,14 @@ import { bearerFromHeader, loadServerConfig, verifySession } from '@battler/serv
 
 export const SESSION_COOKIE = 'battler_session';
 
-/** Resolve the authenticated wallet pubkey from cookie or Authorization header. */
+/**
+ * Resolve the authenticated wallet pubkey. The Authorization header wins: the app sends the
+ * token of the wallet it is acting as, while the cookie only remembers the last wallet that
+ * signed in (with two wallets, the cookie would answer as the wrong one).
+ */
 export function getPubkey(req: NextRequest): string | null {
-  const cookieToken = req.cookies.get(SESSION_COOKIE)?.value;
   const headerToken = bearerFromHeader(req.headers.get('authorization'));
-  return verifySession(cookieToken ?? headerToken)?.pubkey ?? null;
+  return verifySession(headerToken ?? req.cookies.get(SESSION_COOKIE)?.value)?.pubkey ?? null;
 }
 
 /** Use at the top of protected /api/game/* handlers. */

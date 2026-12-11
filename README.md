@@ -4,7 +4,7 @@
 
 **Turn the Pokémon card cNFTs in your Solana wallet into a real, server-authoritative 6v6 battler.**
 
-Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your cards never leave your custody until settlement.
+Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP · Stakes wait in escrow until the battle ends.
 
 <br />
 
@@ -12,10 +12,10 @@ Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your card
 [![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Solana](https://img.shields.io/badge/Solana-devnet%20%7C%20mainnet-9945FF?logo=solana&logoColor=white)](https://solana.com/)
 
-[**Play live**](https://web-production-c3ed5.up.railway.app) · [GitHub](https://github.com/SendArcade/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
+[**Play live**](https://pktcg.vercel.app) · [**Docs**](https://pokemon-78ec584e.mintlify.app) · [GitHub](https://github.com/droolBot/pokemon-showdown-onchain) · [Deployment guide](docs/DEPLOYMENT.md) · [Security checklist](docs/SECURITY-CHECKLIST.md) · [Risk register](docs/RISKS.md)
 
 </div>
 
@@ -55,7 +55,7 @@ Sign in with Solana · Build a team of six · Wager SOL in live PvP · Your card
 - **Mobile + Seeker ready** — responsive lobby and Solana Mobile Wallet Adapter support out of the box
 - **Secure RPC** — browser wallet talks to `/api/rpc`; Helius API keys never reach the client bundle
 - **Fast media** — NFT card scans resized to 480 px WebP and Redis-cached by the image proxy (1.4 MB → ~15 KB)
-- **16-bit editorial UI** — Next.js 14, Tailwind, Framer Motion, hand-tuned `globals.css`
+- **16-bit editorial UI** — Next.js 15, Tailwind, Framer Motion, hand-tuned `globals.css`
 
 ---
 
@@ -110,7 +110,7 @@ flowchart TB
 ```
 pokemon-cnft-battler/
 ├── apps/
-│   ├── web/                 # Next.js 14 — UI, REST API routes, SIWS, marketplace
+│   ├── web/                 # Next.js 15 — UI, REST API routes, SIWS, marketplace
 │   └── battle-service/      # Socket.IO — matchmaking, battles, settlement
 ├── packages/
 │   ├── core/                # Shared domain types & socket events
@@ -137,7 +137,7 @@ pokemon-cnft-battler/
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS, Framer Motion |
 | Wallet | `@solana/wallet-adapter-*`, Sign-In With Solana |
 | Realtime | Socket.IO, dedicated `battle-service` process |
 | Battle sim | `@pkmn/sim` (`gen9customgame`) |
@@ -165,7 +165,7 @@ pokemon-cnft-battler/
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/SendArcade/pokemon-showdown-onchain.git
+git clone https://github.com/droolBot/pokemon-showdown-onchain.git
 cd pokemon-showdown-onchain
 pnpm install
 ```
@@ -307,8 +307,8 @@ Production runs as **one Railway project** (`pokemon-showdown`) with four servic
 
 | Service | URL / image | Role |
 |---------|-------------|------|
-| `web` | [web-production-c3ed5.up.railway.app](https://web-production-c3ed5.up.railway.app) · `Dockerfile.web` | Next.js 14 + API routes (RPC proxy, market, auth) |
-| `battle` | battle-production-9067.up.railway.app · `Dockerfile.battle` | Socket.IO battles, matchmaking, escrow settlement |
+| `web` | [pktcg.vercel.app](https://pktcg.vercel.app) (front door) → web-production-2df5b.up.railway.app · `Dockerfile.web` | Next.js 15 + API routes (RPC proxy, market, auth) |
+| `battle` | battle-production-6511.up.railway.app · `Dockerfile.battle` | Socket.IO battles, matchmaking, escrow settlement |
 | `Postgres` | Railway plugin | Users, teams, matches, market, escrow ledger |
 | `Redis` | Railway plugin | Sessions/nonces, settings, queues, rate limits, image cache |
 

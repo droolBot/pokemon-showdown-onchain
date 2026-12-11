@@ -88,6 +88,8 @@ export interface SettlementOutcome {
  */
 export interface SettlementProvider {
   settle(result: SettlementResult): Promise<SettlementOutcome>;
+  /** A tie: give every stake back to whoever put it in. True if this call did it. */
+  refund?(matchId: string): Promise<boolean>;
 }
 
 export const PLATFORM_FEE_BPS = 250; // 2.5%

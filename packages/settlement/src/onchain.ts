@@ -306,4 +306,18 @@ export class OnChainSettlementService implements SettlementProvider {
       cardTransferred,
     };
   }
+
+  /** A tie: each SOL deposit goes back to its depositor and a staked card to its staker, no fee. Once per match. */
+  async refund(matchId: string): Promise<boolean> {
+    if (!(await this.store.claimSettlement(matchId))) return false;
+    const payoutSig = await refundFromEscrow(this.cfg, await this.store.depositsFor(matchId));
+    const staked = this.card ? await this.card.store.cardFor(matchId) : null;
+    if (staked && this.card) {
+      const signature = await transferCnftFromEscrow(this.card.cnft, staked.assetId, staked.staker);
+      await this.card.store.claimCardSettlement(matchId);
+      await this.card.store.recordCardOutcome({ matchId, assetId: staked.assetId, to: staked.staker, signature, voided: true });
+    }
+    await this.store.recordSettlement({ matchId, payoutSig, winner: 'tie', payout: 0, fee: 0, voided: true });
+    return true;
+  }
 }

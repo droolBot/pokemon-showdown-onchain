@@ -79,6 +79,26 @@ describe('OnChainSettlementService — pot from verified deposits, idempotent', 
     expect(sent.length).toBe(1);
   });
 
+  it('refunds both deposits on a tie, with no fee, and only once', async () => {
+    const escrow = Keypair.generate();
+    const [a, b] = [Keypair.generate().publicKey.toBase58(), Keypair.generate().publicKey.toBase58()];
+    const { connection, sent } = fakeConnection();
+    const store = new InMemoryEscrowStore();
+    await store.recordDeposit({ matchId: 't1', pubkey: a, signature: 'sA', lamports: 2_000_000 });
+    await store.recordDeposit({ matchId: 't1', pubkey: b, signature: 'sB', lamports: 2_000_000 });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const svc = new OnChainSettlementService({ connection: connection as any, escrow, treasury, feeBps: 250 }, store);
+
+    expect(await svc.refund('t1')).toBe(true);
+    const back = sent[0]!.instructions.map((ix) => SystemInstruction.decodeTransfer(ix));
+    expect(back.map((t) => [t.toPubkey.toBase58(), Number(t.lamports)]).sort()).toEqual([[a, 2_000_000], [b, 2_000_000]].sort());
+    expect(back.some((t) => t.toPubkey.equals(treasury))).toBe(false);
+
+    expect(await svc.refund('t1')).toBe(false); // no double refund
+    expect(await svc.settle({ matchId: 't1', winner: a, loser: b })).toMatchObject({ alreadySettled: true }); // nor a later payout
+    expect(sent.length).toBe(1);
+  });
+
   it('rejects a duplicate deposit signature', async () => {
     const store = new InMemoryEscrowStore();
     expect(await store.recordDeposit({ matchId: 'm', pubkey: 'p', signature: 'dup', lamports: 1 })).toBe(true);

@@ -16,7 +16,8 @@ import { FeatureFilms } from '@/components/landing/FeatureFilms';
 const LINKS = [
   { h: 'Play', items: [['Battle', '/battle'], ['Team', '/team'], ['Collection', '/collection'], ['Friends', '/friends']] },
   { h: 'Cards', items: [['Market', '/market'], ['Pokédex', '/pokedex'], ['Add card', '/add-card']] },
-  { h: 'Launchpad', items: [['Launch a coin', '/launch'], ['Launches', '/markets'], ['Your coins', '/portfolio'], ['Stats', '/stats'], ['Docs', '/docs']] },
+  { h: 'Launchpad', items: [['Launch a coin', '/launch'], ['Launches', '/markets'], ['Your coins', '/portfolio'], ['Stats', '/stats'], ['How the pad works', '/docs']] },
+  { h: 'Help', items: [['Guide', 'https://pokemon-78ec584e.mintlify.app'], ['Quickstart', 'https://pokemon-78ec584e.mintlify.app/quickstart'], ['FAQ', 'https://pokemon-78ec584e.mintlify.app/faq'], ['What you sign', 'https://pokemon-78ec584e.mintlify.app/safety/what-you-sign']] },
 ] as const;
 
 export default function HomePage() {

@@ -258,6 +258,15 @@ export class BattleRoom {
       } catch (err) {
         logger.error({ err, matchId: this.matchId }, 'settlement failed');
       }
+    } else if (tie && this.p1Pubkey !== BOT_PUBKEY && this.p2Pubkey !== BOT_PUBKEY) {
+      // a tie pays nobody: every stake goes back to whoever put it in
+      try {
+        await this.settlement.refund?.(this.matchId);
+        logger.info({ matchId: this.matchId }, 'tie refunded');
+      } catch (err) {
+        logger.error({ err, matchId: this.matchId }, 'TIE REFUND FAILED — stakes still in escrow, refund manually');
+      }
+      matchesCompleted.inc();
     } else {
       matchesCompleted.inc();
     }

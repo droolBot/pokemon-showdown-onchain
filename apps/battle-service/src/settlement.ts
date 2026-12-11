@@ -47,30 +47,14 @@ export class NetworkAwareSettlement implements SettlementProvider {
   private readonly ledger = new LedgerSettlementService(new PgLedgerStore(), loadServerConfig().platformFeeBps);
 
   async settle(result: SettlementResult): Promise<SettlementOutcome> {
-    const cfg = loadServerConfig();
-    const eff = await getEffectiveDasSettings();
-    const onChain = !!eff.activeRpcUrl;
-    const rpcUrl = clusterForNetwork(eff.mode) === 'mainnet-beta' ? eff.heliusRpcUrl : eff.heliusDevnetRpcUrl;
+    const onChain = !!(await getEffectiveDasSettings()).activeRpcUrl;
     const match = await matchRepo.getMatch(result.matchId);
     // Real stakes (SOL or a card in escrow) settle on-chain or not at all — a ledger fallback
     // would only pretend to move them.
     const cryptoWager = (match?.wager?.type === 'crypto' && (match.wager.amount ?? 0) > 0) || match?.wager?.type === 'card';
 
-    if (onChain && escrowKeypair && rpcUrl && cfg.treasuryWallet) {
-      const cluster = clusterForNetwork(eff.mode);
-      const connection = new Connection(rpcUrl, 'confirmed');
-      const store: EscrowStore = new PgEscrowStore(cluster);
-      // On-chain card (cNFT) escrow: a staked Phygitals card held by escrow is
-      // transferred to the winner via Bubblegum at settlement.
-      const card: OnChainCardEscrow = {
-        cnft: { connection, escrow: escrowKeypair, rpcUrl },
-        store: new PgCardEscrowStore(cluster),
-      };
-      const svc = new OnChainSettlementService(
-        { connection, escrow: escrowKeypair, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
-        store,
-        card,
-      );
+    const svc = await onChainService();
+    if (svc) {
       try {
         const out = await svc.settle(result);
         // keep the asset DB truthful so lobbies and teams see the card's new owner
@@ -87,4 +71,31 @@ export class NetworkAwareSettlement implements SettlementProvider {
     }
     return this.ledger.settle(result);
   }
+
+  /** A tie: refund the SOL deposits and return a staked card (no fee). */
+  async refund(matchId: string): Promise<boolean> {
+    const svc = await onChainService();
+    return svc ? svc.refund(matchId) : false;
+  }
+}
+
+/** The on-chain escrow settler for the active network, or null when escrow isn't configured. */
+async function onChainService(): Promise<OnChainSettlementService | null> {
+  const cfg = loadServerConfig();
+  const eff = await getEffectiveDasSettings();
+  const rpcUrl = clusterForNetwork(eff.mode) === 'mainnet-beta' ? eff.heliusRpcUrl : eff.heliusDevnetRpcUrl;
+  if (!eff.activeRpcUrl || !escrowKeypair || !rpcUrl || !cfg.treasuryWallet) return null;
+  const cluster = clusterForNetwork(eff.mode);
+  const connection = new Connection(rpcUrl, 'confirmed');
+  const store: EscrowStore = new PgEscrowStore(cluster);
+  // a staked card held by escrow moves (Bubblegum) to the winner, or back to its staker on a tie
+  const card: OnChainCardEscrow = {
+    cnft: { connection, escrow: escrowKeypair, rpcUrl },
+    store: new PgCardEscrowStore(cluster),
+  };
+  return new OnChainSettlementService(
+    { connection, escrow: escrowKeypair, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
+    store,
+    card,
+  );
 }
