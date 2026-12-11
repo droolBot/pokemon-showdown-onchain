@@ -30,6 +30,7 @@ const ALLOWED = new Set([
   'sendtransaction', 'simulatetransaction', 'getslot', 'getblockheight', 'getblocktime',
   'getepochinfo', 'getminimumbalanceforrentexemption', 'gethealth', 'getversion',
   'getgenesishash', 'gettransaction', 'getparsedtransaction', 'getinflationreward',
+  'getasset', // one NFT's owner + metadata: the purchase receipt checks the card really arrived
   // not here on purpose: getProgramAccounts (one call can burn a large share of our Helius credits;
   // only the server needs it, with its own connection) and requestAirdrop (the browser never asks)
 ]);

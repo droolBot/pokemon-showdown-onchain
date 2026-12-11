@@ -5,6 +5,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Transaction, type Connection } from '@solana/web3.js';
 import { apiClient, type MarketSale, type Offer, type PlayerListing } from '@/lib/api';
 import { Panel } from '@/components/ui';
+import type { Receipt } from '@/components/market/PurchaseReceipt';
 
 /**
  * Wait for a signature to reach confirmed/finalized by polling status ourselves.
@@ -40,7 +41,7 @@ type Toast = { kind: 'good' | 'bad'; text: string };
  * fresh house print (payment + card in one transaction), manage your listings,
  * and see recent sales. Test SOL and test cards only.
  */
-export function CardMarket({ onToast }: { onToast: (t: Toast) => void }) {
+export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void; onBought: (r: Receipt) => void }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const [q, setQ] = useState('');
@@ -99,6 +100,7 @@ export function CardMarket({ onToast }: { onToast: (t: Toast) => void }) {
       window.dispatchEvent(new Event('balance-refresh'));
       window.dispatchEvent(new Event('das-settings-changed'));
       onToast({ kind: 'good', text: `Bought ${o.name}! It's in your collection.` });
+      onBought({ name: o.name, image: o.image, priceSol: o.priceLamports / 1e9, signature: sig, assetId });
       search(q);
     } catch (e) {
       const m = e instanceof Error ? e.message : 'Purchase failed';

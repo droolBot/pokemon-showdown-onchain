@@ -11,6 +11,7 @@ import { Sparkline } from '@/components/Sparkline';
 import { PageShell, PageHero, EmptyState, Button, Pill } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { CardMarket, waitForConfirmation } from '@/components/market/CardMarket';
+import { PurchaseReceipt, type Receipt } from '@/components/market/PurchaseReceipt';
 
 /** Credit the purchase via the server (authoritative — it re-verifies on-chain), retrying through devnet lag. */
 async function confirmPurchaseWithRetry(listingId: string, signature: string, assetId: string): Promise<void> {
@@ -99,6 +100,8 @@ export default function MarketPage() {
   const [err, setErr] = useState<string | null>(null);
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'good' | 'bad'; text: string } | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const closeReceipt = useCallback(() => setReceipt(null), []);
 
   const isDevnet = net?.mode === 'devnet' || marketMode === 'devnet';
   const isMainnet = net?.mode === 'mainnet' || marketMode === 'mainnet-owned';
@@ -140,6 +143,7 @@ export default function MarketPage() {
       window.dispatchEvent(new Event('balance-refresh'));
       window.dispatchEvent(new Event('das-settings-changed'));
       setToast({ kind: 'good', text: `Bought ${card.name}! Stock updated — card added to your collection.` });
+      setReceipt({ name: card.name, image: card.image, priceSol: card.priceSol, signature: sig, assetId });
       load();
     } catch (e) {
       const m = e instanceof Error ? e.message : 'Purchase failed';
@@ -216,7 +220,8 @@ export default function MarketPage() {
       )}
       {err && <div className="alert danger">{err}</div>}
 
-      {isDevnet && <CardMarket onToast={setToast} />}
+      <PurchaseReceipt receipt={receipt} onClose={closeReceipt} />
+      {isDevnet && <CardMarket onToast={setToast} onBought={setReceipt} />}
       {isDevnet && cards.length > 0 && <h2 className="cm-stock-title">Vault stock</h2>}
 
       {loading && cards.length === 0 ? (
