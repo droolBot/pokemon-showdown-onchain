@@ -35,9 +35,10 @@ const CSP = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   `connect-src ${connectSrc}`,
-  // the Vercel Toolbar (shown to signed-in Vercel team members) is a full-screen vercel.live frame;
-  // blocked, Chrome paints "This content is blocked" over the whole page
-  "frame-src 'self' https://vercel.live",
+  // Frames WE embed. Wallet SDKs (Solflare's web wallet, WalletConnect), the Vercel Toolbar and Privy
+  // each open a full-screen https frame; a blocked one paints Chrome's grey "This content is blocked"
+  // over the whole site. Who may frame US is frame-ancestors below, which stays 'none'.
+  "frame-src 'self' https:",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
