@@ -30,7 +30,7 @@ import {
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token';
 import { keypairFromSecret } from '@battler/settlement';
-import { loadServerConfig } from '@battler/server-kit';
+import { getRedis, loadServerConfig } from '@battler/server-kit';
 import {
   BUY_BUFFER_LAMPORTS,
   cheapestMatch,
@@ -414,7 +414,9 @@ let running = false;
 export async function runReserveCycle(): Promise<void> {
   const kp = loadReserveKeypair();
   if (!kp || !peekLaunchpadConfig() || running) return;
-  running = true; // ponytail: one web instance; use a Redis lock if this ever scales out
+  // one cycle at a time across every web replica: whoever takes the lock runs it, the rest skip
+  if ((await getRedis().set('sv151:reserve:cycle-lock', String(process.pid), 'EX', LOOP_MS / 1000 - 30, 'NX').catch(() => 'OK')) !== 'OK') return;
+  running = true;
   try {
     const conn = launchConnection();
     const launches = (await listLaunches()).filter((l) => l.status === 'live' && l.reserveTarget && l.pool);
