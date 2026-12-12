@@ -7,6 +7,7 @@ import { useConnection } from '@solana/wallet-adapter-react';
 import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { Check, Copy } from 'lucide-react';
 import { useNetwork, useSession } from '@/components/Providers';
+import { Tour, type TourStep } from '@/components/Tour';
 import { useAppData } from '@/components/AppDataProvider';
 import { Sparkline } from '@/components/Sparkline';
 import { trainerSprite } from '@/components/battle/VsOverlay';
@@ -14,6 +15,21 @@ import { monSprite } from '@/lib/battle';
 import { apiClient, type Account } from '@/lib/api';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
 import './dashboard.css';
+
+const TOUR_KEY = 'battler_tour_v1';
+/** The first-visit tour, in the order a new trainer needs it. Pairs like "desktop, phone" light whichever is on screen. */
+const TOUR: TourStep[] = [
+  { title: 'Welcome, trainer', text: 'A 30-second tour of how everything works. Use the buttons or your arrow keys.' },
+  { sel: '.db-trainer-id', title: 'Your trainer card', text: 'Your name, battle rating and wallet address. Tap the address to copy it.' },
+  { sel: '.db-money', title: 'Your wallet', text: 'Your test SOL, coins and cards added up. Out of SOL? The faucet link here gets you more, free.' },
+  { sel: '.db-party', title: 'Your party', text: 'The six cards you take into battle. Build it from the cards you own.' },
+  { sel: '[data-tour="cards"]', title: 'Your cards', text: 'Every Pokémon card in your wallet. Each one fights as that Pokémon.' },
+  { sel: '.db-actions a[href="/market"]', title: 'The market', text: 'Buy any Pokémon card with test SOL, or sell yours to other players. Every buy shows an on-chain receipt.' },
+  { sel: '.db-actions a[href="/battle"]', title: 'Battle', text: '6v6 against another trainer. Stake test SOL or a card: escrow holds both and pays the winner.' },
+  { sel: '[data-tour="launches"]', title: 'Launch a coin', text: 'Start a Pokémon-themed coin. Its trading fees buy the card you pick and keep it on show.' },
+  { sel: '.nv-links, .bottom-nav', title: 'Everything else', text: 'Team, friends, the Pokédex, the launchpad and the docs live here. On a phone, tap More.' },
+  { sel: '.nv-me, .nv-mobile-me', title: 'Your account', text: 'Settings and sign out. Replay this tour any time from your trainer card.' },
+];
 
 /**
  * Where you land after signing in: who you are (a trainer card with your party), your money,
@@ -73,8 +89,11 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
   const [listed, setListed] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tour, setTour] = useState(false);
   const [activity, setActivity] = useState<Activity[] | null>(null);
   const devnet = network?.mode !== 'mainnet';
+  useEffect(() => { if (!window.localStorage.getItem(TOUR_KEY)) setTour(true); }, []);
+  const endTour = () => { window.localStorage.setItem(TOUR_KEY, '1'); setTour(false); };
 
   useEffect(() => {
     let alive = true;
@@ -120,6 +139,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
 
   return (
     <div className="db">
+      <Tour steps={TOUR} open={tour} onClose={endTour} />
       <section className="db-top">
         {/* the trainer card: who you are and the party you fight with */}
         <div className="db-trainer">
@@ -139,6 +159,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
               {account?.displayName && profile?.username && <span>@{profile.username}</span>}
               {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
               {account?.email && <span title="Battle results and payout receipts go here">{account.email}</span>}
+              <button type="button" className="link-btn" onClick={() => setTour(true)}>Take the tour</button>
               {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
             </div>
           </div>
@@ -185,7 +206,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         </div>
       </section>
 
-      <section className="db-sec">
+      <section className="db-sec" data-tour="cards">
         <header>
           <h2>Your cards</h2>
           <span>{assets ? `${ready.length} battle-ready of ${cards.length}` : syncing ? 'Reading your wallet…' : ''}</span>
@@ -219,7 +240,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         <CoinRows coins={coins?.holdings} empty={<>You don&apos;t hold any coins yet. <Link href="/markets">Browse launches</Link>.</>} held />
       </section>
 
-      <section className="db-sec">
+      <section className="db-sec" data-tour="launches">
         <header>
           <h2>Your launches</h2>
           <span>{coins ? `${coins.created.length} launched` : ''}</span>
