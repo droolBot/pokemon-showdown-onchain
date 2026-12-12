@@ -11,6 +11,7 @@ import { apiClient } from '@/lib/api';
 import { Pokeball } from '@/components/Pokeball';
 import { WalletBalance } from '@/components/WalletBalance';
 import './nav.css';
+import { CopyAddress } from '@/components/CopyAddress';
 
 /**
  * The top bar: three menus (Play, Cards, Launchpad) that say what each page is for, the
@@ -184,7 +185,7 @@ export function NavBar() {
             >
               <div className="nv-me-head">
                 <strong>{who}</strong>
-                {pubkey && <span>{short(pubkey)}</span>}
+                {pubkey && <CopyAddress address={pubkey} />}
               </div>
               <MenuItem it={{ href: '/dashboard', title: 'Dashboard', desc: '' }} signedIn />
               <MenuItem it={{ href: '/settings', title: 'Settings', desc: '' }} signedIn />

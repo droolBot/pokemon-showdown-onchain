@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient, type Account } from '@/lib/api';
 import { Panel, Button } from '@/components/ui';
+import { CopyAddress } from '@/components/CopyAddress';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -48,7 +49,7 @@ export function AccountPanel() {
       </div>
       <div className="field">
         <label>Wallet</label>
-        {pubkey && <code className="addr-chip" title={pubkey}>{pubkey.slice(0, 6)}…{pubkey.slice(-4)}</code>}
+        {pubkey && <CopyAddress address={pubkey} className="addr-chip" />}
       </div>
       <div className="field">
         <label htmlFor="acct-name">Display name</label>

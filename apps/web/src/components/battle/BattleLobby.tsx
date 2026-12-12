@@ -11,6 +11,7 @@ import { trainerSprite } from '@/components/battle/VsOverlay';
 import { iconSprite } from '@/lib/battle';
 import { WagerChip, formatCryptoWager } from './shared';
 import { WagerBanner } from './WagerBanner';
+import { CopyAddress } from '@/components/CopyAddress';
 
 export interface NegoView {
   status: string;
@@ -141,7 +142,6 @@ export function BattleLobby({
   wonderBusy: boolean;
   wonderState: { status: 'queued' | 'matched' | 'refunded' | 'error'; message?: string; receivedAssetId?: string } | null;
 }) {
-  const short = shortKey;
 
   return (
     <div className="stack">
@@ -169,7 +169,7 @@ export function BattleLobby({
             <h3 style={{ margin: 0 }}>
               <Icon name="wallet" size={18} className="muted-ico" /> Your wallet
             </h3>
-            <span className="muted" style={{ fontSize: 12 }}>{pubkey && short(pubkey)}</span>
+            {pubkey && <CopyAddress address={pubkey} className="muted" />}
           </div>
           <div className="bigcredits">◎ <span className="muted" style={{ fontSize: 16 }}>wager in SOL</span></div>
           <span className="muted" style={{ fontSize: 12, marginTop: -6 }}>

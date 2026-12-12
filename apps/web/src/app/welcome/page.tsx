@@ -6,6 +6,7 @@ import { useNetwork, useSession } from '@/components/Providers';
 import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type Account } from '@/lib/api';
 import { PageShell, PageHero, Panel, Button, EmptyState } from '@/components/ui';
+import { CopyAddress } from '@/components/CopyAddress';
 
 /** Sign-up, after the first Privy sign-in: pick a username, confirm the email, then the dashboard. */
 export default function WelcomePage() {
@@ -109,7 +110,7 @@ export default function WelcomePage() {
         </div>
         {pubkey && (
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-            Your Solana wallet: <code className="addr-chip" title={pubkey}>{pubkey.slice(0, 6)}…{pubkey.slice(-4)}</code>
+            Your Solana wallet: <CopyAddress address={pubkey} className="addr-chip" />
             {network?.mode !== 'mainnet' && <><br /><FaucetLink address={pubkey} /></>}
           </p>
         )}
