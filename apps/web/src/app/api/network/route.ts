@@ -18,7 +18,7 @@ export async function GET() {
   const cached = getNetworkRouteCache();
   if (cached && now - cached.at < NETWORK_ROUTE_CACHE_MS) {
     return NextResponse.json(cached.body, {
-      headers: { 'Cache-Control': 'public, max-age=10, stale-while-revalidate=30' },
+      headers: { 'Cache-Control': 'public, max-age=10, s-maxage=10, stale-while-revalidate=30' },
     });
   }
 
@@ -31,7 +31,7 @@ export async function GET() {
     };
     setNetworkRouteCache({ at: now, body });
     return NextResponse.json(body, {
-      headers: { 'Cache-Control': 'public, max-age=10, stale-while-revalidate=30' },
+      headers: { 'Cache-Control': 'public, max-age=10, s-maxage=10, stale-while-revalidate=30' },
     });
   } catch {
     return NextResponse.json({ mode: 'devnet', cluster: 'devnet', onChain: true });

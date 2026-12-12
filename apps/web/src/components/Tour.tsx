@@ -48,6 +48,17 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
 
   useEffect(() => { if (open) setI(0); }, [open]);
 
+  // Fetch every clip and its still as soon as the tour opens, so a video step never shows an empty box.
+  useEffect(() => {
+    if (!open) return;
+    const av1 = document.createElement('video').canPlayType('video/mp4; codecs="av01.0.05M.08"') !== '';
+    for (const { video } of steps) {
+      if (!video) continue;
+      new Image().src = `/media/tour/${video}.webp?v=${V}`;
+      void fetch(`/media/tour/${video}${av1 ? '.av1' : ''}.mp4?v=${V}`).catch(() => {});
+    }
+  }, [open, steps]);
+
   // Follow the lit element every frame (scrolling, resizing, late layout).
   useEffect(() => {
     if (!open) return;

@@ -8,7 +8,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!_next/static/|media/|art/|api/cardimg).*)",
+      "source": "/((?!_next/static/|media/|art/|api/cardimg|api/network|api/pokedex).*)",
       "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
     }
   ]
