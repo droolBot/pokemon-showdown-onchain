@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import {
   Suspense,
   createContext,
@@ -98,6 +99,7 @@ function walletMessage(e: unknown): string {
 
 function SessionProvider({ children }: { children: ReactNode }) {
   const { publicKey, signMessage, disconnect, select, connect, wallet, connected } = useWallet();
+  const router = useRouter();
   // Null on the server and the first client render (localStorage is browser-only).
   const [token, setTok] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -182,7 +184,8 @@ function SessionProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(PRIVY_LOGOUT_KEY, '1');
     window.localStorage.removeItem(PRIVY_SESSION_KEY);
     void disconnect();
-  }, [disconnect]);
+    router.push('/'); // back to the landing page
+  }, [disconnect, router]);
 
   const adopt = useCallback(
     (pk: string, jwt: string) => {
