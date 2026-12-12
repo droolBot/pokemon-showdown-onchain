@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useSession, useNetwork } from '@/components/Providers';
+import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type CollectionStats, type RosterCard } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
@@ -88,7 +89,7 @@ function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | nul
 }
 
 export default function MarketPage() {
-  const { signedIn } = useSession();
+  const { signedIn, pubkey } = useSession();
   const net = useNetwork();
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
@@ -203,7 +204,7 @@ export default function MarketPage() {
 
       <div className="alert info" style={{ marginBottom: 16 }}>
         {isDevnet ? (
-          <>Devnet marketplace — prices mirror the real market. Each listing has <strong>limited stock</strong> that decreases when purchased with devnet SOL.</>
+          <>Devnet marketplace — prices mirror the real market. Each listing has <strong>limited stock</strong> that decreases when purchased with devnet SOL. <FaucetLink address={pubkey} /></>
         ) : (
           <>Mainnet shows <strong>cards you already own</strong>. To acquire more, buy on{' '}
             <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>

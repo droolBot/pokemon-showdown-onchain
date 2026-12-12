@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from '@/components/Providers';
+import { useNetwork, useSession } from '@/components/Providers';
+import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type Account } from '@/lib/api';
 import { PageShell, PageHero, Panel, Button, EmptyState } from '@/components/ui';
 
 /** Sign-up, after the first Privy sign-in: pick a username, confirm the email, then the dashboard. */
 export default function WelcomePage() {
   const { signedIn, pubkey } = useSession();
+  const network = useNetwork();
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -108,6 +110,7 @@ export default function WelcomePage() {
         {pubkey && (
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
             Your Solana wallet: <code className="addr-chip" title={pubkey}>{pubkey.slice(0, 6)}…{pubkey.slice(-4)}</code>
+            {network?.mode !== 'mainnet' && <><br /><FaucetLink address={pubkey} /></>}
           </p>
         )}
         {err && <div className="alert danger">{err}</div>}
