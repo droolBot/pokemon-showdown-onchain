@@ -110,6 +110,19 @@ function WalletBridge() {
   return null;
 }
 
+/** Privy answers 429 when sign-ins come fast: wait (as long as it asks) and try again, up to 3 times. */
+async function busyRetry<T>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await f();
+    } catch (e) {
+      const { status, retryAfterSeconds } = e as { status?: number; retryAfterSeconds?: number };
+      if (status !== 429 || i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, Math.min(retryAfterSeconds ?? 2 ** (i + 1), 10) * 1000));
+    }
+  }
+}
+
 /** The user's linked Solana wallets (embedded or external). */
 const solanaWallets = (user: User | null) =>
   (user?.linkedAccounts ?? []).flatMap((a) => (a.type === 'wallet' && a.chainType === 'solana' ? [a.address] : []));
@@ -137,15 +150,17 @@ function PrivyButton() {
     running.current = true;
     setBusy(true);
     (async () => {
-      await refreshUser(); // so the identity token lists the wallet Privy may have just made
-      const [accessToken, identityToken] = await Promise.all([getAccessToken(), getIdentityToken()]);
+      await busyRetry(refreshUser); // so the identity token lists the wallet Privy may have just made
+      const [accessToken, identityToken] = await busyRetry(() => Promise.all([getAccessToken(), getIdentityToken()]));
       if (!accessToken || !identityToken) {
         throw new Error('Privy gave no identity token. Turn on identity tokens in the Privy dashboard.');
       }
       const r = await apiClient.privyLogin({ accessToken, identityToken, wallet });
       adopt(r.pubkey, r.token); // the login page moves on; the dashboard sends a new sign-up to /welcome
     })()
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Sign-in failed. Try again.'))
+      .catch((e: unknown) =>
+        setError((e as { status?: number }).status === 429 ? 'Privy is busy right now. Wait a minute, then try again.' : e instanceof Error ? e.message : 'Sign-in failed. Try again.'),
+      )
       .finally(() => {
         running.current = false;
         setBusy(false);
