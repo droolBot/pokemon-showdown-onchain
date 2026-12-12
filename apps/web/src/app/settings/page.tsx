@@ -8,6 +8,7 @@ import { apiClient, type DasNetwork } from '@/lib/api';
 import { PageShell, PageHero, Panel, Button, Pill, EmptyState } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
+import { AccountPanel } from '@/components/social/AccountPanel';
 import { getPrefs, setPref, DEFAULT_PREFS, type Prefs } from '@/lib/prefs';
 import { dispatchNetworkChange } from '@/lib/networkEvents';
 
@@ -112,12 +113,13 @@ export default function SettingsPage() {
     <PageShell>
       <PageHero
         title="Settings"
-        subtitle="Your trainer name and the network the site runs on. Helius credentials stay on the server — they can't be viewed here."
+        subtitle="Your account, trainer name and the network the site runs on. Helius credentials stay on the server — they can't be viewed here."
         actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
       />
 
       <div className="page-cols">
         <div className="stack">
+          <AccountPanel />
           <UsernamePanel />
       <Panel variant="game" pad="lg" className="stack">
         <div>

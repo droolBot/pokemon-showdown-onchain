@@ -10,7 +10,7 @@ export * as devnetMarket from './devnetMarket.js';
 export * as friends from './friends.js';
 export * as wonderTrades from './wonderTrades.js';
 
-export type { UserRecord, PublicUser } from './users.js';
+export type { UserRecord, PublicUser, Account } from './users.js';
 export type { Friend } from './friends.js';
 export type { AssetRecord, UpsertAssetInput } from './assets.js';
 export type { MatchRecord, CreateMatchInput } from './matches.js';

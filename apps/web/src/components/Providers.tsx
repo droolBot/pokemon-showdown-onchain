@@ -46,8 +46,13 @@ interface SessionCtx {
   /** The wallet being connected from the picker. */
   pending: string | null;
   signOut: () => void;
+  /** Take a session issued some other way (Privy sign-in) and act as its wallet. */
+  adopt: (pubkey: string, token: string) => void;
   error: string | null;
 }
+
+/** Set on sign-out; the Privy login widget logs Privy out too when it sees it. */
+export const PRIVY_LOGOUT_KEY = 'battler_privy_logout';
 
 const SessionContext = createContext<SessionCtx>({
   pubkey: null,
@@ -58,6 +63,7 @@ const SessionContext = createContext<SessionCtx>({
   login: () => {},
   pending: null,
   signOut: () => {},
+  adopt: () => {},
   error: null,
 });
 
@@ -151,13 +157,28 @@ function SessionProvider({ children }: { children: ReactNode }) {
     void import('@/lib/clientCache').then(({ clientCache }) => clientCache.clearAll());
     clearToken();
     setTok(null);
+    // a Privy session lives in Privy's own storage: the login page ends it next time it loads Privy
+    window.localStorage.setItem(PRIVY_LOGOUT_KEY, '1');
     void disconnect();
   }, [disconnect]);
 
+  const adopt = useCallback(
+    (pk: string, jwt: string) => {
+      setToken(pk, jwt);
+      setActive(pk);
+      setTok(jwt);
+      setError(null);
+      // a different wallet left connected would otherwise be shown as the one signed in
+      if (connectedPk && connectedPk !== pk) void disconnect();
+      void warmSessionCaches();
+    },
+    [connectedPk, disconnect],
+  );
+
   const pubkey = connectedPk ?? (token ? active : null);
   const value = useMemo<SessionCtx>(
-    () => ({ pubkey, token, signedIn: !!token, signingIn, signIn, login, pending, signOut, error }),
-    [pubkey, token, signingIn, signIn, login, pending, signOut, error],
+    () => ({ pubkey, token, signedIn: !!token, signingIn, signIn, login, pending, signOut, adopt, error }),
+    [pubkey, token, signingIn, signIn, login, pending, signOut, adopt, error],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

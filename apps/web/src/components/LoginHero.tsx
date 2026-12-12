@@ -2,12 +2,20 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Pokeball } from '@/components/Pokeball';
 import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/motion';
 import { useNetwork, useSession } from '@/components/Providers';
 import { WalletPicker } from '@/components/WalletPicker';
+
+// Privy (email, Google, wallets) only when the app has a Privy app id; else wallet sign-in alone.
+const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
+const PrivyLogin = dynamic(() => import('@/components/PrivyLogin'), {
+  ssr: false,
+  loading: () => <button type="button" className="btn accent block" disabled>Continue with email, Google or a wallet</button>,
+});
 
 const FEATURES = [
   { ico: 'cards', h: 'Your cards fight', p: 'Each Pokémon card cNFT in your wallet battles as that Pokémon.' },
@@ -35,7 +43,11 @@ export function LoginHero() {
       <div className="login-split">
         <FadeIn className="login-hero-panel">
           <h1>Your cards.<br />Your arena.</h1>
-          <p className="lede">Sign in with the Solana wallet that holds your Pokémon cards.</p>
+          <p className="lede">
+            {PRIVY_APP_ID
+              ? 'Sign in with email, Google or the Solana wallet that holds your Pokémon cards. No wallet yet? You get one.'
+              : 'Sign in with the Solana wallet that holds your Pokémon cards.'}
+          </p>
           <div className="login-features">
             {FEATURES.map((f) => (
               <div key={f.h} className="login-feature">
@@ -54,9 +66,18 @@ export function LoginHero() {
             <Pokeball size={56} className={signedIn ? 'wobble' : undefined} style={{ margin: '0 auto', display: 'block' }} />
             <h2>Sign in</h2>
             <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 330, fontSize: 14 }}>
-              Your wallet signs one message to prove it&apos;s yours. It&apos;s free and sends no transaction.
+              {PRIVY_APP_ID
+                ? 'Use a one-time code from your email, Google, or your wallet. It\u2019s free and sends no transaction.'
+                : <>Your wallet signs one message to prove it&apos;s yours. It&apos;s free and sends no transaction.</>}
               {network && <> Cards load from Solana {network.mode}.</>}
             </p>
+
+            {PRIVY_APP_ID && !signedIn && (
+              <div style={{ marginTop: 18 }}>
+                <PrivyLogin appId={PRIVY_APP_ID} />
+                <p className="muted" style={{ margin: '18px 0 0', fontSize: 12, textAlign: 'center' }}>or sign in with your wallet directly</p>
+              </div>
+            )}
 
             <div className="login-steps">
               <div className={`login-step ${connected ? 'done' : ''}`}>
@@ -80,7 +101,7 @@ export function LoginHero() {
             <div className="wp-anchor" style={{ marginTop: 14 }}>
               <button
                 type="button"
-                className="btn accent block"
+                className={`btn ${PRIVY_APP_ID ? 'secondary' : 'accent'} block`}
                 data-wp-trigger
                 aria-expanded={open}
                 aria-haspopup="dialog"

@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'nonce already used' }, { status: 401 });
   }
   await users.ensureUser(body.pubkey);
+  await users.touchLogin(body.pubkey);
 
   const token = signSession(body.pubkey);
   const res = NextResponse.json({ token, pubkey: body.pubkey });

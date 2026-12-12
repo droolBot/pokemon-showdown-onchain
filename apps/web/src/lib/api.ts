@@ -304,9 +304,15 @@ export const apiClient = {
       body: JSON.stringify({ mint }),
     }),
   // ---- profile / username / friends ----
-  getProfile: () => api<{ pubkey: string; username: string | null; rating: number }>('/api/profile'),
+  getProfile: () => api<{ pubkey: string; username: string | null; rating: number; account: Account | null }>('/api/profile'),
   setUsername: (username: string) =>
     api<{ ok: boolean; username: string }>('/api/profile', { method: 'POST', body: JSON.stringify({ username }) }),
+  /** Edit the account; `onboard` finishes sign-up (needs a username) and sends the welcome email. */
+  updateAccount: (body: { username?: string; displayName?: string | null; emailBattles?: boolean; emailPayouts?: boolean; onboard?: boolean }) =>
+    api<{ ok: boolean; username: string | null; account: Account | null }>('/api/profile', { method: 'POST', body: JSON.stringify(body) }),
+  /** Swap a Privy sign-in (access + identity token) for the app's session for the user's Solana wallet. */
+  privyLogin: (body: { accessToken: string; identityToken: string; wallet?: string }) =>
+    api<{ token: string; pubkey: string; onboarded: boolean }>('/api/auth/privy', { method: 'POST', body: JSON.stringify(body) }),
   searchUsers: (q: string) =>
     api<{ users: PublicUser[] }>(`/api/users/search?q=${encodeURIComponent(q)}`),
   /** Resolve one trainer by pubkey (VS panel display). */
@@ -318,6 +324,19 @@ export const apiClient = {
   removeFriend: (pubkey: string) =>
     api<{ ok: boolean }>(`/api/friends?pubkey=${encodeURIComponent(pubkey)}`, { method: 'DELETE' }),
 };
+
+/** The profile behind a wallet (see repositories/users.ts Account). */
+export interface Account {
+  pubkey: string;
+  privyUserId: string | null;
+  email: string | null;
+  displayName: string | null;
+  emailBattles: boolean;
+  emailPayouts: boolean;
+  onboardedAt: string | null;
+  createdAt: string;
+  lastLoginAt: string;
+}
 
 export interface PublicUser {
   pubkey: string;

@@ -15,6 +15,7 @@ allowBuilds:
   usb: false
   utf-8-validate: false
   bigint-buffer: false
+  '@reown/appkit': false
 # Security floors for transitive deps (same major, patched per `pnpm audit`):
 # Socket.IO (ws/engine.io/parser) DoS, DOMPurify sanitizer bypasses, undici,
 # follow-redirects, shell-quote/cross-spawn injection, build-time postcss chain.

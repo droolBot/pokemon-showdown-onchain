@@ -304,6 +304,8 @@ export class OnChainSettlementService implements SettlementProvider {
       feeTaken: fee,
       ledgerEntries: [],
       cardTransferred,
+      payout,
+      payoutSig: signature,
     };
   }
 

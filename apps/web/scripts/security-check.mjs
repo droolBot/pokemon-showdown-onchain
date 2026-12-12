@@ -2,11 +2,21 @@
  * Attack checks against a running web app (default http://localhost:3000). Each line is PASS or
  * FAIL; exits 1 on any failure. Needs the app's JWT secret in env (JWT_SECRET) for forged-token
  * cases. Run from apps/web:  node --env-file=.env.local scripts/security-check.mjs [baseUrl]
+ * The Privy cases (5b) need a test ES256 key pair the server trusts; `--privy-keys` prints one to
+ * paste into the env file (test only: it replaces Privy's real key, so real Privy sign-in stops).
  */
 import jwt from 'jsonwebtoken';
 import { generateKeyPairSync, sign as edSign } from 'node:crypto';
 import bs58 from 'bs58';
 import { Keypair } from '@solana/web3.js';
+
+if (process.argv[2] === '--privy-keys') {
+  const k = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const line = (name, pem) => console.log(`${name}="${pem.trim().replace(/\n/g, '\\n')}"`);
+  line('PRIVY_VERIFICATION_KEY', k.publicKey.export({ type: 'spki', format: 'pem' }));
+  line('PRIVY_TEST_SIGNING_KEY', k.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  process.exit(0);
+}
 
 const BASE = process.argv[2] ?? 'http://localhost:3000';
 let failed = 0;
@@ -93,6 +103,41 @@ if (nonce.status === 200) {
   const wrongKey = await call('/api/auth/verify', { method: 'POST', body: { pubkey: A, message: nonce.json.message, signature } });
   check('signature from another wallet refused', wrongKey.status === 401);
 } else check('nonce issued', false, String(nonce.status));
+
+// 5b. Privy sign-in: only a genuine, unexpired Privy token pair for a user with a Solana wallet
+// becomes a session. The server must trust a test key: run it with PRIVY_VERIFICATION_KEY = the
+// public half and give this script PRIVY_TEST_SIGNING_KEY = the private half (PEMs, \n-escaped ok).
+const privyCall = (accessToken, identityToken, wallet) => call('/api/auth/privy', { method: 'POST', body: { accessToken, identityToken, wallet } });
+const pJunk = await privyCall('x.y.z', 'x.y.z');
+if (pJunk.status === 503) {
+  check('Privy off: sign-in route refuses every token', pJunk.json?.error === 'privy_disabled');
+} else {
+  check('Privy junk token → 401', pJunk.status === 401, String(pJunk.status));
+  const pem = (v) => v?.replace(/\\n/g, '\n');
+  const app = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? 'unknown-app';
+  const rogue = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
+  const pSign = (claims, o = {}, key = pem(process.env.PRIVY_TEST_SIGNING_KEY)) =>
+    jwt.sign({ sid: 'check', ...claims }, key, { algorithm: 'ES256', issuer: 'privy.io', audience: app, subject: 'did:privy:check', expiresIn: 600, ...o });
+  const C = Keypair.generate().publicKey.toBase58();
+  const idTok = (accounts, o) => pSign({ linked_accounts: JSON.stringify(accounts) }, o);
+  const solAccounts = [{ type: 'email', address: 'check@example.com' }, { type: 'wallet', chain_type: 'solana', address: C, wallet_client_type: 'privy' }];
+
+  check('Privy forged token (another key) → 401', (await privyCall(pSign({}, {}, rogue), pSign({ linked_accounts: JSON.stringify(solAccounts) }, {}, rogue))).status === 401);
+  if (!process.env.PRIVY_TEST_SIGNING_KEY || !process.env.PRIVY_VERIFICATION_KEY) {
+    check('Privy trusted-key cases', false, 'set PRIVY_TEST_SIGNING_KEY + PRIVY_VERIFICATION_KEY (server and here)');
+  } else {
+    const good = idTok(solAccounts);
+    check('Privy expired token → 401', (await privyCall(pSign({}, { expiresIn: -10 }), good)).status === 401);
+    check('Privy token for another app → 401', (await privyCall(pSign({}, { audience: 'other-app' }), good)).status === 401);
+    check('Privy HS256 with the public key → 401', (await privyCall(jwt.sign({ sub: 'did:privy:check', iss: 'privy.io', aud: app }, pem(process.env.PRIVY_VERIFICATION_KEY), { algorithm: 'HS256' }), good)).status === 401);
+    check('Privy identity token of another user → 401', (await privyCall(pSign({}), idTok(solAccounts, { subject: 'did:privy:other' }))).status === 401);
+    const noSol = await privyCall(pSign({}), idTok([{ type: 'email', address: 'check@example.com' }, { type: 'wallet', chain_type: 'ethereum', address: '0x0000000000000000000000000000000000000001' }]));
+    check('Privy user without a Solana wallet → rejected', noSol.status === 403, String(noSol.status));
+    const ok = await privyCall(pSign({}), good, A); // asks for a wallet it does not have: gets its own
+    const me = ok.json?.token ? await call('/api/profile', { token: ok.json.token }) : null;
+    check('Privy valid sign-in → session for its own linked wallet', ok.status === 200 && ok.json?.pubkey === C && me?.json?.pubkey === C, `${ok.status} ${ok.json?.pubkey}`);
+  }
+}
 
 // 6. rate limit on sign-in nonces
 const burst = await Promise.all(Array.from({ length: 14 }, () => call(`/api/auth/nonce?pubkey=${B}&domain=localhost:3000`)));

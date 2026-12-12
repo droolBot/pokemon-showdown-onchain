@@ -7,3 +7,5 @@ export * from './logger.js';
 export * from './metrics.js';
 export * from './signing.js';
 export * from './settings.js';
+export * from './privy.js';
+export * from './email.js';

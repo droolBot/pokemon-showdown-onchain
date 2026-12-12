@@ -99,6 +99,132 @@ export async function getPublicUsers(pubkeys: string[]): Promise<PublicUser[]> {
   return res.rows;
 }
 
+/* ------------------------------------------------------------------------- */
+/* Accounts: the profile behind a wallet (Privy user, verified email, display */
+/* name, email preferences). Same table as db/schema.sql, created on first use. */
+/* ------------------------------------------------------------------------- */
+
+export interface Account {
+  pubkey: string;
+  privyUserId: string | null;
+  email: string | null;
+  displayName: string | null;
+  emailBattles: boolean;
+  emailPayouts: boolean;
+  onboardedAt: string | null;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+const ACCOUNTS_DDL = `CREATE TABLE IF NOT EXISTS accounts (
+  pubkey          TEXT PRIMARY KEY REFERENCES users(pubkey),
+  privy_user_id   TEXT,
+  email           TEXT,
+  display_name    TEXT,
+  email_battles   BOOLEAN NOT NULL DEFAULT TRUE,
+  email_payouts   BOOLEAN NOT NULL DEFAULT TRUE,
+  onboarded_at    TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+)`;
+
+let accountsReady: Promise<void> | null = null;
+function ensureAccounts(): Promise<void> {
+  accountsReady ??= query(ACCOUNTS_DDL).then(
+    () => undefined,
+    (e) => {
+      accountsReady = null;
+      throw e;
+    },
+  );
+  return accountsReady;
+}
+
+interface AccountRow {
+  pubkey: string;
+  privy_user_id: string | null;
+  email: string | null;
+  display_name: string | null;
+  email_battles: boolean;
+  email_payouts: boolean;
+  onboarded_at: Date | null;
+  created_at: Date;
+  last_login_at: Date;
+}
+const toAccount = (r: AccountRow): Account => ({
+  pubkey: r.pubkey,
+  privyUserId: r.privy_user_id,
+  email: r.email,
+  displayName: r.display_name,
+  emailBattles: r.email_battles,
+  emailPayouts: r.email_payouts,
+  onboardedAt: r.onboarded_at?.toISOString() ?? null,
+  createdAt: r.created_at.toISOString(),
+  lastLoginAt: r.last_login_at.toISOString(),
+});
+
+/** Display names: 1–32 letters, numbers, spaces and . _ ' - */
+const DISPLAY_NAME_RE = /^[\p{L}\p{N} ._'-]{1,32}$/u;
+export function isValidDisplayName(name: unknown): name is string {
+  return typeof name === 'string' && DISPLAY_NAME_RE.test(name) && name.trim() === name;
+}
+
+export async function getAccount(pubkey: string): Promise<Account | null> {
+  await ensureAccounts();
+  const res = await query<AccountRow>('SELECT * FROM accounts WHERE pubkey = $1', [pubkey]);
+  return res.rows[0] ? toAccount(res.rows[0]) : null;
+}
+
+/** A Privy sign-in: link the wallet's account to the Privy user and keep Privy's verified email. */
+export async function recordPrivyLogin(pubkey: string, privyUserId: string, email: string | null): Promise<Account> {
+  await ensureUser(pubkey);
+  await ensureAccounts();
+  const res = await query<AccountRow>(
+    `INSERT INTO accounts (pubkey, privy_user_id, email) VALUES ($1, $2, $3)
+     ON CONFLICT (pubkey) DO UPDATE SET privy_user_id = EXCLUDED.privy_user_id,
+       email = COALESCE(EXCLUDED.email, accounts.email), last_login_at = NOW()
+     RETURNING *`,
+    [pubkey, privyUserId, email],
+  );
+  return toAccount(res.rows[0]!);
+}
+
+/** A wallet (SIWS) sign-in: note the login on the wallet's account, if it has one. */
+export async function touchLogin(pubkey: string): Promise<void> {
+  await ensureAccounts();
+  await query('UPDATE accounts SET last_login_at = NOW() WHERE pubkey = $1', [pubkey]);
+}
+
+/** Change the caller's display name / email preferences (creates the account row if needed). */
+export async function updateAccount(
+  pubkey: string,
+  p: { displayName?: string | null; emailBattles?: boolean; emailPayouts?: boolean },
+): Promise<Account> {
+  await ensureUser(pubkey);
+  await ensureAccounts();
+  const res = await query<AccountRow>(
+    `INSERT INTO accounts (pubkey, display_name, email_battles, email_payouts)
+       VALUES ($1, $3, COALESCE($4, TRUE), COALESCE($5, TRUE))
+     ON CONFLICT (pubkey) DO UPDATE SET
+       display_name = CASE WHEN $2 THEN EXCLUDED.display_name ELSE accounts.display_name END,
+       email_battles = COALESCE($4, accounts.email_battles),
+       email_payouts = COALESCE($5, accounts.email_payouts)
+     RETURNING *`,
+    [pubkey, p.displayName !== undefined, p.displayName ?? null, p.emailBattles ?? null, p.emailPayouts ?? null],
+  );
+  return toAccount(res.rows[0]!);
+}
+
+/** Finish sign-up. Returns the account the first time only (so the welcome email goes once). */
+export async function markOnboarded(pubkey: string): Promise<Account | null> {
+  await ensureAccounts();
+  const res = await query<AccountRow>(
+    'UPDATE accounts SET onboarded_at = NOW() WHERE pubkey = $1 AND onboarded_at IS NULL RETURNING *',
+    [pubkey],
+  );
+  return res.rows[0] ? toAccount(res.rows[0]) : null;
+}
+
 export async function isSuspended(pubkey: string): Promise<boolean> {
   const res = await query<{ suspended: boolean }>('SELECT suspended FROM users WHERE pubkey = $1', [pubkey]);
   return res.rows[0]?.suspended ?? false;

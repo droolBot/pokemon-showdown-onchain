@@ -30,7 +30,8 @@ const connectSrc = isProd ? "'self' https: wss:" : "'self' https: wss: http: ws:
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  // Privy's sign-in runs Cloudflare Turnstile; its auth frame is covered by frame-src below.
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
@@ -103,6 +104,8 @@ const nextConfig = {
       '.js': ['.ts', '.tsx', '.js', '.jsx'],
       '.mjs': ['.mts', '.mjs'],
     };
+    // Privy imports this only inside a Farcaster mini app (in a try/catch); we are not one.
+    config.resolve.alias = { ...(config.resolve.alias ?? {}), '@farcaster/mini-app-solana': false };
     return config;
   },
 };

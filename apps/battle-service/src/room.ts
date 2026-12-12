@@ -18,6 +18,7 @@ import {
 } from '@battler/server-kit';
 import { matches as matchRepo, antiCheat } from '@battler/repositories';
 import { isChoiceAllowedByRequest, isWellFormedChoice } from './choices.js';
+import { emailMatchResult } from './emails.js';
 
 type Empty = Record<string, never>;
 export type IO = Server<ClientToServerEvents, ServerToClientEvents, Empty, SocketData>;
@@ -255,6 +256,7 @@ export class BattleRoom {
         }
         matchesCompleted.inc();
         logger.info({ matchId: this.matchId, winner, outcome: outcome.applied }, 'settled');
+        if (outcome.applied) void emailMatchResult({ winner, loser, wager: this.wager, outcome });
       } catch (err) {
         logger.error({ err, matchId: this.matchId }, 'settlement failed');
       }

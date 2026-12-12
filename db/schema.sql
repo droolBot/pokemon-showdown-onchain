@@ -295,3 +295,20 @@ CREATE TABLE IF NOT EXISTS wonder_trades (
 CREATE INDEX IF NOT EXISTS idx_wonder_status ON wonder_trades(status, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS wonder_one_queued_per_user
   ON wonder_trades(pubkey) WHERE status = 'queued';
+
+-- ---------------------------------------------------------------------------
+-- Accounts: the profile behind a wallet — the Privy user it signs in as, the
+-- email Privy verified, a display name and email preferences. Keyed by wallet;
+-- the username stays on users. Also created on first use (repositories/users.ts).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS accounts (
+  pubkey          TEXT PRIMARY KEY REFERENCES users(pubkey),
+  privy_user_id   TEXT,
+  email           TEXT,
+  display_name    TEXT,
+  email_battles   BOOLEAN NOT NULL DEFAULT TRUE,
+  email_payouts   BOOLEAN NOT NULL DEFAULT TRUE,
+  onboarded_at    TIMESTAMPTZ,  -- finished sign-up (username + email); the welcome email goes then
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

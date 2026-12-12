@@ -79,6 +79,9 @@ export interface SettlementOutcome {
   ledgerEntries: LedgerEntry[];
   cardTransferred?: { assetId: string; from: string; to: string };
   voidedReason?: string;
+  /** On-chain settles: lamports paid to the winner and the payout transaction. */
+  payout?: number;
+  payoutSig?: string;
 }
 
 /**

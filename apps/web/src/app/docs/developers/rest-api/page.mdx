@@ -48,6 +48,16 @@ It returns `401` for an invalid signature or a nonce that was already used. Send
 curl https://pktcg.vercel.app/api/game/team -H "Authorization: Bearer <token>"
 ```
 
+### POST /api/auth/privy
+
+Swaps a Privy sign-in for the same session token. Send the user's Privy access token and identity token; the session is for their linked Solana wallet (`wallet` picks one when several are linked).
+
+```json Request
+{ "accessToken": "<Privy access token>", "identityToken": "<Privy identity token>", "wallet": "<optional linked wallet>" }
+```
+
+Returns `{ "token", "pubkey", "onboarded" }`. A bad or expired Privy token gets `401`, a user with no Solana wallet `403`, and a server without Privy set up `503`.
+
 A token lasts 24 hours. A `401` with `unauthorized` means it is missing, invalid or expired.
 
 ## Cards and teams

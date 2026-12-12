@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { Check, Copy } from 'lucide-react';
@@ -10,7 +11,7 @@ import { useAppData } from '@/components/AppDataProvider';
 import { Sparkline } from '@/components/Sparkline';
 import { trainerSprite } from '@/components/battle/VsOverlay';
 import { monSprite } from '@/lib/battle';
-import { apiClient } from '@/lib/api';
+import { apiClient, type Account } from '@/lib/api';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
 import './dashboard.css';
 
@@ -66,7 +67,8 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const { connection } = useConnection();
   const network = useNetwork();
   const { assets, teamIds, syncing } = useAppData();
-  const [profile, setProfile] = useState<{ username: string | null; rating: number } | null>(null);
+  const router = useRouter();
+  const [profile, setProfile] = useState<{ username: string | null; rating: number; account: Account | null } | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
   const [listed, setListed] = useState<number | null>(null);
@@ -76,7 +78,12 @@ function Dashboard({ pubkey }: { pubkey: string }) {
 
   useEffect(() => {
     let alive = true;
-    apiClient.getProfile().then((p) => alive && setProfile(p)).catch(() => {});
+    apiClient.getProfile().then((p) => {
+      if (!alive) return;
+      // a Privy sign-up that has not picked its username yet finishes on /welcome
+      if (p.account?.privyUserId && !p.account.onboardedAt) router.replace('/welcome');
+      setProfile(p);
+    }).catch(() => {});
     apiClient.myListings().then((r) => alive && setListed(r.listings.filter((l) => l.status === 'active').length)).catch(() => {});
     fetch(`/api/launch/portfolio?owner=${pubkey}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -90,7 +97,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
     const t = window.setInterval(loadBalance, 20_000);
     window.addEventListener('balance-refresh', loadBalance);
     return () => { alive = false; window.clearInterval(t); window.removeEventListener('balance-refresh', loadBalance); };
-  }, [pubkey, connection]);
+  }, [pubkey, connection, router]);
 
   const cards = assets?.cards ?? [];
   const ready = cards.filter((c) => assets?.profiles[c.assetId]);
@@ -104,7 +111,8 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const worth = balance == null ? null : balance + coinValue + cardsValue;
   const parts = worth ? [balance ?? 0, coinValue, cardsValue].map((v) => (v / worth) * 100) : [0, 0, 0];
   const trainer = trainerSprite(pubkey);
-  const name = profile?.username ?? 'Trainer';
+  const account = profile?.account ?? null;
+  const name = account?.displayName ?? profile?.username ?? 'Trainer';
 
   const copy = () => {
     void navigator.clipboard.writeText(pubkey).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1400); });
@@ -128,7 +136,10 @@ function Dashboard({ pubkey }: { pubkey: string }) {
               </button>
               <span>Rating <b>{profile?.rating ?? 1000}</b></span>
               <span className="db-net">{devnet ? 'Solana devnet' : 'Solana mainnet'}</span>
+              {account?.displayName && profile?.username && <span>@{profile.username}</span>}
               {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
+              {account?.email && <span title="Battle results and payout receipts go here">{account.email}</span>}
+              {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
             </div>
           </div>
           <div className="db-party">
