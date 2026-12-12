@@ -2,6 +2,7 @@
 //   node scripts/video/render.mjs                 all six films
 //   node scripts/video/render.mjs team lab        just these
 //   node scripts/video/render.mjs team --stills=3,6.5,9   PNG frames + a contact sheet, for review
+//   node scripts/video/render.mjs --tour [buy …]          the dashboard tour's clips (tour-scenes.js) → public/media/tour/
 // Each film is a paused GSAP timeline; every frame is a seek, so the output is exact and repeatable.
 // Writes a 1080p master to scripts/video/out/ (gitignored) and the 720p web cut + poster to
 // apps/web/public/media/features/. Needs Chrome and ffmpeg (FFMPEG / CHROME env vars override).
@@ -20,9 +21,13 @@ const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 const FPS = 30;
 const ALL = ['pokedex', 'team', 'friends', 'launches', 'lab', 'devnet'];
+const TOUR_ALL = ['faucet', 'team', 'buy', 'battle'];
 const args = process.argv.slice(2);
 const stills = args.find((a) => a.startsWith('--stills='))?.slice(9).split(',').map(Number);
-const scenes = args.filter((a) => !a.startsWith('--'));
+const TOUR = args.includes('--tour'); // 16:10 cut, 960×600, no captions file
+const scenes = args.filter((a) => !a.startsWith('--')).map((a) => (TOUR ? `tour-${a}` : a));
+const TOUR_DIR = join(HERE, '../../apps/web/public/media/tour');
+const CUT = 'crop=1728:1080:96:0,scale=960:600:flags=lanczos';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ff = (...a) => { const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' }); if (r.status) throw new Error(`ffmpeg failed: ${a.at(-1)}`); };
 
@@ -63,17 +68,20 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, de
 mkdirSync(OUT, { recursive: true });
 mkdirSync(WEB, { recursive: true });
 
-for (const name of scenes.length ? scenes : ALL) {
-  await send('Page.navigate', { url: `${pathToFileURL(join(HERE, 'studio.html'))}?s=${name}` });
+mkdirSync(TOUR_DIR, { recursive: true });
+for (const name of scenes.length ? scenes : TOUR ? TOUR_ALL.map((k) => `tour-${k}`) : ALL) {
+  await send('Page.navigate', { url: `${pathToFileURL(join(HERE, 'studio.html'))}?s=${name}${TOUR ? '&tour=1' : ''}` });
   let ok = false;
   for (let i = 0; i < 600 && !ok; i++) { await sleep(100); ok = await run('window.__ready === true'); }
   if (!ok) throw new Error(`${name}: never got ready, still loading ${JSON.stringify(await run('[...document.images].filter((i) => !i.complete).map((i) => i.src)'))}`);
   const len = await run('__len');
   const t0 = Date.now();
-  const films = existsSync(STEPS) ? JSON.parse(readFileSync(STEPS, 'utf8')) : {};
-  films[name] = { len, steps: await run('__caps') };
-  writeFileSync(STEPS, `${JSON.stringify(Object.fromEntries(ALL.filter((k) => films[k]).map((k) => [k, films[k]])), null, 2)}
+  if (!TOUR) {
+    const films = existsSync(STEPS) ? JSON.parse(readFileSync(STEPS, 'utf8')) : {};
+    films[name] = { len, steps: await run('__caps') };
+    writeFileSync(STEPS, `${JSON.stringify(Object.fromEntries(ALL.filter((k) => films[k]).map((k) => [k, films[k]])), null, 2)}
 `);
+  }
 
   if (stills) {
     const dir = join(OUT, 'stills', name);
@@ -97,6 +105,14 @@ for (const name of scenes.length ? scenes : ALL) {
   enc.stdin.end();
   const [code] = await once(enc, 'close');
   if (code) throw new Error(`${name}: encoder exited ${code}`);
+  if (TOUR) {
+    const base = join(TOUR_DIR, name.slice(5));
+    ff('-i', master, '-vf', CUT, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', `${base}.mp4`);
+    ff('-i', master, '-vf', CUT, '-c:v', 'libsvtav1', '-preset', '5', '-crf', '38', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', `${base}.av1.mp4`);
+    ff('-ss', String(await run('__poster')), '-i', master, '-frames:v', '1', '-vf', CUT, '-c:v', 'libwebp', '-quality', '82', `${base}.webp`);
+    console.log(`\r${name}: ${n} frames, ${len}s, rendered in ${Math.round((Date.now() - t0) / 1000)}s`);
+    continue;
+  }
   ff('-i', master, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(WEB, `${name}.mp4`));
   // AV1 is ~half the size at the same look; FeatureFilms offers it first (bump its V after a re-render)
   ff('-i', master, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libsvtav1', '-preset', '5', '-crf', '44', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(WEB, `${name}.av1.mp4`));

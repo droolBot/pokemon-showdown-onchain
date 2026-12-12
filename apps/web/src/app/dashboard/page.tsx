@@ -19,13 +19,13 @@ import './dashboard.css';
 const TOUR_KEY = 'battler_tour_v1';
 /** The first-visit tour, in the order a new trainer needs it. Pairs like "desktop, phone" light whichever is on screen. */
 const TOUR: TourStep[] = [
-  { title: 'Welcome, trainer', text: 'A 30-second tour of how everything works. Use the buttons or your arrow keys.' },
+  { title: 'Welcome, trainer', text: 'A quick look at how everything works. Tap anywhere to move on, or press Esc to skip.' },
   { sel: '.db-trainer-id', title: 'Your trainer card', text: 'Your name, battle rating and wallet address. Tap the address to copy it.' },
-  { sel: '.db-money', title: 'Your wallet', text: 'Your test SOL, coins and cards added up. Out of SOL? The faucet link here gets you more, free.' },
-  { sel: '.db-party', title: 'Your party', text: 'The six cards you take into battle. Build it from the cards you own.' },
+  { sel: '.db-money', video: 'faucet', title: 'Your wallet', text: 'Your test SOL, coins and cards added up. Out of SOL? The faucet link here gets you more, free.' },
+  { sel: '.db-party', video: 'team', title: 'Your party', text: 'The six cards you take into battle. Build it from the cards you own.' },
   { sel: '[data-tour="cards"]', title: 'Your cards', text: 'Every Pokémon card in your wallet. Each one fights as that Pokémon.' },
-  { sel: '.db-actions a[href="/market"]', title: 'The market', text: 'Buy any Pokémon card with test SOL, or sell yours to other players. Every buy shows an on-chain receipt.' },
-  { sel: '.db-actions a[href="/battle"]', title: 'Battle', text: '6v6 against another trainer. Stake test SOL or a card: escrow holds both and pays the winner.' },
+  { sel: '.db-actions a[href="/market"]', video: 'buy', title: 'The market', text: 'Buy any Pokémon card with test SOL, or sell yours to other players. Every buy shows an on-chain receipt.' },
+  { sel: '.db-actions a[href="/battle"]', video: 'battle', title: 'Battle', text: '6v6 against another trainer. Stake test SOL or a card: escrow holds both and pays the winner.' },
   { sel: '[data-tour="launches"]', title: 'Launch a coin', text: 'Start a Pokémon-themed coin. Its trading fees buy the card you pick and keep it on show.' },
   { sel: '.nv-links, .bottom-nav', title: 'Everything else', text: 'Team, friends, the Pokédex, the launchpad and the docs live here. On a phone, tap More.' },
   { sel: '.nv-me, .nv-mobile-me', title: 'Your account', text: 'Settings and sign out. Replay this tour any time from your trainer card.' },

@@ -17,6 +17,10 @@ const nav = (on, who = WHO) => `<header class="nav"><span class="brand"><img src
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 const CX = 960, CY = 520;                 // where the camera puts its focus on the stage
+/* Tour clips (?tour=1): just the task. No title or end card, no captions, and the camera stays close
+   enough that the window always fills the 16:10 cut (stage x 96–1824), so no stage shows round it. */
+const TOUR = new URLSearchParams(location.search).has('tour');
+const CUT = { l: 96, r: 1824, w: 1280, h: 800 };
 const REST = { x: 640, y: 420, s: 1.12 }; // the whole window, centred
 let STAGE, CAM, WIN, CUR, TAP, TTL;
 
@@ -34,7 +38,14 @@ const at = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + 
 /** park el's centre at (x, y) on the stage */
 const place = (el, x, y, extra = {}) => gsap.set(el, { xPercent: -50, yPercent: -50, x, y, ...extra });
 
-const camAt = (p, s) => ({ x: CX - s * p.x, y: CY - s * p.y, scale: s });
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const camAt = (p, s) => {
+  if (TOUR) {
+    s = Math.max(s, 1.36);
+    p = { x: clamp(p.x, (CX - CUT.l) / s, CUT.w - (CUT.r - CX) / s), y: clamp(p.y, CY / s, CUT.h - (1080 - CY) / s) };
+  }
+  return { x: CX - s * p.x, y: CY - s * p.y, scale: s };
+};
 const cam = (tl, t, p, s, d = 1.1, ease = 'power3.inOut') => tl.to(CAM, { ...camAt(p, s), duration: d, ease }, t);
 const rest = (tl, t, d = 1) => cam(tl, t, REST, REST.s, d);
 
@@ -62,6 +73,7 @@ function count(tl, t, el, from, to, d = 0.9, fmt = (v) => Math.round(v).toLocale
 }
 const CAPS = []; // every caption and when it appears: the page lists them beside the film
 function caption(tl, t, text, d = 2.2) {
+  if (TOUR) return;
   CAPS.push({ t: Math.round(t * 100) / 100, text });
   const el = Object.assign(document.createElement('div'), { className: 'cap', innerHTML: `<i></i><span>${text}</span>` });
   STAGE.append(el);
@@ -124,23 +136,34 @@ async function boot() {
   const key = new URLSearchParams(location.search).get('s') ?? 'launches';
   const sc = SCENES[key];
   STAGE = $('#stage'); CAM = $('.cam'); WIN = $('.win'); CUR = $('.cur'); TAP = $('.tap'); TTL = $('.ttl');
-  $('.t-k').innerHTML = [...sc.kanji].map((c) => `<span>${c}</span>`).join('');
-  $('.t-name').textContent = sc.name;
-  $('.t-line').textContent = sc.line;
+  if (TOUR) document.body.classList.add('tour');
+  $('.t-k').innerHTML = [...(sc.kanji ?? '')].map((c) => `<span>${c}</span>`).join('');
+  $('.t-name').textContent = sc.name ?? '';
+  $('.t-line').textContent = sc.line ?? '';
   $('.app').innerHTML = sc.app();
-  $('.fx').innerHTML = sc.fx();
-  TTL.textContent = sc.title;
+  $('.fx').innerHTML = sc.fx?.() ?? '';
+  TTL.textContent = sc.title ?? '';
   // fonts: Google serves the Japanese faces in unicode-range slices, so ask for every glyph on the stage
-  const text = STAGE.innerText + sc.kanji;
+  const text = STAGE.innerText + (sc.kanji ?? '');
   await Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 20px "Shippori Mincho B1"`, text))
     .concat(['400', '500', '700'].map((w) => document.fonts.load(`${w} 20px "Zen Kaku Gothic New"`, text))));
   await document.fonts.ready;
   const tl = gsap.timeline({ paused: true });
   gsap.set(CAM, { autoAlpha: 0 });
-  intro(tl, sc);
-  const end = sc.build(tl);
-  const len = Math.round((end + 1.9) * 10) / 10;
-  outro(tl, end + 0.05, len);
+  let len;
+  if (TOUR) {
+    // a short fade in and out, so the loop point is a breath rather than a cut
+    const end = sc.build(tl);
+    len = Math.round((end + 0.5) * 10) / 10;
+    tl.fromTo(CAM, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: 'power1.out', immediateRender: false }, 0)
+      .to(CAM, { autoAlpha: 0, duration: 0.35, ease: 'power1.in' }, len - 0.35)
+      .set({}, {}, len);
+  } else {
+    intro(tl, sc);
+    const end = sc.build(tl);
+    len = Math.round((end + 1.9) * 10) / 10;
+    outro(tl, end + 0.05, len);
+  }
   await Promise.all($$('img').map(loaded));
   await Promise.all(['washi', 'ring'].map((f) => { const i = new Image(); i.src = `${ART}${f}.webp`; return i.decode().catch(() => {}); }));
   window.__seek = (t) => { tl.seek(t, false); return new Promise((r) => { requestAnimationFrame(() => r(1)); setTimeout(() => r(1), 80); }); };

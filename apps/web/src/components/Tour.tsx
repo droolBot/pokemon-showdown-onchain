@@ -4,12 +4,24 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './tour.css';
 
-/** One stop on the tour. `sel` may list alternatives ("desktop, phone"): the first visible one is lit. No `sel` = centred card. */
-export type TourStep = { sel?: string; title: string; text: string };
+/**
+ * One stop on the tour. `sel` may list alternatives ("desktop, phone"): the first visible one is lit.
+ * No `sel` = nothing lit, text centred. `video` = one of the clips in /media/tour (rendered by
+ * scripts/video/render.mjs --tour): the task being done, silent, looping.
+ */
+export type TourStep = { sel?: string; title: string; text: string; video?: 'faucet' | 'team' | 'buy' | 'battle' };
+const V = 1; // bump after re-rendering the clips: /media is cached as immutable
 
-type Box = { top: number; left: number; width: number; height: number };
-const PAD = 8; // breathing room around the lit element
-const GAP = 14; // between the lit element and the card
+type Box = { x: number; y: number; w: number; h: number };
+const PAD = 10; // breathing room around the lit element
+const GAP = 18; // between the lit element and the words
+
+/** The part of the screen not under the sticky nav or the phone's bottom bar. */
+function safeArea() {
+  const nav = document.querySelector('.nav')?.getBoundingClientRect();
+  const bar = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+  return { top: Math.max(nav && nav.height ? nav.bottom : 0, 0) + 12, bottom: (bar && bar.height ? bar.top : window.innerHeight) - 12 };
+}
 
 function find(sel?: string): Element | null {
   if (!sel) return null;
@@ -21,58 +33,73 @@ function find(sel?: string): Element | null {
 }
 
 /**
- * A first-visit walkthrough: darkens the page and lights one element at a time with a line or two
- * about it. The spotlight is one fixed box whose huge box-shadow is the dark; a transparent layer
- * over everything keeps the page from being clicked mid-tour.
+ * A first-visit walkthrough. The page dims and one element at a time stays lit, with a line or two
+ * beside it. A click or tap anywhere moves on; Esc ends it. The dim is an SVG mask whose hole is
+ * blurred, so the light has a soft edge instead of an outline.
  */
 export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
-  const [card, setCard] = useState<{ top: number; left: number } | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; cut?: number } | null>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const step = steps[i];
   const last = i === steps.length - 1;
+  const next = () => (last ? onClose() : setI(i + 1));
 
   useEffect(() => { if (open) setI(0); }, [open]);
 
-  // Bring the step's element into view once, then follow it every frame (scrolling, resizing, late layout).
+  // Follow the lit element every frame (scrolling, resizing, late layout).
   useEffect(() => {
     if (!open) return;
-    const smooth = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 961px)').matches;
-    find(step?.sel)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
-    nextRef.current?.focus({ preventScroll: true });
     let raf = 0;
     const tick = () => {
-      const el = find(step?.sel);
-      const r = el?.getBoundingClientRect();
-      const b = r ? { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 } : null;
-      setBox((p) => (p && b && p.top === b.top && p.left === b.left && p.width === b.width && p.height === b.height) || (!p && !b) ? p : b);
+      const r = find(step?.sel)?.getBoundingClientRect();
+      const b = r ? { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 } : null;
+      setBox((p) => ((p && b && p.x === b.x && p.y === b.y && p.w === b.w && p.h === b.h) || (!p && !b) ? p : b));
       raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);
   }, [open, step?.sel]);
 
-  // Card below the element if it fits, else above, else centred; always inside the screen.
+  // Once per step: scroll so the element and its words fit between the top nav and the phone's bottom bar.
+  const scrolled = useRef(-1);
   useLayoutEffect(() => {
-    const c = cardRef.current;
-    if (!open || !c) return;
-    const vw = window.innerWidth, vh = window.innerHeight, h = c.offsetHeight, w = c.offsetWidth;
-    let top = (vh - h) / 2, left = (vw - w) / 2;
+    const t = textRef.current, el = find(step?.sel);
+    if (!open || !t || scrolled.current === i) return;
+    scrolled.current = i;
+    if (!el) return;
+    const { top: lo, bottom: hi } = safeArea();
+    const r = el.getBoundingClientRect(), eh = r.height + PAD * 2, need = eh + GAP + t.offsetHeight, room = hi - lo;
+    const at = need <= room ? lo + (room - need) / 2 : lo; // too tall for both: its top under the nav, words over the rest
+    window.scrollTo({ top: window.scrollY + r.top - PAD - at, behavior: 'auto' });
+  }, [open, i, step?.sel]);
+  useEffect(() => { if (!open) scrolled.current = -1; }, [open]);
+
+  // Words below the element if they fit, else above, else beside it, else at the bottom; always on screen.
+  useLayoutEffect(() => {
+    const t = textRef.current;
+    if (!open || !t) return;
+    const vw = window.innerWidth, vh = window.innerHeight, h = t.offsetHeight, w = t.offsetWidth;
+    const { top: lo, bottom: hi } = safeArea();
+    const clampX = (x: number) => Math.min(Math.max(x, 16), vw - w - 16);
+    const clampY = (y: number) => Math.min(Math.max(y, lo), hi - h);
+    let top = (vh - h) / 2, left = (vw - w) / 2, cut: number | undefined;
     if (box) {
-      if (box.top + box.height + GAP + h < vh - 8) top = box.top + box.height + GAP;
-      else if (box.top - GAP - h > 8) top = box.top - GAP - h;
-      left = Math.min(Math.max(box.left + box.width / 2 - w / 2, 12), vw - w - 12);
+      if (box.y + box.h + GAP + h <= hi) { top = box.y + box.h + GAP; left = clampX(box.x); }
+      else if (box.y - GAP - h >= lo) { top = box.y - GAP - h; left = clampX(box.x); }
+      else if (box.x + box.w + GAP + w <= vw - 16) { left = box.x + box.w + GAP; top = clampY(box.y); }
+      else if (box.x - GAP - w >= 16) { left = box.x - GAP - w; top = clampY(box.y); }
+      else { left = clampX(box.x); top = hi - h; cut = top - GAP; }
     }
-    setCard((p) => (p && p.top === top && p.left === left ? p : { top, left }));
+    setPos((p) => (p && p.top === top && p.left === left && p.cut === cut ? p : { top, left, cut }));
   }, [open, box, i]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') setI((n) => Math.min(n + 1, steps.length - 1));
+      else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setI((n) => (n + 1 < steps.length ? n + 1 : (onClose(), n))); }
       else if (e.key === 'ArrowLeft') setI((n) => Math.max(n - 1, 0));
     };
     window.addEventListener('keydown', onKey);
@@ -80,24 +107,29 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   }, [open, onClose, steps.length]);
 
   if (!open || !step || typeof document === 'undefined') return null;
-  const hole = box ?? { top: window.innerHeight / 2, left: window.innerWidth / 2, width: 0, height: 0 };
 
   return createPortal(
-    <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
-      <div className="tour-block" />
-      <div className={`tour-hole${box ? '' : ' is-none'}`} style={hole} aria-hidden />
-      <div ref={cardRef} className="tour-card" style={card ?? { visibility: 'hidden' }}>
-        <p className="tour-count">{i + 1} of {steps.length}</p>
+    <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" onClick={next}>
+      <svg className="tour-dim" aria-hidden>
+        <defs>
+          <filter id="tour-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" /></filter>
+          <mask id="tour-mask">
+            <rect width="100%" height="100%" fill="#fff" />
+            {box && <rect x={box.x} y={box.y} width={box.w} height={Math.max(Math.min(box.h, (pos?.cut ?? Infinity) - box.y), 0)} rx="18" fill="#000" filter="url(#tour-soft)" />}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" mask="url(#tour-mask)" />
+      </svg>
+      <div key={i} ref={textRef} className={`tour-words${step.video ? ' has-video' : ''}`} style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}>
+        {step.video && (
+          <video className="tour-video" autoPlay muted loop playsInline poster={`/media/tour/${step.video}.webp?v=${V}`} aria-hidden>
+            <source src={`/media/tour/${step.video}.av1.mp4?v=${V}`} type='video/mp4; codecs="av01.0.05M.08"' />
+            <source src={`/media/tour/${step.video}.mp4?v=${V}`} type="video/mp4" />
+          </video>
+        )}
         <h2 id="tour-title">{step.title}</h2>
         <p id="tour-text">{step.text}</p>
-        <div className="tour-actions">
-          {!last && <button type="button" className="tour-skip" onClick={onClose}>Skip tour</button>}
-          {i > 0 && <button type="button" className="btn secondary sm" onClick={() => setI(i - 1)}>Back</button>}
-          <button ref={nextRef} type="button" className="btn accent sm" onClick={() => (last ? onClose() : setI(i + 1))}>
-            {last ? 'Start playing' : 'Next'}
-          </button>
-        </div>
-        <div className="tour-dots" aria-hidden>{steps.map((_, n) => <span key={n} className={n === i ? 'is-on' : undefined} />)}</div>
+        <p className="tour-hint">{last ? 'Tap anywhere to start' : 'Tap anywhere to continue'}</p>
       </div>
     </div>,
     document.body,
