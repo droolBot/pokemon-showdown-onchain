@@ -15,24 +15,27 @@ export function BackendBanner() {
 
   useEffect(() => {
     let cancelled = false;
+    let strikes = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // Only the server saying "down" twice in a row shows the banner. A slow or dropped request
+    // (a far-away server, a flaky connection) says nothing about the database, so it is ignored.
     const check = () => {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3_000);
-      fetch('/api/health', { signal: ctrl.signal })
+      fetch('/api/health', { signal: AbortSignal.timeout(15_000) })
         .then((r) => r.json() as Promise<Health>)
         .then((h) => {
-          if (!cancelled) setHealth(h);
+          if (cancelled) return;
+          if (h.ok) { strikes = 0; setHealth(h); }
+          else if (++strikes >= 2) setHealth(h);
+          else retry = setTimeout(check, 10_000);
         })
-        .catch(() => {
-          if (!cancelled) setHealth({ ok: false, postgres: false, redis: false });
-        })
-        .finally(() => clearTimeout(t));
+        .catch(() => {});
     };
     check();
     const id = setInterval(check, 60_000);
     return () => {
       cancelled = true;
       clearInterval(id);
+      clearTimeout(retry);
     };
   }, []);
 
