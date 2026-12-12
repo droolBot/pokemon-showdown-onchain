@@ -5,7 +5,7 @@
   width: 0;
   height: 0;
   pointer-events: none;
-  z-index: 9999;
+  z-index: 2147483647; /* above everything, incl. the Privy sign-in window (999999) */
   transform: translate(-50%, -50%);
 }
 
