@@ -1,21 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Pokeball } from '@/components/Pokeball';
 import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/motion';
-import { useNetwork, useSession } from '@/components/Providers';
+import { PrivySlot, useNetwork, useSession } from '@/components/Providers';
 import { WalletPicker } from '@/components/WalletPicker';
 
 // Privy (email, Google, wallets) only when the app has a Privy app id; else wallet sign-in alone.
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
-const PrivyLogin = dynamic(() => import('@/components/PrivyLogin'), {
-  ssr: false,
-  loading: () => <button type="button" className="btn accent block" disabled>Continue with email, Google or a wallet</button>,
-});
 
 const FEATURES = [
   { ico: 'cards', h: 'Your cards fight', p: 'Each Pokémon card cNFT in your wallet battles as that Pokémon.' },
@@ -28,6 +23,7 @@ export function LoginHero() {
   const { pubkey, signedIn, signingIn, pending } = useSession();
   const { wallet, connected } = useWallet();
   const network = useNetwork();
+  const privySlot = useContext(PrivySlot);
   const [open, setOpen] = useState(false);
 
   const label = signingIn
@@ -74,7 +70,7 @@ export function LoginHero() {
 
             {PRIVY_APP_ID && !signedIn && (
               <div style={{ marginTop: 18 }}>
-                <PrivyLogin appId={PRIVY_APP_ID} />
+                <div ref={privySlot} />{/* Privy (mounted app-wide in Providers) renders its button here */}
                 <p className="muted" style={{ margin: '18px 0 0', fontSize: 12, textAlign: 'center' }}>or sign in with your wallet directly</p>
               </div>
             )}

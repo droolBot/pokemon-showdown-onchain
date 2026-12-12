@@ -1,52 +1,113 @@
 'use client';
 
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import { PrivyProvider, getIdentityToken, useLogin, usePrivy, useUser, type User } from '@privy-io/react-auth';
-import { toSolanaWalletConnectors } from '@privy-io/react-auth/solana';
+import { createPortal } from 'react-dom';
+import { PrivyProvider, getIdentityToken, useLogin, usePrivy, useUser, type PrivyClientConfig, type User } from '@privy-io/react-auth';
+import { toSolanaWalletConnectors, useWallets } from '@privy-io/react-auth/solana';
+import { useWallet } from '@solana/wallet-adapter-react';
+import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import { apiClient } from '@/lib/api';
-import { PRIVY_LOGOUT_KEY, useSession } from '@/components/Providers';
+import { endpointForCluster } from '@/lib/clientConfig';
+import { PrivyWalletName, privyWallet } from '@/lib/privyWallet';
+import { PRIVY_LOGOUT_KEY, useNetwork, useSession } from '@/components/Providers';
+
+// module scope: built once (this module only loads in the browser), not on every render
+const CONFIG: PrivyClientConfig = {
+  loginMethods: ['email', 'google', 'wallet'],
+  appearance: { walletChainType: 'solana-only', theme: '#f8f4ec', accentColor: '#c8351d', landingHeader: 'Sign in or sign up' },
+  externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) } },
+  embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
+  // Privy's transaction prompt reads the chain through these (the app's RPC proxy)
+  solana: {
+    rpcs: {
+      'solana:devnet': {
+        rpc: createSolanaRpc(endpointForCluster('devnet')),
+        rpcSubscriptions: createSolanaRpcSubscriptions('wss://api.devnet.solana.com'),
+      },
+      'solana:mainnet': {
+        rpc: createSolanaRpc(endpointForCluster('mainnet-beta')),
+        rpcSubscriptions: createSolanaRpcSubscriptions('wss://api.mainnet-beta.solana.com'),
+      },
+    },
+  },
+};
 
 /**
- * Sign in with email (one-time code), Google, or a Solana wallet through Privy. A user with no
- * wallet gets a Privy embedded Solana wallet; the Privy session is then swapped for the app's own
- * session for that wallet (/api/auth/privy). Loaded on /login only, and only when the app has a
- * Privy app id (NEXT_PUBLIC_PRIVY_APP_ID).
+ * Privy, app-wide: sign in with email (one-time code), Google, or a Solana wallet, and sign
+ * transactions with the user's Privy wallet. A user with no wallet gets a Privy embedded Solana
+ * wallet; the Privy session is swapped for the app's own session for that wallet (/api/auth/privy).
+ * The sign-in button renders into the /login page's slot; the wallet bridge hands the Privy
+ * wallet to wallet-adapter (lib/privyWallet.ts). Loaded only when NEXT_PUBLIC_PRIVY_APP_ID is set.
  */
-export default function PrivyLogin({ appId }: { appId: string }) {
+export default function PrivyLogin({ appId, slot }: { appId: string; slot: HTMLElement | null }) {
   return (
-    <PrivyBoundary>
-      <PrivyProvider
-        appId={appId}
-        config={{
-          loginMethods: ['email', 'google', 'wallet'],
-          appearance: { walletChainType: 'solana-only', theme: '#f8f4ec', accentColor: '#c8351d', landingHeader: 'Sign in or sign up' },
-          externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) } },
-          embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
-        }}
-      >
-        <PrivyButton />
+    <PrivyBoundary slot={slot}>
+      <PrivyProvider appId={appId} config={CONFIG}>
+        <WalletBridge />
+        {slot && createPortal(<PrivyButton />, slot)}
       </PrivyProvider>
     </PrivyBoundary>
   );
 }
 
-/** A Privy failure (a wrong app id, its SDK throwing) hides this button, never the wallet sign-in below it. */
-class PrivyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** A Privy failure (a wrong app id, its SDK throwing) hides the Privy button, never the wallet sign-in. */
+class PrivyBoundary extends Component<{ slot: HTMLElement | null; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   override componentDidCatch(error: unknown) {
-    console.warn('Privy sign-in unavailable:', error);
+    console.warn('Privy unavailable:', error);
   }
   override render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <p className="muted" style={{ fontSize: 13, textAlign: 'center', margin: 0 }}>
-        Email and Google sign-in is unavailable right now. Use your wallet below.
-      </p>
-    );
+    const { slot } = this.props;
+    return slot
+      ? createPortal(
+          <p className="muted" style={{ fontSize: 13, textAlign: 'center', margin: 0 }}>
+            Email and Google sign-in is unavailable right now. Use your wallet below.
+          </p>,
+          slot,
+        )
+      : null;
   }
+}
+
+/**
+ * Hands the Privy wallet that holds the session (embedded, or one Privy connected) to the
+ * wallet-adapter as the "Privy" wallet, selects it, and ends the Privy session on app sign-out.
+ */
+function WalletBridge() {
+  const { ready, authenticated, logout } = usePrivy();
+  const { wallets } = useWallets();
+  const { pubkey, signedIn, token } = useSession();
+  const { wallet, connected, select } = useWallet();
+  const chain = useNetwork()?.cluster === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
+  const mine = signedIn ? wallets.find((w) => w.address === pubkey) : undefined;
+
+  useEffect(() => {
+    privyWallet.setSigner(
+      mine
+        ? {
+            address: mine.address,
+            sign: async (transaction) => (await mine.signTransaction({ transaction, chain })).signedTransaction,
+          }
+        : null,
+    );
+  }, [mine, chain]);
+
+  useEffect(() => {
+    if (mine && !connected && wallet?.adapter.name !== PrivyWalletName) select(PrivyWalletName);
+  }, [mine, connected, wallet, select]);
+
+  // the app signed out (here or before Privy last loaded): end the Privy session too
+  useEffect(() => {
+    if (!ready || token || !window.localStorage.getItem(PRIVY_LOGOUT_KEY)) return;
+    window.localStorage.removeItem(PRIVY_LOGOUT_KEY);
+    if (authenticated) void logout();
+  }, [ready, authenticated, token, logout]);
+
+  return null;
 }
 
 /** The user's linked Solana wallets (embedded or external). */
@@ -54,7 +115,7 @@ const solanaWallets = (user: User | null) =>
   (user?.linkedAccounts ?? []).flatMap((a) => (a.type === 'wallet' && a.chainType === 'solana' ? [a.address] : []));
 
 function PrivyButton() {
-  const { ready, authenticated, user, getAccessToken, logout } = usePrivy();
+  const { ready, authenticated, user, getAccessToken } = usePrivy();
   const { refreshUser } = useUser();
   const { adopt } = useSession();
   const [want, setWant] = useState(false);
@@ -67,13 +128,6 @@ function PrivyButton() {
       if (e !== 'exited_auth_flow') setError('Sign-in did not finish. Try again.');
     },
   });
-
-  // the app signed out since Privy last ran here: end the Privy session too
-  useEffect(() => {
-    if (!ready || !window.localStorage.getItem(PRIVY_LOGOUT_KEY)) return;
-    window.localStorage.removeItem(PRIVY_LOGOUT_KEY);
-    if (authenticated) void logout();
-  }, [ready, authenticated, logout]);
 
   const wallet = solanaWallets(user)[0] ?? null;
   // Signed in with Privy and a Solana wallet exists (an embedded one appears shortly after a

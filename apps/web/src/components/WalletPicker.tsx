@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletReadyState } from '@solana/wallet-adapter-base';
 import { useSession } from '@/components/Providers';
+import { PrivyWalletName } from '@/lib/privyWallet';
 import './wallet-picker.css';
 
 /** Suggested when the browser doesn't have them. */
@@ -18,7 +19,8 @@ const GET = [
  * the Wallet Standard). Picking one connects it, then asks it to sign the sign-in message.
  */
 export function WalletPicker({ onClose }: { onClose: () => void }) {
-  const { wallets, wallet, connected } = useWallet();
+  const { wallets: all, wallet, connected } = useWallet();
+  const wallets = all.filter((w) => w.adapter.name !== PrivyWalletName); // signs for Privy sign-ins only
   const { login, pending, signingIn, error } = useSession();
   const ref = useRef<HTMLDivElement>(null);
 

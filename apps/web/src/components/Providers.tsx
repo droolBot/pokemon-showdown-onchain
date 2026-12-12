@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
   useEffect,
@@ -9,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { ConnectionProvider, WalletProvider, useWallet } from '@solana/wallet-adapter-react';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import type { WalletError, WalletName } from '@solana/wallet-adapter-base';
@@ -19,6 +22,7 @@ import { clientConfig, endpointForCluster } from '@/lib/clientConfig';
 import { activeWallet, apiClient, clearToken, getToken, setActiveWallet, setToken, type DasNetwork } from '@/lib/api';
 import { warmSessionCaches } from '@/lib/clientCache';
 import { DAS_SETTINGS_CHANGED, readNetworkChangeDetail } from '@/lib/networkEvents';
+import { privyWallet } from '@/lib/privyWallet';
 import '@solana/wallet-adapter-react-ui/styles.css';
 
 /* ---------------- network (data source / cluster) ---------------- */
@@ -51,8 +55,23 @@ interface SessionCtx {
   error: string | null;
 }
 
-/** Set on sign-out; the Privy login widget logs Privy out too when it sees it. */
+/** Set on sign-out; Privy logs out too when it sees it. */
 export const PRIVY_LOGOUT_KEY = 'battler_privy_logout';
+/** The wallet whose session came from Privy: Privy loads on every page for it, to sign. */
+const PRIVY_SESSION_KEY = 'battler_privy_session';
+
+// Privy (email, Google, embedded wallets) only when the app has a Privy app id.
+const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
+// a chunk that fails to load must not take the app down: wallet sign-in stays
+const PrivyLogin = lazy(() =>
+  import('@/components/PrivyLogin').catch((e: unknown) => {
+    console.warn('Privy unavailable:', e);
+    return { default: () => <></> };
+  }),
+);
+
+/** /login hands its Privy button slot here; Privy renders the button into it. */
+export const PrivySlot = createContext<(el: HTMLElement | null) => void>(() => {});
 
 const SessionContext = createContext<SessionCtx>({
   pubkey: null,
@@ -85,6 +104,8 @@ function SessionProvider({ children }: { children: ReactNode }) {
   const [signingIn, setSigningIn] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [privySlot, setPrivySlot] = useState<HTMLElement | null>(null);
+  const [privyOn, setPrivyOn] = useState(false);
   const connectedPk = publicKey?.toBase58() ?? null;
 
   // On load, resume the last wallet's session; when a wallet connects (or the user switches
@@ -157,14 +178,16 @@ function SessionProvider({ children }: { children: ReactNode }) {
     void import('@/lib/clientCache').then(({ clientCache }) => clientCache.clearAll());
     clearToken();
     setTok(null);
-    // a Privy session lives in Privy's own storage: the login page ends it next time it loads Privy
+    // a Privy session lives in Privy's own storage: Privy ends it when it sees this
     window.localStorage.setItem(PRIVY_LOGOUT_KEY, '1');
+    window.localStorage.removeItem(PRIVY_SESSION_KEY);
     void disconnect();
   }, [disconnect]);
 
   const adopt = useCallback(
     (pk: string, jwt: string) => {
       setToken(pk, jwt);
+      window.localStorage.setItem(PRIVY_SESSION_KEY, pk);
       setActive(pk);
       setTok(jwt);
       setError(null);
@@ -175,13 +198,28 @@ function SessionProvider({ children }: { children: ReactNode }) {
     [connectedPk, disconnect],
   );
 
+  // Load Privy on /login, and on every page for a Privy session (its wallet signs through Privy).
+  // Wallet-only users never load it anywhere else.
+  useEffect(() => {
+    if (PRIVY_APP_ID && (privySlot || (token && active && window.localStorage.getItem(PRIVY_SESSION_KEY) === active))) setPrivyOn(true);
+  }, [privySlot, token, active]);
+
   const pubkey = connectedPk ?? (token ? active : null);
   const value = useMemo<SessionCtx>(
     () => ({ pubkey, token, signedIn: !!token, signingIn, signIn, login, pending, signOut, adopt, error }),
     [pubkey, token, signingIn, signIn, login, pending, signOut, adopt, error],
   );
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      <PrivySlot.Provider value={setPrivySlot}>{children}</PrivySlot.Provider>
+      {privyOn && (
+        <Suspense fallback={privySlot && createPortal(<button type="button" className="btn accent block" disabled>Continue with email, Google or a wallet</button>, privySlot)}>
+          <PrivyLogin appId={PRIVY_APP_ID} slot={privySlot} />
+        </Suspense>
+      )}
+    </SessionContext.Provider>
+  );
 }
 
 const NETWORK_CACHE_KEY = 'battler_network';
@@ -211,7 +249,10 @@ function persistNetworkCache(n: NetworkInfo): void {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
+  const wallets = useMemo(
+    () => [new PhantomWalletAdapter(), new SolflareWalletAdapter(), ...(PRIVY_APP_ID ? [privyWallet] : [])],
+    [],
+  );
   // Same value on the server and the first client render (the sessionStorage
   // cache is browser-only — reading it here caused a hydration mismatch on every
   // page: server "MAINNET" vs client "DEVNET"). The cache is applied post-mount.
