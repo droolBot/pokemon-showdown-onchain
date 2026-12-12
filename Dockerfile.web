@@ -13,6 +13,8 @@ COPY db ./db
 RUN pnpm install --frozen-lockfile
 # NEXT_PUBLIC_* build-time vars come from Railway service variables (injected
 # into the build). Runtime-config (/api/config, /api/rpc) covers WS + RPC URLs.
+# Railway passes a service variable into a Docker build only when it is declared as an ARG.
+ARG NEXT_PUBLIC_PRIVY_APP_ID
 RUN pnpm --filter @battler/web build
 
 ENV NODE_ENV=production
