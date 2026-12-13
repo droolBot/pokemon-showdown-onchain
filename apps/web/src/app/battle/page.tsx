@@ -126,7 +126,7 @@ export default function BattlePage() {
         setBattleWsUrl(url);
         if (!url) {
           setStatus(
-            'Battle server offline — deploy apps/battle-service (see render.yaml) and set BATTLE_WS_PUBLIC_URL on Vercel.',
+            'The battle server is offline. Try again in a minute.',
           );
         }
       })
@@ -192,7 +192,7 @@ export default function BattlePage() {
       const isNew = challengeIdRef.current !== active.challengeId;
       applyNegotiation(active, myPubkey);
       if (isNew) {
-        setStatus(iAmChallenger.current ? 'Challenge sent — waiting for the opponent…' : 'Incoming challenge — review terms below');
+        setStatus(iAmChallenger.current ? 'Challenge sent. Waiting for the opponent…' : 'Incoming challenge. Review terms below');
       }
     } catch {
       /* battle page works without poll */
@@ -270,7 +270,7 @@ export default function BattlePage() {
     const conn = connRef.current;
     if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
     try {
-      setStatus(`Staking ${(lamports / 1e9).toFixed(3)} SOL — approve in your wallet…`);
+      setStatus(`Staking ${(lamports / 1e9).toFixed(3)} SOL. Approve in your wallet…`);
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
       const tx = new Transaction({ feePayer: w.publicKey, blockhash, lastValidBlockHeight }).add(
         SystemProgram.transfer({ fromPubkey: w.publicKey, toPubkey: new PublicKey(escrow), lamports }),
@@ -279,14 +279,14 @@ export default function BattlePage() {
       // Report straight away — the server verifies on-chain itself (and keeps
       // polling), so a slow/timed-out confirm here can't strand a paid stake.
       socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
-      const confirming = 'Stake sent — confirming on-chain…';
+      const confirming = 'Stake sent. Confirming on-chain…';
       setStatus(confirming);
       await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed').catch(() => {});
       // the server's own verdict (wager:deposit-update) may already be showing — keep it
-      setStatus((s) => (s === confirming ? 'Stake sent — waiting for your opponent…' : s));
+      setStatus((s) => (s === confirming ? 'Stake sent. Waiting for your opponent…' : s));
     } catch (e) {
       const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake — wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
     }
   }, []);
 
@@ -296,14 +296,14 @@ export default function BattlePage() {
     const conn = connRef.current;
     if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
     try {
-      setStatus('Putting your card in escrow — approve in your wallet…');
+      setStatus('Putting your card in escrow. Approve in your wallet…');
       const tx = Transaction.from(Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0)));
       const sig = await w.sendTransaction(tx, conn);
       socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
-      setStatus('Card sent — confirming it is in escrow…');
+      setStatus('Card sent. Confirming it is in escrow…');
     } catch (e) {
       const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake — wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
     }
   }, []);
 
@@ -313,18 +313,18 @@ export default function BattlePage() {
     const conn = connRef.current;
     if (!w.publicKey || !w.sendTransaction) { setWonderBusy(false); setStatus('Connect your wallet first.'); return; }
     try {
-      setStatus('Sending your card to escrow — approve in your wallet…');
+      setStatus('Sending your card to escrow. Approve in your wallet…');
       const raw = Uint8Array.from(atob(p.txBase64), (c) => c.charCodeAt(0));
       const tx = Transaction.from(raw);
       const sig = await w.sendTransaction(tx, conn);
       // Server polls escrow custody itself — report now so a slow confirm can't
       // leave the card sitting in escrow unqueued.
       socketRef.current?.emit('wonder:join', { assetId: p.assetId, signature: sig });
-      setStatus('Card sent to escrow — entering the Wonder Trade queue…');
+      setStatus('Card sent to escrow. Entering the Wonder Trade queue…');
     } catch (e) {
       setWonderBusy(false);
       const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the deposit — Wonder Trade cancelled.' : 'Deposit failed: ' + m);
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the deposit. Wonder Trade cancelled.' : 'Deposit failed: ' + m);
     }
   }, []);
 
@@ -354,7 +354,7 @@ export default function BattlePage() {
     });
 
     socket.on('connect_error', () => {
-      setStatus('Cannot reach battle server — is apps/battle-service running?');
+      setStatus("Can't reach the battle server. Try again in a minute.");
     });
     socket.on('queue:waiting', () => setStatus('Searching for an opponent…'));
     socket.on('battle:matched', (p) => {
@@ -405,7 +405,7 @@ export default function BattlePage() {
         setStatus(`Negotiation ${p.status.toLowerCase()}`);
         setTimeout(() => { setNego(null); setChallengeId(null); }, 1800);
       } else {
-        setStatus(iAmChallenger.current ? 'Challenge sent — waiting for the opponent…' : 'Incoming challenge — review terms below');
+        setStatus(iAmChallenger.current ? 'Challenge sent. Waiting for the opponent…' : 'Incoming challenge. Review terms below');
       }
     });
     socket.on('negotiation:locked', (p) => {
@@ -414,7 +414,7 @@ export default function BattlePage() {
       setRoomId(p.roomId);
       setNego(null); setChallengeId(null);
       resetBattleState();
-      setStatus('Terms locked — battle starting…');
+      setStatus('Terms locked. Battle starting…');
       flashVs();
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
@@ -429,8 +429,8 @@ export default function BattlePage() {
     });
     socket.on('wager:deposit-update', (p) => {
       if (p.message) setStatus('Stake not accepted: ' + p.message);
-      else if (p.bothDeposited) setStatus('Both staked — battle starting…');
-      else if (p.youDeposited) setStatus('Stake confirmed — waiting for your opponent…');
+      else if (p.bothDeposited) setStatus('Both staked. Battle starting…');
+      else if (p.youDeposited) setStatus('Stake confirmed. Waiting for your opponent…');
     });
 
     // ---- Wonder Trade ----
@@ -439,8 +439,8 @@ export default function BattlePage() {
       setWonderBusy(false);
       setWonderState(p);
       if (p.status === 'error') setStatus('Wonder Trade: ' + (p.message ?? 'error'));
-      else if (p.status === 'queued') setStatus('Card in escrow — waiting for a trade partner…');
-      else if (p.status === 'matched') setStatus('Wonder Trade complete — you got a new card!');
+      else if (p.status === 'queued') setStatus('Card in escrow. Waiting for a trade partner…');
+      else if (p.status === 'matched') setStatus('Wonder Trade complete. You got a new card!');
       else if (p.status === 'refunded') setStatus('Your card was returned to your wallet.');
     });
 
@@ -462,7 +462,7 @@ export default function BattlePage() {
     if (team.assetIds.length === 0) { setStatus('Build a team first (Team tab)'); return; }
     const wager = buildWager();
     if (!wager) { setStatus('Set a valid SOL stake first.'); return; }
-    if (wager.type === 'card') { setStatus('Card stakes need a specific opponent — switch to “Challenge a trainer”.'); return; }
+    if (wager.type === 'card') { setStatus('Card stakes need a specific opponent. Switch to “Challenge a trainer”.'); return; }
     resetBattleState();
     setActiveWager(wager);
     setSearching(true);
@@ -502,7 +502,7 @@ export default function BattlePage() {
       setChallengeId(id);
       setNego({ status: 'PENDING', wager, challengerAccepted: false, challengeeAccepted: false });
       socket.emit('negotiation:propose', { challengeId: id, wager });
-      setStatus('Challenge sent — waiting for the opponent…');
+      setStatus('Challenge sent. Waiting for the opponent…');
     } catch (e) {
       setStatus(e instanceof Error ? e.message : 'Challenge failed');
     } finally {
@@ -520,7 +520,7 @@ export default function BattlePage() {
   function acceptTerms() {
     if (!socketRef.current || !challengeId) return;
     socketRef.current.emit('negotiation:accept', { challengeId });
-    setStatus('Accepted — waiting for the opponent…');
+    setStatus('Accepted. Waiting for the opponent…');
   }
   function rejectTerms() {
     if (!socketRef.current || !challengeId) return;
@@ -696,7 +696,7 @@ export default function BattlePage() {
               <h3 style={{ margin: 0 }}>Team Preview</h3>
               <span className="badge accent">Choose your lead</span>
             </div>
-            <p className="muted" style={{ margin: 0, fontSize: 13 }}>Click a Pokémon to send it out first — the rest follow in order.</p>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>Click a Pokémon to send it out first. The rest follow in order.</p>
             <div className="tp-section">
               <div className="tp-label">Your team</div>
               <div className="tp-row">

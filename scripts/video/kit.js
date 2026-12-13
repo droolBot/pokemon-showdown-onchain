@@ -145,7 +145,7 @@ async function boot() {
   TTL.textContent = sc.title ?? '';
   // fonts: Google serves the Japanese faces in unicode-range slices, so ask for every glyph on the stage
   const text = STAGE.innerText + (sc.kanji ?? '');
-  await Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 20px "Shippori Mincho B1"`, text))
+  await Promise.all([document.fonts.load(`400 20px "Potta One"`, text)]
     .concat(['400', '500', '700'].map((w) => document.fonts.load(`${w} 20px "Zen Kaku Gothic New"`, text))));
   await document.fonts.ready;
   const tl = gsap.timeline({ paused: true });

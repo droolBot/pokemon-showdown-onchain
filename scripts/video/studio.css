@@ -1,16 +1,17 @@
-/* Feature film studio: the app's v5 tokens (washi + sumi + shu, Mincho + Zen Kaku), a 1920×1080 stage,
+/* Feature film studio: the app's v5 tokens (washi + sumi + shu, Potta One + Zen Kaku), a 1920×1080 stage,
    a 1280×800 app window with a camera, and the full-frame explainer shots (.fx). */
 :root {
   --bg: #ece6d8; --sheet: #f8f4ec; --subtle: #f2ede2; --sunken: #e4dccb;
   --line: rgba(58, 44, 26, 0.14); --line2: rgba(58, 44, 26, 0.24);
   --ink: #1f1b17; --text: #3a332b; --mute: #6c6356; --faint: #998e7e;
   --shu: #c8351d; --shu2: #a5290f; --shusoft: #f1dcd2; --ai: #2c4f86; --green: #3c6a4a; --greensoft: #dfe6d9;
-  --m: 'Shippori Mincho B1', 'Yu Mincho', serif; --g: 'Zen Kaku Gothic New', 'Yu Gothic', sans-serif;
+  --m: 'Potta One', 'Yu Gothic', sans-serif; --g: 'Zen Kaku Gothic New', 'Yu Gothic', sans-serif;
   --paper: url(../../apps/web/public/art/washi.webp);
   --e2: 0 1px 2px rgba(64, 46, 22, 0.07), 0 14px 30px -18px rgba(64, 46, 22, 0.34);
   --e3: 0 2px 6px rgba(64, 46, 22, 0.08), 0 34px 70px -30px rgba(64, 46, 22, 0.45);
 }
 * { box-sizing: border-box; }
+html { font-synthesis: none; }
 html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
 p, h1, h2, h3, ul { margin: 0; }
 img { display: block; }

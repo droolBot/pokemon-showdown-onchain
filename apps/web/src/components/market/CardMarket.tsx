@@ -85,7 +85,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
       const tx = Transaction.from(Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0)));
       // The vault already signed its half — don't touch the blockhash.
       const sig = await sendTransaction(tx, connection);
-      onToast({ kind: 'good', text: 'Approved — payment and card move in one transaction…' });
+      onToast({ kind: 'good', text: 'Approved. Payment and card move in one transaction…' });
       await waitForConfirmation(connection, sig);
       let done = false;
       for (let i = 0; i < 4 && !done; i++) {
@@ -109,7 +109,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
         text: /user rejected|rejected the request/i.test(m)
           ? 'You declined the transaction.'
           : /failed on-chain/i.test(m)
-            ? 'The transaction failed on-chain — nothing was charged.'
+            ? 'The transaction failed on-chain. Nothing was charged.'
             : m,
       });
     } finally {
@@ -146,7 +146,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
         <input
           className="input cm-search"
           type="search"
-          placeholder="Search a Pokémon — Charizard, Pikachu, Mewtwo…"
+          placeholder="Search a Pokémon: Charizard, Pikachu, Mewtwo…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="Search cards"
@@ -179,7 +179,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
           {Array.from({ length: 4 }, (_, i) => <div key={i} className="market-card skeleton" style={{ minHeight: 280 }} />)}
         </div>
       ) : offers.length === 0 ? (
-        <p className="muted">{q.trim().length < 2 ? 'No player listings yet — search a Pokémon to see every card.' : 'No cards found.'}</p>
+        <p className="muted">{q.trim().length < 2 ? 'No player listings yet. Search a Pokémon to see every card.' : 'No cards found.'}</p>
       ) : (
         <div className="market-grid">
           {offers.map((o) => (
@@ -220,8 +220,8 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
             <div className="cm-row" key={s.signature}>
               <span className="cm-row-name">{s.name}</span>
               <span>{sol(s.lamports)} ◎</span>
-              <span className="muted">{s.kind === 'player' ? 'from a player' : 'house print'} → {short(s.buyer)}</span>
-              <a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer">tx ↗</a>
+              <span className="muted">{s.kind === 'player' ? 'from a player' : 'new print'} to {short(s.buyer)}</span>
+              <a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer">View</a>
             </div>
           ))}
         </Panel>

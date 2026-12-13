@@ -16,9 +16,9 @@ import { PlayLink } from './PlayLink';
 const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
 
 const PROOF = [
-  { k: '預託', h: 'Escrow pays the winner', p: 'Stakes are held during the battle and paid out when it ends.' },
-  { k: '不変', h: 'Same card, same fighter', p: 'A card always battles as the same Pokémon. The server sets it, not the player.' },
-  { k: '署名', h: 'You approve every step', p: 'Your wallet signs each transaction.', link: { label: 'See what it signs', href: '/security' } },
+  { h: 'Escrow pays the winner', p: 'Stakes are held during the battle and paid out when it ends.' },
+  { h: 'Same card, same fighter', p: 'A card always battles as the same Pokémon. The server sets it, not the player.' },
+  { h: 'You approve every step', p: 'Your wallet signs each transaction.', link: { label: 'See what it signs', href: '/security' } },
 ];
 
 const HINTS = ['charizard', 'pikachu ex', 'umbreon vmax', 'mew ex', 'rayquaza'];
@@ -86,7 +86,6 @@ export function EnsoHero({ net }: { net: string }) {
       <ul className="wh-proof jp-pad">
         {PROOF.map((x) => (
           <li key={x.h}>
-            <span className="k" lang="ja" aria-hidden>{x.k}</span>
             <b>{x.h}</b>
             <span>
               {x.p}

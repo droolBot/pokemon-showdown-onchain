@@ -13,7 +13,7 @@ import { getPrefs, setPref, DEFAULT_PREFS, type Prefs } from '@/lib/prefs';
 import { dispatchNetworkChange } from '@/lib/networkEvents';
 
 const NETWORKS: { id: DasNetwork; label: string; blurb: string }[] = [
-  { id: 'devnet', label: 'Devnet', blurb: 'Test with devnet SOL — buy trending cards from the limited-stock marketplace, or add cards manually.' },
+  { id: 'devnet', label: 'Devnet', blurb: 'Play with free test SOL. Buy cards on the market or add them by hand.' },
   { id: 'mainnet', label: 'Mainnet', blurb: 'Your real Phygitals cNFTs from Solana mainnet-beta. Buy new cards on Magic Eden or Phygitals.' },
 ];
 
@@ -113,7 +113,7 @@ export default function SettingsPage() {
     <PageShell>
       <PageHero
         title="Settings"
-        subtitle="Your account, trainer name and the network the site runs on. Helius credentials stay on the server — they can't be viewed here."
+        subtitle="Your account, trainer name and preferences."
         actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
       />
 
@@ -164,10 +164,11 @@ export default function SettingsPage() {
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
             {settings.canEditMode
               ? 'cNFTs are only readable through the DAS API. Switching takes effect immediately.'
-              : `The whole site runs on ${settings.mode} right now — the network is set by the operator for every player.`}
+              : `The site runs on Solana ${settings.mode} for everyone.`}
           </p>
         </div>
 
+        {settings.canEditMode && (
         <div className="alert info" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Icon name="shield" size={16} />
           <span>
@@ -175,6 +176,7 @@ export default function SettingsPage() {
             {' '}Mainnet: {settings.rpcConfigured.mainnet ? 'configured' : 'missing'} · Devnet: {settings.rpcConfigured.devnet ? 'configured' : 'missing'}
           </span>
         </div>
+        )}
 
         <div className="net-grid" role="tablist" aria-label="Network">
           {NETWORKS.map((n) => (
@@ -197,12 +199,13 @@ export default function SettingsPage() {
           ))}
         </div>
 
-        {!activeRpcOk && (
+        {settings.canEditMode && !activeRpcOk && (
           <div className="alert warn">
             Server missing Helius config for <strong>{shownMode}</strong>. Set <code>HELIUS_API_KEY</code> in your hosting environment.
           </div>
         )}
 
+        {settings.canEditMode && (<>
         <div className="field">
           <label>Connection</label>
           <div className="row" style={{ gap: 10, alignItems: 'center' }}>
@@ -221,13 +224,7 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
-
-        {shownMode === 'devnet' && (
-          <div className="alert info">
-            Devnet marketplace uses limited stock — buy trending cards with devnet SOL, or{' '}
-            <Link href="/add-card">add cards manually</Link>.
-          </div>
-        )}
+        </>)}
 
         {shownMode === 'mainnet' && (
           <div className="alert warn">
@@ -238,6 +235,7 @@ export default function SettingsPage() {
           </div>
         )}
 
+        {settings.canEditMode && (
         <div className="field">
           <label>Supported collections</label>
           {settings.supportedCollections.length ? (
@@ -252,14 +250,15 @@ export default function SettingsPage() {
             </span>
           )}
         </div>
+        )}
 
-        {status && <div className="alert good">{status} <Link href="/collection">Open collection →</Link></div>}
+        {status && <div className="alert good">{status} <Link href="/collection">Open collection</Link></div>}
         {err && <div className="alert danger">{err}</div>}
 
         <div className="row">
           {saving && <span className="muted" style={{ fontSize: 13 }}>Switching network…</span>}
           <span className="spacer" />
-          <span className="muted" style={{ fontSize: 12 }}>cluster: {settings.cluster}</span>
+          {settings.canEditMode && <span className="muted" style={{ fontSize: 12 }}>cluster: {settings.cluster}</span>}
         </div>
       </Panel>
       </div>

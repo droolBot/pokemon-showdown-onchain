@@ -147,8 +147,7 @@ export function BattleLobby({
     <div className="stack">
       <PageHero
         title="Arena"
-        subtitle="Wager SOL or stake a card. Random matchmaking pairs equal stakes; challenges let you pick your opponent."
-        stats={[{ value: '◎', label: 'SOL wagers' }]}
+        subtitle="Stake SOL or a card. Play a random trainer, or challenge one you pick."
         actions={
           <span className="badge">
             {searching ? (
@@ -173,7 +172,7 @@ export function BattleLobby({
           </div>
           <div className="bigcredits">◎ <span className="muted" style={{ fontSize: 16 }}>wager in SOL</span></div>
           <span className="muted" style={{ fontSize: 12, marginTop: -6 }}>
-            On-chain SOL escrow — both stakes are held until the winner is paid (2.5% fee).
+            On-chain SOL escrow. Both stakes are held until the winner is paid (2.5% fee).
           </span>
           <div className="row">
             <Link href="/team" className="btn secondary">Edit team</Link>
@@ -186,7 +185,7 @@ export function BattleLobby({
               <strong>Incoming challenge!</strong>{' '}
               Stake on the line:{' '}
               <WagerChip w={nego.wager} assets={assets} onChain currency="SOL" />
-              {' '}— review terms below.
+              . Review the terms below.
             </div>
           )}
 
@@ -204,7 +203,7 @@ export function BattleLobby({
 
           {wmode === 'random' && (
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-              Set your SOL stake — we&apos;ll pair you with a random trainer staking the same amount.
+              Set your SOL stake. We&apos;ll pair you with a random trainer staking the same amount.
             </p>
           )}
           {wmode === 'specific' && (
@@ -223,7 +222,7 @@ export function BattleLobby({
           {wmode === 'wonder' && (
             <div className="stack" style={{ gap: 12 }}>
               <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                Send one of your cards into the void — it goes to escrow, and you get a{' '}
+                Send one of your cards into the void. It goes to escrow, and you get a{' '}
                 <strong>random card from another trainer</strong> the moment one is queued. No take-backs after the swap.
               </p>
               {wonderState?.status === 'queued' ? (
@@ -238,8 +237,8 @@ export function BattleLobby({
                 </>
               ) : wonderState?.status === 'matched' ? (
                 <div className="callout accent">
-                  <strong>Wonder Trade complete!</strong> You received a new card —{' '}
-                  <Link href="/collection">see it in your Collection</Link>.
+                  <strong>Wonder Trade complete!</strong> You received a new card.{' '}
+                  <Link href="/collection">See it in your collection</Link>.
                 </div>
               ) : (
                 <>
@@ -247,7 +246,7 @@ export function BattleLobby({
                     <label>Pick the card to trade away</label>
                     {playableCards.length === 0 ? (
                       <span className="muted" style={{ fontSize: 13 }}>
-                        No cards — <Link href="/add-card">add one</Link>.
+                        No cards yet. <Link href="/add-card">Add one</Link>.
                       </span>
                     ) : (
                       <div className="mini-cards">
@@ -301,7 +300,7 @@ export function BattleLobby({
               )}
             </div>
             {wmode === 'random' && (
-              <span className="muted" style={{ fontSize: 12 }}>Card stakes need a specific opponent — use “Challenge a trainer”.</span>
+              <span className="muted" style={{ fontSize: 12 }}>Card stakes need a specific opponent. Use “Challenge a trainer”.</span>
             )}
           </div>
 
@@ -328,7 +327,7 @@ export function BattleLobby({
               <label>Pick a card to stake (you battle with it too)</label>
               {playableCards.length === 0 ? (
                 <span className="muted" style={{ fontSize: 13 }}>
-                  No playable cards — <Link href="/add-card">add one</Link>.
+                  No playable cards yet. <Link href="/add-card">Add one</Link>.
                 </span>
               ) : (
                 <div className="mini-cards">

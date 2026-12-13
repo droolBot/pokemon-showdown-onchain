@@ -71,7 +71,7 @@ export function OpponentPicker({
 
   return (
     <div className="field" style={{ position: 'relative' }}>
-      <label htmlFor="oppsearch">Opponent — search or browse all trainers</label>
+      <label htmlFor="oppsearch">Opponent</label>
       <div className="opp-search">
         <Icon name="search" size={16} className="muted-ico" />
         <input

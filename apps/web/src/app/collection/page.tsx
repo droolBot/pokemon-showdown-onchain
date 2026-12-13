@@ -118,14 +118,14 @@ export default function CollectionPage() {
 
       {notice && (
         <div className="alert good" style={{ marginBottom: 16 }}>
-          {notice} <Link href="/market">View market →</Link>
+          {notice} <Link href="/market">View market</Link>
         </div>
       )}
 
       {showDevnetHint && (
         <div className="alert" style={{ marginBottom: 16 }}>
           The app is on <strong>devnet</strong> for public testing. Mainnet Phygitals cNFTs in your wallet
-          won&apos;t appear here — buy from the <Link href="/market">devnet marketplace</Link>, use{' '}
+          won&apos;t appear here. Buy from the <Link href="/market">devnet marketplace</Link>, use{' '}
           <Link href="/add-card">Add card</Link>, or airdrop devnet SOL and sync after you hold devnet cNFTs.
         </div>
       )}
@@ -165,7 +165,7 @@ export default function CollectionPage() {
               title="No cards yet"
               description={
                 onDevnet
-                  ? 'On devnet, cards come from the marketplace, Add card, or cNFTs already in this wallet on devnet — not mainnet Phygitals.'
+                  ? 'On devnet, cards come from the marketplace, Add card, or cNFTs already in this wallet on devnet. Not mainnet Phygitals.'
                   : 'Sync after acquiring supported Phygitals cNFTs in your wallet.'
               }
               actions={

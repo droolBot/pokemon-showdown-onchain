@@ -28,30 +28,29 @@ const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in 
 const SLOTS = 8;
 const CHAPTERS = [
   {
-    n: '01', k: '収集', h: 'Collect', href: '/collection', cta: 'See your collection', at: [0, 14],
+    n: '01', h: 'Collect', href: '/collection', cta: 'See your collection', at: [0, 14],
     p: 'The Pokémon card cNFTs in your Solana wallet, each one a fighter for your team.',
   },
   {
-    n: '02', k: '対戦', h: 'Battle', href: '/team', cta: 'Build your team', at: [18, 31],
+    n: '02', h: 'Battle', href: '/team', cta: 'Build your team', at: [18, 31],
     p: 'Pick up to six cards. Each one becomes its Pokémon in a 6v6 Showdown battle: same card, same fighter, every time.',
   },
   {
-    n: '03', k: '勝負', h: 'Wager', href: '/battle', cta: 'Start a battle', at: [35, 48],
+    n: '03', h: 'Wager', href: '/battle', cta: 'Start a battle', at: [35, 48],
     p: 'Challenge a friend by username or take a random match. Stake SOL or the card itself; escrow pays the winner.',
   },
   {
-    n: '04', k: '取引', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
+    n: '04', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
     p: 'Buy and sell cards with other players, and look up any of 20,000+ cards in the Pokédex.',
   },
   {
-    n: '05', k: '発行', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
+    n: '05', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
     p: 'Launch a Pokémon coin. Half of its trading fees buy the card you pick, into a reserve anyone can check.',
   },
 ] as const;
 const WORDS = [...CHAPTERS.map((c) => c.h.toUpperCase()), 'SHOWDOWN'];
 const WORD_AT = [...CHAPTERS.map((c) => c.at[0]), 89]; // each word has fully arrived here; it morphs in over the 6 units before
 const FINALE = 80;
-const OF = String(CHAPTERS.length).padStart(2, '0');
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&?';
 const pad = (w: string) => {
@@ -297,7 +296,6 @@ export function HeroStage({ net }: { net: string }) {
       T.to(q('.jp-hint'), { autoAlpha: 0, duration: 3 }, 0.5)
         .to(q('.jp-tag'), { autoAlpha: 0, y: 20, duration: 4 }, FINALE)
         .to(q('.jp-index'), { autoAlpha: 0, y: 12, duration: 3 }, FINALE + 2)
-        .to(q('.jp-hud'), { autoAlpha: 0, duration: 3 }, FINALE)
         .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
         .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 1.14, rotation: -4 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 2.2, ease: 'power2.out' }, 92)
@@ -390,8 +388,6 @@ export function HeroStage({ net }: { net: string }) {
             {CHAPTERS.map((c, i) => (
               <div className={`jp-ch jp-ch-${i} ${i % 2 ? 'is-r' : 'is-l'}`} key={c.n}>
                 <div className="jp-ch-in">
-                  <span className="jp-ch-k" lang="ja" aria-hidden>{c.k}</span>
-                  <span className="jp-ch-n">{c.n} / {OF}</span>
                   <h2>{c.h}</h2>
                   <p>{c.p}</p>
                   <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
@@ -410,14 +406,10 @@ export function HeroStage({ net }: { net: string }) {
             <Lockup className="jp-stage-lock" />
             <Pitch className="jp-stage-end" />
 
-            <div className="jp-hud jp-in" aria-hidden>
-              <span>Inside the app</span>
-              <span>Card {face + 1} of {SHOW_CARDS.length}</span>
-            </div>
             <nav className="jp-index jp-in" aria-label="Features">
               {CHAPTERS.map((c, i) => (
                 <button type="button" key={c.n} data-t={(c.at[0] + c.at[1]) / 2} className={i === 0 ? 'is-on' : undefined}>
-                  <span>{c.n}</span><b>{c.h}</b><i aria-hidden />
+                  <b>{c.h}</b><i aria-hidden />
                 </button>
               ))}
             </nav>
@@ -432,8 +424,6 @@ export function HeroStage({ net }: { net: string }) {
         <ol className="jp-lite-list">
           {CHAPTERS.map((c) => (
             <li className="jp-ch-in" key={c.n}>
-              <span className="jp-ch-k" lang="ja" aria-hidden>{c.k}</span>
-              <span className="jp-ch-n">{c.n} / {OF}</span>
               <h3>{c.h}</h3>
               <p>{c.p}</p>
               <Link href={c.href} className="jp-ch-go">{c.cta}</Link>

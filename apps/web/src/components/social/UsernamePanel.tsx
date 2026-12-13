@@ -39,7 +39,7 @@ export function UsernamePanel() {
         <h3 style={{ margin: '0 0 4px' }}>Trainer name</h3>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           Pick a unique username linked to your wallet. Friends see this name, and trainers can
-          challenge you by it — no wallet address needed.
+          challenge you by it, no wallet address needed.
         </p>
       </div>
       <div className="field">

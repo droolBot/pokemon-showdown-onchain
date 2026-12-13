@@ -42,14 +42,14 @@ function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | nul
 
   let kicker: string;
   let floor: number | null;
-  let source: { cls: string; text: string };
+  let source: { cls: string; text: string } | null;
   let tiles: [string, string][];
   if (devnet) {
     const live = cards.filter((c) => c.priceSol != null && (c.stockRemaining ?? 1) > 0);
     const prices = live.map((c) => c.priceSol!);
-    kicker = 'Devnet market floor';
+    kicker = 'Cheapest card';
     floor = prices.length ? round(Math.min(...prices)) : null;
-    source = { cls: 'magiceden', text: 'Live · this market' };
+    source = null;
     tiles = [
       [fmt(live.length), 'Cards listed'],
       [fmt(live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0)), 'Copies in stock'],
@@ -77,7 +77,7 @@ function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | nul
             <span className="mo-floor-val">{floor != null ? `${floor} ◎` : 'No listings'}</span>
           </div>
         </div>
-        <span className={`mo-source ${source.cls}`}>{source.text}</span>
+        {source && <span className={`mo-source ${source.cls}`}>{source.text}</span>}
       </div>
       <div className="mo-stats">
         {tiles.map(([v, l]) => (
@@ -136,14 +136,14 @@ export default function MarketPage() {
       // transfer (the vault already signed its half — do NOT touch the blockhash
       // or the vault signature dies). Approve within ~1 min or just retry.
       const sig = await sendTransaction(tx, connection);
-      setToast({ kind: 'good', text: `Approved — payment + card land in one transaction…` });
+      setToast({ kind: 'good', text: `Approved. Payment and card move in one transaction…` });
       // Devnet confirmation can exceed the wallet's 30s window; poll tolerantly
       // and let the server re-verify on-chain so a paid purchase always credits.
       await waitForConfirmation(connection, sig);
       await confirmPurchaseWithRetry(card.listingId, sig, assetId);
       window.dispatchEvent(new Event('balance-refresh'));
       window.dispatchEvent(new Event('das-settings-changed'));
-      setToast({ kind: 'good', text: `Bought ${card.name}! Stock updated — card added to your collection.` });
+      setToast({ kind: 'good', text: `Bought ${card.name}. It's in your collection.` });
       setReceipt({ name: card.name, image: card.image, priceSol: card.priceSol, signature: sig, assetId });
       load();
     } catch (e) {
@@ -153,8 +153,8 @@ export default function MarketPage() {
         text: /user rejected|rejected the request/i.test(m)
           ? 'You declined the transaction.'
           : /failed on-chain/i.test(m)
-            ? 'The transaction failed on-chain — no charge was applied.'
-            : `${m} If devnet SOL left your wallet, your card will appear once it confirms — reload in a minute.`,
+            ? 'The transaction failed on-chain. Nothing was charged.'
+            : `${m} If SOL left your wallet, the card appears once it confirms. Reload in a minute.`,
       });
     } finally {
       setBuyingId(null);
@@ -191,20 +191,20 @@ export default function MarketPage() {
   return (
     <PageShell>
       <PageHero
-        title={isMainnet ? 'Your Cards' : 'Devnet Marketplace'}
+        title={isMainnet ? 'Your Cards' : 'Market'}
         subtitle={
           isMainnet
-            ? 'On mainnet, cards you own appear here. To buy new Phygitals cNFTs, visit Magic Eden or Phygitals — purchases happen on those marketplaces.'
-            : 'Trending Phygitals-style cards with limited stock. Pay with devnet SOL — stock decreases as trainers buy. Cards land in your collection and are battle-ready.'
+            ? 'Cards you own show up here. Buy new ones on Magic Eden or Phygitals.'
+            : 'Buy and sell cards with test SOL. What you buy lands in your collection, ready to battle.'
         }
         actions={net ? <Pill mode={net.mode}>{net.cluster}</Pill> : undefined}
       />
 
       <MarketOverview stats={stats} cards={cards} devnet={isDevnet} />
 
-      <div className="alert info" style={{ marginBottom: 16 }}>
+      <div className={isDevnet ? 'muted' : 'alert info'} style={{ marginBottom: 16 }}>
         {isDevnet ? (
-          <>Devnet marketplace — prices mirror the real market. Each listing has <strong>limited stock</strong> that decreases when purchased with devnet SOL. <FaucetLink address={pubkey} /></>
+          <FaucetLink address={pubkey} />
         ) : (
           <>Mainnet shows <strong>cards you already own</strong>. To acquire more, buy on{' '}
             <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>
@@ -216,7 +216,7 @@ export default function MarketPage() {
 
       {toast && (
         <div className={`alert ${toast.kind === 'good' ? 'good' : 'danger'}`}>
-          {toast.text} {toast.kind === 'good' && <Link href="/collection">View collection →</Link>}
+          {toast.text} {toast.kind === 'good' && <Link href="/collection">View collection</Link>}
         </div>
       )}
       {err && <div className="alert danger">{err}</div>}
@@ -237,7 +237,7 @@ export default function MarketPage() {
           description={
             isMainnet
               ? 'Connect a wallet with Phygitals cNFTs, or buy on Magic Eden / Phygitals.'
-              : 'All trending cards may be sold out — check back later.'
+              : 'Everything is sold out right now. Check back later.'
           }
           actions={
             isMainnet ? (

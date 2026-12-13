@@ -262,22 +262,16 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 }
 .wh-reel button:hover, .wh-reel button.is-on { color: var(--sumi); }
 .wh-reel button:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; border-radius: 3px; }
-.wh-reel .k { font: 700 15px/1 var(--font-display); }
-.wh-reel button.is-on .k { color: var(--shu); }
 .wh-reel i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; background: rgba(31, 27, 23, 0.1); }
 .wh-reel i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: left; transform: scaleX(var(--prog, 0)); }
-.wh-cap { margin: 0; min-height: 2.9em; max-width: 46ch; text-align: center; text-wrap: balance; font: 500 clamp(15px, 1.1vw, 17px)/1.45 var(--font-display); color: var(--sumi); }
+.wh-cap { margin: 0; min-height: 2.9em; max-width: 46ch; text-align: center; text-wrap: balance; font: 500 clamp(15px, 1.1vw, 17px)/1.45 var(--font-ui); color: var(--sumi); }
 
 /* ---- the three guarantees ---- */
 .wh-proof {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px clamp(20px, 3vw, 48px);
   margin: 0; padding-block: 22px 30px; list-style: none; border-top: 1px solid var(--c-line);
 }
-.wh-proof li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; row-gap: 4px; }
-.wh-proof .k {
-  grid-row: span 2; writing-mode: vertical-rl;
-  font: 700 21px/1 var(--font-display); letter-spacing: 0.08em; color: var(--shu);
-}
+.wh-proof li { display: grid; align-content: start; row-gap: 4px; }
 .wh-proof b { font: 700 16.5px/1.35 var(--font-display); color: var(--sumi); }
 .wh-proof li > span:last-child { font: 400 14px/1.65 var(--font-ui); color: var(--c-mute); }
 .wh-proof a { color: var(--ai); text-decoration: underline; text-underline-offset: 3px; }
@@ -344,17 +338,10 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .jp-ch.is-r { right: clamp(48px, 8vw, 150px); }
 .jp-ch:not(.jp-ch-0) { visibility: hidden; }
 .jp-ch-in {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: start;
-  padding: 22px 24px 22px 18px; box-shadow: var(--e-3);
+  position: relative; display: grid; align-items: start;
+  padding: 22px 24px; box-shadow: var(--e-3);
 }
-.jp-ch-in > :not(.jp-ch-k, svg) { grid-column: 2; }
-.jp-ch-k {
-  grid-column: 1; grid-row: 1 / span 4; align-self: stretch;
-  padding-right: 15px; border-right: 1px solid var(--c-line); writing-mode: vertical-rl;
-  font: 700 24px/1 var(--font-display); letter-spacing: 0.16em; color: var(--shu);
-}
-.jp-ch-n { font: 500 13px/1 var(--font-ui); color: var(--c-mute); font-variant-numeric: tabular-nums; }
-.jp-ch-in :is(h2, h3) { margin: 10px 0 8px; font: 700 clamp(28px, 2.6vw, 38px)/1.05 var(--font-display) !important; letter-spacing: 0 !important; color: var(--sumi); }
+.jp-ch-in :is(h2, h3) { margin: 0 0 8px; font: 700 clamp(28px, 2.6vw, 38px)/1.05 var(--font-display) !important; letter-spacing: 0 !important; color: var(--sumi); }
 .jp-ch-in p { margin: 0; min-height: 4.95em; font: 400 15px/1.65 var(--font-ui); color: var(--c-text); }
 .jp-ch-go {
   justify-self: start; margin-top: 14px;
@@ -413,18 +400,12 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .jp-btn.is-shu:hover { background: var(--shu-2); }
 
 /* ---- chrome ---- */
-.jp-hud {
-  position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
-  padding: 14px clamp(16px, 3vw, 36px); pointer-events: none;
-  font: 500 13px/1 var(--font-ui); color: var(--c-mute);
-}
 .jp-index { position: absolute; z-index: 3; left: clamp(10px, 2.4vw, 30px); bottom: 14px; display: flex; gap: 2px; }
 .jp-index button {
   position: relative; display: flex; align-items: baseline; gap: 6px; padding: 10px 10px 16px;
   border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s;
   font: 500 13px/1 var(--font-ui) !important; letter-spacing: 0 !important; color: var(--sumi);
 }
-.jp-index button span { color: var(--shu); font-variant-numeric: tabular-nums; }
 .jp-index button b { font-weight: 700; }
 .jp-index button i { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 3px; overflow: hidden; border-radius: 2px; background: rgba(31, 27, 23, 0.14); }
 .jp-index button i::after { content: ''; position: absolute; inset: 0; background: var(--shu); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }

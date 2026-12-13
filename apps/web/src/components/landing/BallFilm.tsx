@@ -21,15 +21,15 @@ const LEN = 7.6; // one chapter, seconds
 const OUT = 6.0; // when a chapter starts recalling its scene
 const PAINTED = 4.6; // the CSS painting (incl. seal) is done by then
 
-type Chapter = { key: 'battle' | 'collect' | 'market' | 'launch'; k: string; tab: string; cap: string };
+type Chapter = { key: 'battle' | 'collect' | 'market' | 'launch'; tab: string; cap: string };
 const chaptersFor = (devnet: boolean): Chapter[] => [
-  { key: 'battle', k: '対戦', tab: 'Battle', cap: 'Stake SOL or the card itself. Escrow pays the winner.' },
-  { key: 'collect', k: '収集', tab: 'Collect', cap: 'Every card you own fights as its Pokémon, the same one every time.' },
+  { key: 'battle', tab: 'Battle', cap: 'Stake SOL or the card itself. Escrow pays the winner.' },
+  { key: 'collect', tab: 'Collect', cap: 'Every card you own fights as its Pokémon, the same one every time.' },
   {
-    key: 'market', k: '市場', tab: 'Market',
+    key: 'market', tab: 'Market',
     cap: devnet ? 'Buy any card or sell yours. It lands in your wallet as you pay.' : 'See what each card is worth, and buy where it trades.',
   },
-  { key: 'launch', k: '発行', tab: 'Launch', cap: 'Launch a Pokémon coin. Half its trading fees buy the card it is named for.' },
+  { key: 'launch', tab: 'Launch', cap: 'Launch a Pokémon coin. Half its trading fees buy the card it is named for.' },
 ];
 
 const FAN = ['swsh12-186', 'sv3pt5-205', 'sv8-238', 'swsh7-215', 'base1-15', 'swsh7-218'];
@@ -412,7 +412,6 @@ export function BallFilm({ devnet }: { devnet: boolean }) {
       <div className="wh-reel" ref={reel}>
         {chapters.map((c, k) => (
           <button key={c.key} type="button" className={k === on ? 'is-on' : ''} aria-pressed={k === on} onClick={() => jumpTo.current(k)}>
-            <span className="k" lang="ja" aria-hidden>{c.k}</span>
             {c.tab}
             <i aria-hidden />
           </button>
