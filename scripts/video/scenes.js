@@ -18,6 +18,86 @@ function walk(seed, n, w, h, up = 0.62) {
   return `M${out.join(' L')}`;
 }
 
+/* ============================== 図鑑 Pokédex ============================== */
+const DX_REEL = ['base1-15', 'base1-10', 'base1-16', 'base1-1', 'base1-6', 'base1-14', 'base1-2', 'base1-4', 'base1-12'];
+const DX_GRID = [
+  ['base1-4', 'Charizard', 'Base', 'Rare Holo'], ['base4-4', 'Charizard', 'Base Set 2', 'Rare Holo'], ['base5-4', 'Dark Charizard', 'Team Rocket', 'Rare Holo'],
+  ['base5-21', 'Dark Charizard', 'Team Rocket', 'Rare'], ['gym2-2', 'Blaine’s Charizard', 'Gym Challenge', 'Rare Holo'], ['neo4-107', 'Shining Charizard', 'Neo Destiny', 'Rare Shining'],
+  ['base6-3', 'Charizard', 'Legendary Collection', 'Rare Holo'], ['ecard1-6', 'Charizard', 'Expedition Base Set', 'Rare Holo'], ['ecard1-39', 'Charizard', 'Expedition Base Set', 'Rare'],
+  ['ecard1-40', 'Charizard', 'Expedition Base Set', 'Rare'], ['ecard3-146', 'Charizard', 'Skyridge', 'Rare Secret'], ['ex3-100', 'Charizard', 'Dragon', 'Rare Secret'],
+];
+// classic holos, 151 illustration rares and Evolving Skies alt arts, shuffled (37 is coprime with 110)
+const DX_WALL = (() => {
+  const a = [...range(1, 30).map((n) => `base1-${n}`), ...range(1, 16).map((n) => `base2-${n}`), ...range(170, 207).map((n) => `sv3pt5-${n}`), ...range(212, 237).map((n) => `swsh7-${n}`)];
+  return range(0, 107).map((i) => a[(i * 37) % a.length]);
+})();
+
+SCENES.pokedex = {
+  poster: 12.2,
+  kanji: '図鑑', name: 'Pokédex', title: 'Pokédex', line: 'Every official card, searchable, with the real scan.',
+  app: () => `${nav('Pokédex')}
+<section class="pg p1"><div class="sc">
+  <div class="dx-hero"><h1 class="dx-title">POKÉDEX</h1>
+    <p class="dx-lede">Every Pokémon Trading Card Game card, in one place. Drag the reel, then search the full archive below. Tap any card to inspect the real scan.</p>
+    <div class="dx-reel"><div class="dx-track">${DX_REEL.map((id) => card(id)).join('')}</div></div></div>
+  <div class="dx-ctrl"><div class="input dx-search">${SEARCH}<span class="q"></span><span class="caret"></span><span class="ph">Search 20,000+ cards: Charizard, Pikachu, Mewtwo…</span></div>
+    <div class="dx-pills">${['See All', 'Mega Evolution', 'Pokémon ex', 'VMAX', 'Special Art'].map((f, i) => `<span class="pill${i ? '' : ' on'}">${f}</span>`).join('')}</div></div>
+  <p class="dx-count"><span class="n">108</span> cards matching “charizard”</p>
+  <div class="dx-grid">${DX_GRID.map(([id, n, s, r]) => `<div class="dx-item">${card(id)}<b>${n}</b><small>${s} · ${r}</small></div>`).join('')}</div>
+</div></section>
+<div class="lbx"><div class="lbx-bg"></div><div class="lbx-card">${card('base1-4')}<span class="glare"></span></div>
+  <div class="lbx-info"><h3>Charizard</h3><p>Base Set · Rare Holo · 4/102</p><p>Stage 2 · Fire · 120 HP</p><span class="tag">Illustrated by Mitsuhiro Arita</span></div></div>`,
+  fx: () => `<div class="wall"><div class="plane">${DX_WALL.map((id) => `<img src="${tcg(id, false)}" alt="">`).join('')}</div><div class="wall-fog"></div></div>
+<div class="wall-copy"><b class="wall-n">0</b><span>cards, from every set since 1999</span></div>`,
+  build(tl) {
+    const sc = $('.p1 .sc'), search = $('.dx-search'), q = $('.dx-search .q'), ph = $('.dx-search .ph'), caret = $('.dx-search .caret');
+    const items = $$('.dx-item'), first = items[0].querySelector('.card'), lc = $('.lbx-card');
+    const S1 = $('.dx-ctrl').offsetTop - 120, S2 = $('.dx-count').offsetTop - 18;
+    // 1 · the wall: every card there is
+    place('.plane', 960, 760, { rotationX: 52, rotationZ: -24 });
+    tl.fromTo('.fx', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6, immediateRender: false }, 1.95)
+      .fromTo('.plane', { y: 820 }, { y: 300, duration: 4.4, ease: 'none', immediateRender: false }, 1.6)
+      .fromTo('.wall-copy', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', immediateRender: false }, 2.3)
+      .to('.wall-copy', { autoAlpha: 0, y: -20, duration: 0.4, ease: 'power2.in' }, 4.55);
+    count(tl, 2.35, $('.wall-n'), 0, 20811, 1.7);
+    // 2 · the page: search, results, the real scan
+    winIn(tl, 4.7);
+    tl.to('.fx', { autoAlpha: 0, duration: 0.6 }, 5.3)
+      .set(caret, { autoAlpha: 0 }, 0).set([...items, '.dx-count'], { autoAlpha: 0, y: 16 }, 0)
+      .to('.dx-track', { x: -220, duration: 7, ease: 'none' }, 4.7);
+    caption(tl, 5.8, 'Search every official card.', 1.9);
+    tl.to(sc, { y: -S1, duration: 0.9, ease: 'power3.inOut' }, 6.0);
+    const sp = pt(search, S1);
+    cam(tl, 6.0, sp, 1.65, 1.0);
+    cursorIn(tl, 6.7, sp.x + 260, sp.y + 150);
+    const t1 = hit(tl, 6.75, { x: sp.x - 200, y: sp.y }, 0, 0.6);
+    tl.set(ph, { autoAlpha: 0 }, t1 + 0.08).set(caret, { autoAlpha: 1 }, t1 + 0.08);
+    const t2 = type(tl, t1 + 0.15, q, 'charizard');
+    tl.to('.dx-count', { autoAlpha: 1, y: 0, duration: 0.4 }, t2 + 0.1)
+      .to(items, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.045, ease: 'power3.out' }, t2 + 0.15);
+    count(tl, t2 + 0.1, $('.dx-count .n'), 0, 108, 0.6);
+    caption(tl, t2 + 0.2, 'Type a name. Every print shows up.', 2.0);
+    tl.to(sc, { y: -S2, duration: 0.9, ease: 'power3.inOut' }, t2 + 0.7).set(caret, { autoAlpha: 0 }, t2 + 0.7);
+    rest(tl, t2 + 0.7, 1.0);
+    const tc = hit(tl, t2 + 1.2, first, S2, 0.65);
+    tl.to(items[0], { y: -8, duration: 0.25, ease: 'power2.out' }, tc - 0.3);
+    // the lightbox: the card lifts out of the grid and turns in the light
+    const gp = pt(first, S2), lp = pt(lc), k = first.offsetWidth / lc.offsetWidth;
+    tl.set('.lbx', { autoAlpha: 1 }, tc + 0.08).set(lc, { transformPerspective: 1100 }, 0)
+      .fromTo('.lbx-bg', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4, immediateRender: false }, tc + 0.08)
+      .fromTo(lc, { x: gp.x - lp.x, y: gp.y - 8 - lp.y, scale: k }, { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'power3.inOut', immediateRender: false }, tc + 0.08)
+      .set(items[0], { autoAlpha: 0 }, tc + 0.08)
+      .fromTo('.lbx-info', { autoAlpha: 0, x: 30 }, { autoAlpha: 1, x: 0, duration: 0.6, ease: 'power3.out', immediateRender: false }, tc + 0.55)
+      .to(CUR, { autoAlpha: 0, duration: 0.2 }, tc + 0.2)
+      .to(lc, { keyframes: { rotationY: [0, -16, 13, -6, 0], rotationX: [0, 7, -5, 3, 0] }, duration: 2.4, ease: 'sine.inOut' }, tc + 0.85)
+      .fromTo('.lbx .glare', { backgroundPosition: '100% 100%' }, { backgroundPosition: '0% 0%', duration: 2.4, ease: 'sine.inOut', immediateRender: false }, tc + 0.85);
+    cam(tl, tc + 0.35, pt($('.lbx')), 1.5, 1.1);
+    caption(tl, tc + 0.7, 'Open any card to inspect the real scan.', 2.2);
+    winOut(tl, tc + 3.3);
+    return tc + 3.7;
+  },
+};
+
 /* ============================== 編成 Team ============================== */
 const TM = [
   ['base1-1', 'Alakazam', 'alakazam', 'Psychic'], ['base1-2', 'Blastoise', 'blastoise', 'Water'], ['base1-3', 'Chansey', 'chansey', 'Normal'],

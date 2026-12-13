@@ -116,24 +116,20 @@
       }
     ]
   },
-  "devnet": {
-    "len": 15.7,
+  "pokedex": {
+    "len": 15.8,
     "steps": [
       {
-        "t": 2.8,
-        "text": "Switch to devnet in Settings."
+        "t": 5.8,
+        "text": "Search every official card."
       },
       {
-        "t": 5.07,
-        "text": "Grab free test SOL from the faucet."
+        "t": 8.45,
+        "text": "Type a name. Every print shows up."
       },
       {
-        "t": 8.78,
-        "text": "Free test SOL. No real money."
-      },
-      {
-        "t": 11.23,
-        "text": "Battle, trade and launch, all for free."
+        "t": 10.86,
+        "text": "Open any card to inspect the real scan."
       }
     ]
   }

@@ -20,7 +20,7 @@ const STEPS = join(HERE, '../../apps/web/src/components/landing/films.json'); //
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 const FPS = 30;
-const ALL = ['friends', 'wonder', 'launches', 'lab', 'team', 'devnet'];
+const ALL = ['friends', 'wonder', 'launches', 'lab', 'team', 'pokedex'];
 const TOUR_ALL = ['faucet', 'team', 'buy', 'battle'];
 const args = process.argv.slice(2);
 const stills = args.find((a) => a.startsWith('--stills='))?.slice(9).split(',').map(Number);

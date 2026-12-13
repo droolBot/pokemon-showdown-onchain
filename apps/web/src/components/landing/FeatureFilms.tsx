@@ -28,8 +28,8 @@ const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; 
     desc: '17 ways a coin can work with real cards, from reserves and collateral to gacha pulls and raffles. Each has a working demo.' },
   { id: 'team', kanji: '編成', name: 'Your cards fight', href: '/team', cta: 'Build your team',
     desc: 'Every card in your wallet is a fighter. Pick six, and each one battles as its Pokémon, the same way every time.' },
-  { id: 'devnet', kanji: '稽古', name: 'Play free first', href: '/settings', cta: 'Open settings',
-    desc: 'Switch to devnet, grab free test SOL, and battle, trade and launch without spending real money.' },
+  { id: 'pokedex', kanji: '図鑑', name: 'Pokédex', href: '/pokedex', cta: 'Open the Pokédex',
+    desc: 'Every official card since 1999, over 20,000 of them, with the real scan. Look one up before you buy, battle or bet it.' },
 ];
 
 export function FeatureFilms() {
