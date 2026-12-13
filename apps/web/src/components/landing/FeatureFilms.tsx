@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import FILMS from './films.json';
 
 /**
- * "Also inside": one short film per feature (scripts/video renders them), each beside its story.
+ * "Only here": one short film per feature (scripts/video renders them), each beside its story.
  * A film shows the screen and cursor doing the real flow, then a drawn shot of what happens
  * underneath. The steps beside it are the film's own captions (films.json, written by the
  * renderer): the current one lights up and fills as the film plays, and clicking one jumps there.
@@ -14,21 +14,21 @@ import FILMS from './films.json';
  */
 
 /** Bump when scripts/video re-renders the films: the files are cached for a year under this version. */
-const V = 4; // 3 was used by the rejected blue renders (never live, but cached locally)
+const V = 5; // never reuse a number: 3 was the rejected blue renders, cached in some browsers
 
 type Key = keyof typeof FILMS;
 const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; cta: string }[] = [
-  { id: 'pokedex', kanji: '図鑑', name: 'Pokédex', href: '/pokedex', cta: 'Open the Pokédex',
-    desc: 'Every official card since 1999, over 20,000 of them, with the real scan. Look one up before you buy, battle or bet it.' },
-  { id: 'team', kanji: '編成', name: 'Team', href: '/team', cta: 'Build your team',
-    desc: 'Pick up to six of your cards. Each one fights as its Pokémon, with the same moves every time you bring it.' },
-  { id: 'friends', kanji: '仲間', name: 'Friends', href: '/friends', cta: 'Find friends',
-    desc: 'Add trainers by name and challenge them for SOL or a card. Escrow holds both stakes until the match ends.' },
-  { id: 'launches', kanji: '銘柄', name: 'Launches', href: '/markets', cta: 'See the launches',
-    desc: 'Every Pokémon coin on the pad. Half of each coin’s trading fees buy its card, and the cards stay in a public reserve.' },
+  { id: 'friends', kanji: '勝負', name: 'Win their card', href: '/friends', cta: 'Challenge a friend',
+    desc: 'Challenge a friend and put a real card on the line. Escrow holds both cards during the battle, and the winner keeps both.' },
+  { id: 'wonder', kanji: '交換', name: 'Wonder Trade', href: '/battle', cta: 'Try Wonder Trade',
+    desc: 'Send one of your cards in and get another trainer’s card back. Neither of you sees what’s coming until the swap.' },
+  { id: 'launches', kanji: '銘柄', name: 'Coins that buy cards', href: '/markets', cta: 'See the coins',
+    desc: 'Launch a Pokémon coin. Half of every trading fee goes into its reserve, and when there’s enough, the reserve buys the real card. Anyone can check it.' },
   { id: 'lab', kanji: '実験', name: 'Launch lab', href: '/launch-lab', cta: 'Open the lab',
     desc: '17 ways a coin can work with real cards, from reserves and collateral to gacha pulls and raffles. Each has a working demo.' },
-  { id: 'devnet', kanji: '稽古', name: 'Practice on devnet', href: '/settings', cta: 'Open settings',
+  { id: 'team', kanji: '編成', name: 'Your cards fight', href: '/team', cta: 'Build your team',
+    desc: 'Every card in your wallet is a fighter. Pick six, and each one battles as its Pokémon, the same way every time.' },
+  { id: 'devnet', kanji: '稽古', name: 'Play free first', href: '/settings', cta: 'Open settings',
     desc: 'Switch to devnet, grab free test SOL, and battle, trade and launch without spending real money.' },
 ];
 

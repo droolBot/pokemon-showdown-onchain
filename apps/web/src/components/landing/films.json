@@ -1,46 +1,4 @@
 {
-  "pokedex": {
-    "len": 15.8,
-    "steps": [
-      {
-        "t": 5.8,
-        "text": "Search every official card."
-      },
-      {
-        "t": 8.45,
-        "text": "Type a name. Every print shows up."
-      },
-      {
-        "t": 10.86,
-        "text": "Open any card to inspect the real scan."
-      }
-    ]
-  },
-  "team": {
-    "len": 18.1,
-    "steps": [
-      {
-        "t": 2.8,
-        "text": "Pick up to six of your cards."
-      },
-      {
-        "t": 5,
-        "text": "Each one fights as its Pokémon."
-      },
-      {
-        "t": 8.13,
-        "text": "Save once. Your team follows you into battle."
-      },
-      {
-        "t": 11.23,
-        "text": "The same card always brings the same fighter."
-      },
-      {
-        "t": 14.03,
-        "text": "Your six, ready for any battle."
-      }
-    ]
-  },
   "friends": {
     "len": 18.4,
     "steps": [
@@ -63,6 +21,27 @@
       {
         "t": 14.01,
         "text": "The winner takes both."
+      }
+    ]
+  },
+  "wonder": {
+    "len": 14.6,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Pick a card to send in."
+      },
+      {
+        "t": 4.92,
+        "text": "It waits in escrow for another trainer."
+      },
+      {
+        "t": 6.97,
+        "text": "Someone sends one in too. You can’t see it."
+      },
+      {
+        "t": 9.47,
+        "text": "The cards swap. Now it’s yours."
       }
     ]
   },
@@ -109,6 +88,31 @@
       {
         "t": 11.72,
         "text": "Pull one, and it’s yours."
+      }
+    ]
+  },
+  "team": {
+    "len": 18.1,
+    "steps": [
+      {
+        "t": 2.8,
+        "text": "Pick up to six of your cards."
+      },
+      {
+        "t": 5,
+        "text": "Each one fights as its Pokémon."
+      },
+      {
+        "t": 8.13,
+        "text": "Save once. Your team follows you into battle."
+      },
+      {
+        "t": 11.23,
+        "text": "The same card always brings the same fighter."
+      },
+      {
+        "t": 14.03,
+        "text": "Your six, ready for any battle."
       }
     ]
   },

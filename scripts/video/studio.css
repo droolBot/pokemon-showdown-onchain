@@ -122,37 +122,6 @@ img { display: block; }
 .fx { position: absolute; inset: 0; z-index: 3; opacity: 0; visibility: hidden; }
 .fx > * { position: absolute; left: 0; top: 0; }
 
-/* ================= Pokédex ================= */
-.dx-hero { text-align: center; }
-.dx-title { padding-top: 6px; font: 800 92px/1 var(--m); letter-spacing: 0.02em; color: var(--ink); }
-.dx-lede { max-width: 58ch; margin: 14px auto 0; font: 400 14.5px/1.6 var(--g); color: var(--mute); }
-.dx-reel { height: 252px; margin: 30px -72px 0; overflow: hidden; }
-.dx-track { display: flex; gap: 22px; padding-left: 40px; }
-.dx-track .card { width: 172px; flex: none; }
-.dx-ctrl { display: grid; gap: 14px; justify-items: center; max-width: 780px; margin: 40px auto 0; }
-.dx-search { width: 100%; height: 54px; padding: 0 24px; border-radius: 999px; font-size: 16px; box-shadow: var(--e2); }
-.dx-pills { display: flex; gap: 8px; }
-.dx-count { margin: 30px 0 14px; font: 500 13px var(--g); color: var(--mute); }
-.dx-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px 18px; }
-.dx-item b { display: block; margin-top: 9px; font: 600 14px/1.25 var(--m); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dx-item small { display: block; margin-top: 2px; font: 400 11.5px var(--g); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lbx { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 70px; opacity: 0; visibility: hidden; }
-.lbx-bg { position: absolute; inset: 0; background: rgba(28, 24, 20, 0.68); }
-.lbx-card { position: relative; width: 340px; }
-.lbx-card .card { box-shadow: 0 44px 90px -34px rgba(0, 0, 0, 0.75); }
-.glare { position: absolute; inset: 0; border-radius: 4.6% / 3.3%; pointer-events: none; mix-blend-mode: overlay; background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.55) 47%, rgba(255, 236, 190, 0.3) 53%, transparent 68%); background-size: 260% 260%; }
-.lbx-info { position: relative; width: 330px; color: #efe7da; }
-.lbx-info h3 { font: 700 46px/1.1 var(--m); color: #fbf8f2; }
-.lbx-info p { margin-top: 10px; font: 400 15.5px/1.55 var(--g); color: #d8cfc1; }
-.lbx-info .tag { display: inline-block; margin-top: 18px; padding: 7px 12px; border: 1px solid rgba(251, 248, 242, 0.3); border-radius: 999px; font: 500 12.5px var(--g); color: #efe7da; }
-.wall { position: absolute; inset: 0; overflow: hidden; perspective: 1700px; }
-.plane { position: absolute; left: 0; top: 0; width: 1998px; display: grid; grid-template-columns: repeat(12, 150px); gap: 18px; }
-.plane img { width: 150px; height: 209px; border-radius: 7px; box-shadow: 0 10px 20px -12px rgba(52, 40, 24, 0.5); }
-.wall-fog { position: absolute; inset: 0; background: radial-gradient(52% 50% at 50% 50%, rgba(236, 230, 216, 0.97) 0%, rgba(236, 230, 216, 0.9) 42%, rgba(236, 230, 216, 0.15) 100%); }
-.wall-copy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: 0; }
-.wall-n { font: 800 196px/1 var(--m); color: var(--ink); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.wall-copy span { font: 500 34px var(--g); color: var(--mute); }
-
 /* ================= Team ================= */
 .tm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .tm-stats { display: flex; gap: 30px; margin-top: 16px; }
@@ -223,6 +192,16 @@ img { display: block; }
   -webkit-mask: linear-gradient(220deg, #000 calc(var(--p, 110) * 1%), transparent calc(var(--p, 110) * 1% + 10%));
           mask: linear-gradient(220deg, #000 calc(var(--p, 110) * 1%), transparent calc(var(--p, 110) * 1% + 10%)); }
 .fx .seal { width: 92px; height: 92px; font-size: 54px; border-radius: 9px; }
+
+/* ================= Wonder Trade ================= */
+.wt-panel { margin-top: 24px; display: grid; gap: 16px; justify-items: start; }
+.wt-panel .lede { margin: 0; }
+.wt-cards { display: grid; grid-template-columns: repeat(4, 150px); gap: 18px; }
+.wt-go { margin-top: 2px; }
+.wt-wait { margin: 0; }
+.wt-flip { position: relative; }
+.wt-back { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 4.6% / 3.3%; background: var(--shu); box-shadow: inset 0 0 0 10px #f8f4ec, inset 0 0 0 12px var(--shu2); }
+.wt-back img { width: 46%; filter: brightness(0) invert(1); opacity: 0.9; }
 
 /* ================= Launches ================= */
 .padtabs { display: flex; gap: 22px; padding-bottom: 11px; margin-bottom: 24px; border-bottom: 1px solid var(--line); font: 500 13px var(--g); color: var(--mute); }

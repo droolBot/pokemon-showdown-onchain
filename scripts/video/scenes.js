@@ -18,86 +18,6 @@ function walk(seed, n, w, h, up = 0.62) {
   return `M${out.join(' L')}`;
 }
 
-/* ============================== 図鑑 Pokédex ============================== */
-const DX_REEL = ['base1-15', 'base1-10', 'base1-16', 'base1-1', 'base1-6', 'base1-14', 'base1-2', 'base1-4', 'base1-12'];
-const DX_GRID = [
-  ['base1-4', 'Charizard', 'Base', 'Rare Holo'], ['base4-4', 'Charizard', 'Base Set 2', 'Rare Holo'], ['base5-4', 'Dark Charizard', 'Team Rocket', 'Rare Holo'],
-  ['base5-21', 'Dark Charizard', 'Team Rocket', 'Rare'], ['gym2-2', 'Blaine’s Charizard', 'Gym Challenge', 'Rare Holo'], ['neo4-107', 'Shining Charizard', 'Neo Destiny', 'Rare Shining'],
-  ['base6-3', 'Charizard', 'Legendary Collection', 'Rare Holo'], ['ecard1-6', 'Charizard', 'Expedition Base Set', 'Rare Holo'], ['ecard1-39', 'Charizard', 'Expedition Base Set', 'Rare'],
-  ['ecard1-40', 'Charizard', 'Expedition Base Set', 'Rare'], ['ecard3-146', 'Charizard', 'Skyridge', 'Rare Secret'], ['ex3-100', 'Charizard', 'Dragon', 'Rare Secret'],
-];
-// classic holos, 151 illustration rares and Evolving Skies alt arts, shuffled (37 is coprime with 110)
-const DX_WALL = (() => {
-  const a = [...range(1, 30).map((n) => `base1-${n}`), ...range(1, 16).map((n) => `base2-${n}`), ...range(170, 207).map((n) => `sv3pt5-${n}`), ...range(212, 237).map((n) => `swsh7-${n}`)];
-  return range(0, 107).map((i) => a[(i * 37) % a.length]);
-})();
-
-SCENES.pokedex = {
-  poster: 12.2,
-  kanji: '図鑑', name: 'Pokédex', title: 'Pokédex', line: 'Every official card, searchable, with the real scan.',
-  app: () => `${nav('Pokédex')}
-<section class="pg p1"><div class="sc">
-  <div class="dx-hero"><h1 class="dx-title">POKÉDEX</h1>
-    <p class="dx-lede">Every Pokémon Trading Card Game card, in one place. Drag the reel, then search the full archive below. Tap any card to inspect the real scan.</p>
-    <div class="dx-reel"><div class="dx-track">${DX_REEL.map((id) => card(id)).join('')}</div></div></div>
-  <div class="dx-ctrl"><div class="input dx-search">${SEARCH}<span class="q"></span><span class="caret"></span><span class="ph">Search 20,000+ cards: Charizard, Pikachu, Mewtwo…</span></div>
-    <div class="dx-pills">${['See All', 'Mega Evolution', 'Pokémon ex', 'VMAX', 'Special Art'].map((f, i) => `<span class="pill${i ? '' : ' on'}">${f}</span>`).join('')}</div></div>
-  <p class="dx-count"><span class="n">108</span> cards matching “charizard”</p>
-  <div class="dx-grid">${DX_GRID.map(([id, n, s, r]) => `<div class="dx-item">${card(id)}<b>${n}</b><small>${s} · ${r}</small></div>`).join('')}</div>
-</div></section>
-<div class="lbx"><div class="lbx-bg"></div><div class="lbx-card">${card('base1-4')}<span class="glare"></span></div>
-  <div class="lbx-info"><h3>Charizard</h3><p>Base Set · Rare Holo · 4/102</p><p>Stage 2 · Fire · 120 HP</p><span class="tag">Illustrated by Mitsuhiro Arita</span></div></div>`,
-  fx: () => `<div class="wall"><div class="plane">${DX_WALL.map((id) => `<img src="${tcg(id, false)}" alt="">`).join('')}</div><div class="wall-fog"></div></div>
-<div class="wall-copy"><b class="wall-n">0</b><span>cards, from every set since 1999</span></div>`,
-  build(tl) {
-    const sc = $('.p1 .sc'), search = $('.dx-search'), q = $('.dx-search .q'), ph = $('.dx-search .ph'), caret = $('.dx-search .caret');
-    const items = $$('.dx-item'), first = items[0].querySelector('.card'), lc = $('.lbx-card');
-    const S1 = $('.dx-ctrl').offsetTop - 120, S2 = $('.dx-count').offsetTop - 18;
-    // 1 · the wall: every card there is
-    place('.plane', 960, 760, { rotationX: 52, rotationZ: -24 });
-    tl.fromTo('.fx', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6, immediateRender: false }, 1.95)
-      .fromTo('.plane', { y: 820 }, { y: 300, duration: 4.4, ease: 'none', immediateRender: false }, 1.6)
-      .fromTo('.wall-copy', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', immediateRender: false }, 2.3)
-      .to('.wall-copy', { autoAlpha: 0, y: -20, duration: 0.4, ease: 'power2.in' }, 4.55);
-    count(tl, 2.35, $('.wall-n'), 0, 20811, 1.7);
-    // 2 · the page: search, results, the real scan
-    winIn(tl, 4.7);
-    tl.to('.fx', { autoAlpha: 0, duration: 0.6 }, 5.3)
-      .set(caret, { autoAlpha: 0 }, 0).set([...items, '.dx-count'], { autoAlpha: 0, y: 16 }, 0)
-      .to('.dx-track', { x: -220, duration: 7, ease: 'none' }, 4.7);
-    caption(tl, 5.8, 'Search every official card.', 1.9);
-    tl.to(sc, { y: -S1, duration: 0.9, ease: 'power3.inOut' }, 6.0);
-    const sp = pt(search, S1);
-    cam(tl, 6.0, sp, 1.65, 1.0);
-    cursorIn(tl, 6.7, sp.x + 260, sp.y + 150);
-    const t1 = hit(tl, 6.75, { x: sp.x - 200, y: sp.y }, 0, 0.6);
-    tl.set(ph, { autoAlpha: 0 }, t1 + 0.08).set(caret, { autoAlpha: 1 }, t1 + 0.08);
-    const t2 = type(tl, t1 + 0.15, q, 'charizard');
-    tl.to('.dx-count', { autoAlpha: 1, y: 0, duration: 0.4 }, t2 + 0.1)
-      .to(items, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.045, ease: 'power3.out' }, t2 + 0.15);
-    count(tl, t2 + 0.1, $('.dx-count .n'), 0, 108, 0.6);
-    caption(tl, t2 + 0.2, 'Type a name. Every print shows up.', 2.0);
-    tl.to(sc, { y: -S2, duration: 0.9, ease: 'power3.inOut' }, t2 + 0.7).set(caret, { autoAlpha: 0 }, t2 + 0.7);
-    rest(tl, t2 + 0.7, 1.0);
-    const tc = hit(tl, t2 + 1.2, first, S2, 0.65);
-    tl.to(items[0], { y: -8, duration: 0.25, ease: 'power2.out' }, tc - 0.3);
-    // the lightbox: the card lifts out of the grid and turns in the light
-    const gp = pt(first, S2), lp = pt(lc), k = first.offsetWidth / lc.offsetWidth;
-    tl.set('.lbx', { autoAlpha: 1 }, tc + 0.08).set(lc, { transformPerspective: 1100 }, 0)
-      .fromTo('.lbx-bg', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4, immediateRender: false }, tc + 0.08)
-      .fromTo(lc, { x: gp.x - lp.x, y: gp.y - 8 - lp.y, scale: k }, { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'power3.inOut', immediateRender: false }, tc + 0.08)
-      .set(items[0], { autoAlpha: 0 }, tc + 0.08)
-      .fromTo('.lbx-info', { autoAlpha: 0, x: 30 }, { autoAlpha: 1, x: 0, duration: 0.6, ease: 'power3.out', immediateRender: false }, tc + 0.55)
-      .to(CUR, { autoAlpha: 0, duration: 0.2 }, tc + 0.2)
-      .to(lc, { keyframes: { rotationY: [0, -16, 13, -6, 0], rotationX: [0, 7, -5, 3, 0] }, duration: 2.4, ease: 'sine.inOut' }, tc + 0.85)
-      .fromTo('.lbx .glare', { backgroundPosition: '100% 100%' }, { backgroundPosition: '0% 0%', duration: 2.4, ease: 'sine.inOut', immediateRender: false }, tc + 0.85);
-    cam(tl, tc + 0.35, pt($('.lbx')), 1.5, 1.1);
-    caption(tl, tc + 0.7, 'Open any card to inspect the real scan.', 2.2);
-    winOut(tl, tc + 3.3);
-    return tc + 3.7;
-  },
-};
-
 /* ============================== 編成 Team ============================== */
 const TM = [
   ['base1-1', 'Alakazam', 'alakazam', 'Psychic'], ['base1-2', 'Blastoise', 'blastoise', 'Water'], ['base1-3', 'Chansey', 'chansey', 'Normal'],
@@ -109,7 +29,7 @@ const TM_PICK = [3, 1, 5, 8, 10, 11]; // Charizard, Blastoise, Gyarados, Mewtwo,
 
 SCENES.team = {
   poster: 12.6,
-  kanji: '編成', name: 'Team', title: 'Team', line: 'Pick six of your cards. Each one fights as its Pokémon.',
+  kanji: '編成', name: 'Your cards fight', title: 'Team', line: 'Every card you own fights as its Pokémon.',
   app: () => `${nav('Team')}
 <section class="pg p1"><div class="sc">
   <div class="tm-head"><div><h1 class="h">Team</h1><p class="lede">Pick up to six of your cards. Each one fights as its Pokémon.</p>
@@ -174,7 +94,7 @@ const FR = [['G', '@gary', '7xKX…9fQ2', 1312, '#2c4f86'], ['M', '@misty', '4mQ
 
 SCENES.friends = {
   poster: 13.2,
-  kanji: '仲間', name: 'Friends', title: 'Friends', line: 'Add friends by name and challenge them for real stakes.',
+  kanji: '勝負', name: 'Win their card', title: 'Friends', line: 'Put a card on the line. The winner keeps both.',
   app: () => `${nav('Friends')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Friends</h1><p class="lede">Add trainers by username or wallet address and challenge them in a tap. Each friend is shown by their username.</p>
@@ -272,6 +192,72 @@ SCENES.friends = {
   },
 };
 
+/* ============================== 交換 Wonder Trade ============================== */
+const WT_MINE = ['base1-6', 'base1-58', 'base3-5', 'base1-15'];
+
+SCENES.wonder = {
+  poster: 11.6,
+  kanji: '交換', name: 'Wonder Trade', title: 'Battle', line: 'Send in a card. Get another trainer’s card back.',
+  app: () => `${nav('Battle')}
+<section class="pg p1"><div class="sc">
+  <h1 class="h">Arena</h1><p class="lede">Stake SOL or a card. Play a random trainer, or challenge one you pick.</p>
+  <div class="panel wt-panel">
+    <div class="seg"><a>Random match</a><a>Challenge a trainer</a><a class="on">Wonder Trade</a></div>
+    <p class="lede">Send one of your cards into the void. It goes to escrow, and you get a random card from another trainer the moment one is queued.</p>
+    <div class="wt-cards">${WT_MINE.map((id) => `<div class="ch-c">${card(id)}<span class="ch-ring"></span></div>`).join('')}</div>
+    <span class="btn shu wt-go"><span class="a">Deposit card &amp; join Wonder Trade</span><span class="b">Card in escrow</span></span>
+    <p class="ch-wait wt-wait"><span class="spin"></span>Waiting for another trainer to join…</p>
+  </div>
+</div></section>`,
+  fx: () => `<img class="es-enso" src="${ART}enso.webp" alt=""><span class="es-lbl">Escrow</span>
+<div class="es-c wt-mine">${card('base1-6')}</div>
+<div class="es-c wt-theirs"><div class="wt-flip">${card('base1-2')}<div class="wt-back"><img src="${ART}mark.webp" alt=""></div><span class="glare"></span></div></div>
+<b class="es-n wt-n1">@ash</b><b class="es-n wt-n2">@misty</b>`,
+  build(tl) {
+    const pick = $$('.wt-cards .ch-c');
+    winIn(tl, 2.1);
+    cam(tl, 2.75, pt($('.wt-panel')), 1.3, 1.0);
+    tl.set(['.wt-wait', '.wt-go .b'], { autoAlpha: 0 }, 0);
+    caption(tl, 2.8, 'Pick a card to send in.', 1.9);
+    cursorIn(tl, 2.85, 900, 700);
+    let tc = hit(tl, 3.0, pick[0], 0, 0.6);
+    tl.to(pick[0].querySelector('.ch-ring'), { autoAlpha: 1, duration: 0.2 }, tc + 0.04).to(pick[0], { y: -8, duration: 0.25, ease: 'power2.out' }, tc + 0.04);
+    tc = hit(tl, tc + 0.4, $('.wt-go'), 0, 0.5);
+    tl.to('.wt-go .a', { autoAlpha: 0, duration: 0.15 }, tc + 0.05).to('.wt-go .b', { autoAlpha: 1, duration: 0.2 }, tc + 0.1)
+      .to('.wt-wait', { autoAlpha: 1, duration: 0.3 }, tc + 0.25)
+      .to('.spin', { rotation: 720, duration: 1.6, ease: 'none' }, tc + 0.25);
+    caption(tl, tc + 0.3, 'It waits in escrow for another trainer.', 1.9);
+    // through the card: the blind swap
+    const G = through(tl, tc + 1.3, pt(pick[0])) + 0.1;
+    place('.es-enso', 960, 470); place('.es-lbl', 960, 745);
+    place('.wt-mine', 560, 470, { rotation: -3 }); place('.wt-theirs', 1360, 470, { rotation: 3 });
+    place('.wt-n1', 560, 722); place('.wt-n2', 1360, 722);
+    tl.fromTo('.wt-mine', { autoAlpha: 0, x: 420 }, { autoAlpha: 1, x: 560, duration: 0.6, ease: 'power3.out' }, G - 0.3)
+      .fromTo('.wt-theirs', { autoAlpha: 0, x: 1500 }, { autoAlpha: 1, x: 1360, duration: 0.6, ease: 'power3.out' }, G - 0.3)
+      .fromTo('.es-n', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, G);
+    caption(tl, G + 0.2, 'Someone sends one in too. You can’t see it.', 2.1);
+    const V = G + 0.8;
+    tl.to('.wt-mine', { x: 905, y: 470, scale: 0.52, rotation: -7, duration: 0.7, ease: 'power3.inOut' }, V)
+      .to('.wt-theirs', { x: 1015, y: 470, scale: 0.52, rotation: 7, duration: 0.7, ease: 'power3.inOut' }, V)
+      .set('.es-enso', { autoAlpha: 1, '--p': -10 }, V + 0.35).to('.es-enso', { '--p': 372, duration: 0.8, ease: 'power2.inOut' }, V + 0.35)
+      .to('.es-lbl', { autoAlpha: 1, duration: 0.4 }, V + 0.9);
+    // the swap: yours goes to them, theirs comes to you and turns over
+    const M = V + 1.6;
+    tl.to('.wt-mine', { x: 1360, y: 470, scale: 1, rotation: 4, duration: 0.8, ease: 'power3.inOut' }, M)
+      .to('.wt-theirs', { x: 560, y: 470, scale: 1, rotation: -3, duration: 0.8, ease: 'power3.inOut' }, M)
+      .to(['.es-enso', '.es-lbl'], { autoAlpha: 0, duration: 0.4 }, M + 0.2)
+      .to('.wt-mine', { autoAlpha: 0.35, duration: 0.5 }, M + 0.8)
+      .to('.wt-flip', { scaleX: 0, duration: 0.22, ease: 'power2.in' }, M + 1.0)
+      .set('.wt-back', { autoAlpha: 0 }, M + 1.22)
+      .to('.wt-flip', { scaleX: 1, duration: 0.3, ease: 'power2.out' }, M + 1.22)
+      .to('.wt-theirs', { scale: 1.12, duration: 0.5, ease: 'power3.out' }, M + 1.22)
+      .fromTo('.wt-theirs .glare', { backgroundPosition: '100% 100%' }, { backgroundPosition: '0% 0%', duration: 1.5, ease: 'sine.inOut' }, M + 1.5);
+    caption(tl, M + 0.3, 'The cards swap. Now it’s yours.', 2.2);
+    tl.to('.fx', { autoAlpha: 0, duration: 0.45 }, M + 3.1);
+    return M + 3.55;
+  },
+};
+
 /* ============================== 銘柄 Launches ============================== */
 const COINS = [
   ['base1-4', 'Charizard Coin', 'CHAR', '0.0000521', '52.1 SOL', '18.6 SOL', 0.64], ['swsh7-215', 'Umbreon Night', 'UMBR', '0.0000466', '46.6 SOL', '15.8 SOL', 0.58],
@@ -287,7 +273,7 @@ const FF_Y = [384, 472, 560, 648];
 
 SCENES.launches = {
   poster: 10.3,
-  kanji: '銘柄', name: 'Launches', title: 'Markets', line: 'Every Pokémon coin on the pad, and the real cards its fees have bought.',
+  kanji: '銘柄', name: 'Coins that buy cards', title: 'Markets', line: 'Half of every trading fee buys the coin’s real card.',
   app: () => `${nav('Launches')}
 <section class="pg p1"><div class="sc">
   <div class="padtabs">${['Markets', 'Quote', 'Launch', 'Rewards', 'Portfolio', 'Stats', 'Docs', 'Security'].map((n, i) => `<a${i ? '' : ' class="on"'}>${n}</a>`).join('')}</div>
@@ -493,7 +479,7 @@ SCENES.lab = {
 /* ============================== 稽古 Practice on devnet ============================== */
 SCENES.devnet = {
   poster: 12.4,
-  kanji: '稽古', name: 'Practice on devnet', title: 'Settings', line: 'Try everything with free test SOL before you play for real.',
+  kanji: '稽古', name: 'Play free first', title: 'Settings', line: 'Try everything with free test SOL before you play for real.',
   app: () => `${nav('Settings', '<span class="chip net"><span class="a">Mainnet</span><span class="b">Devnet</span></span><span class="chip bal"><span><span class="bv">0.00</span> SOL</span></span><span class="chip">@ash</span>')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Settings</h1><p class="lede">Choose the network you play on. Preferences are saved on this device only.</p>
