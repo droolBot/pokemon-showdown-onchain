@@ -433,13 +433,10 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 }
 
 /* ============================================================================
-   3 · ALSO INSIDE — a short film per feature (FeatureFilms.tsx; scripts/video
+   3 · FEATURES — a short film per feature (FeatureFilms.tsx; scripts/video
    renders them) beside its story; the steps fill as the film plays
    ========================================================================== */
-.fm { padding-block: clamp(72px, 10vw, 136px) clamp(40px, 5vw, 72px); }
-.fm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; }
-.fm-head h2 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px)/1.05 var(--font-display) !important; letter-spacing: -0.01em !important; color: var(--sumi); }
-.fm-head p { margin: 0; max-width: 46ch; font: 400 16px/1.55 var(--font-ui); color: var(--c-mute); }
+.fm { padding-block: clamp(24px, 4vw, 56px) clamp(40px, 5vw, 72px); } /* no section heading: each feature's own title leads */
 .fm-ch {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center;
   gap: clamp(28px, 5vw, 84px); padding-block: clamp(40px, 6vw, 88px); border-bottom: 1px solid var(--c-line);

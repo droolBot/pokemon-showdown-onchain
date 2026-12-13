@@ -31,10 +31,7 @@ export default function HomePage() {
       <HeroStage net={net} />
 
       <section className="fm jp-pad" aria-labelledby="fm-h">
-        <header className="fm-head">
-          <h2 id="fm-h">What you can do</h2>
-          <p>A short video of each feature, start to finish.</p>
-        </header>
+        <h2 id="fm-h" className="sr-only">Features</h2>
         <FeatureFilms />
       </section>
 
