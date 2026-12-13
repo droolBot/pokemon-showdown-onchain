@@ -14,7 +14,7 @@ import FILMS from './films.json';
  */
 
 /** Bump when scripts/video re-renders the films: the files are cached for a year under this version. */
-const V = 2;
+const V = 3;
 
 type Key = keyof typeof FILMS;
 const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; cta: string }[] = [

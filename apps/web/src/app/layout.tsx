@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#ece6d8' };
+export const viewport: Viewport = { themeColor: '#dce6ea' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -35,10 +35,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Shippori Mincho B1 (headings, figures) + Zen Kaku Gothic New (UI) — see theme-global.css */}
+        {/* Dela Gothic One (headings, figures) + Zen Kaku Gothic New (UI) — see theme-global.css */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"
         />
       </head>
       <body>

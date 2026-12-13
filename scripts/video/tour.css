@@ -1,6 +1,6 @@
 /* Tour clips (?tour=1): no browser bar, the window fills the cut, and the stage is the tour's dark,
    so the loop's fade goes to the same dark the clip sits on in the app. */
-body.tour #stage { background: #0c0907; }
+body.tour #stage { background: #081026; }
 body.tour #stage::after, body.tour .t, body.tour .end, body.tour .bar { display: none; }
 body.tour .win { height: 800px; border-radius: 0; box-shadow: none; }
 body.tour .app { top: 0; }
@@ -8,7 +8,7 @@ body.tour .app { top: 0; }
 /* today's nav */
 .tn-links { gap: 4px; font-size: 13px; }
 .tn-links a { padding: 7px 10px; }
-.tn-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--shu); color: #fbf3ea; font: 600 14px var(--m); }
+.tn-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--shu); color: #f7fafc; font: 600 14px var(--m); }
 
 /* ---- faucet ---- */
 .tf-sc { display: grid; place-items: start center; padding-top: 70px; }
@@ -37,11 +37,11 @@ body.tour .app { top: 0; }
 .tb-search .q { color: var(--ink); }
 .tb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .tb-tile { padding: 12px 12px 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--e2); }
-.tb-tile .card { width: 70%; margin: 0 auto 10px; box-shadow: 0 8px 18px -12px rgba(52, 40, 24, 0.6); }
+.tb-tile .card { width: 70%; margin: 0 auto 10px; box-shadow: 0 8px 18px -12px rgba(20, 37, 79, 0.6); }
 .tb-tile b { display: block; font: 600 16px var(--m); color: var(--ink); }
 .tb-tile small { display: block; margin: 2px 0 10px; font: 400 12px var(--g); color: var(--mute); }
 .tb-px { font: 600 15px var(--g); color: var(--ink); }
-.tb-dim { position: absolute; inset: 0; z-index: 7; background: rgba(31, 27, 23, 0.42); }
+.tb-dim { position: absolute; inset: 0; z-index: 7; background: rgba(20, 37, 79, 0.42); }
 .tb-wallet { position: absolute; left: 50%; top: 250px; z-index: 8; width: 360px; margin-left: -180px; padding: 22px 24px; border-radius: 14px; background: #fff; box-shadow: var(--e3); text-align: center; font-family: var(--g); }
 .tb-wk { font: 500 13px var(--g); color: var(--mute); }
 .tb-wamt { margin: 6px 0 2px; font: 700 34px var(--m); color: var(--ink); }
@@ -67,15 +67,15 @@ body.tour .app { top: 0; }
 .tw-find .spin { border-color: rgba(255, 255, 255, 0.35); border-top-color: #fff; }
 .tw-found { font: 400 14px var(--g); color: var(--text); }
 .tw-field { position: absolute; left: 40px; right: 40px; top: 20px; height: 470px; border-radius: 12px; overflow: hidden;
-  background: linear-gradient(180deg, #e9e1cd 0%, #ece6d8 55%, #dfd3b8 100%); border: 1px solid var(--line); }
+  background: linear-gradient(180deg, #d3dfe5 0%, #dce6ea 55%, #c9d7df 100%); border: 1px solid var(--line); }
 .tw-pad { position: absolute; width: 330px; height: 70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(120, 140, 80, 0.45), rgba(120, 140, 80, 0.12) 70%, transparent); }
 .tw-pad.foe { right: 140px; top: 225px; } .tw-pad.me { left: 110px; bottom: 30px; }
 .tw-foe, .tw-me { position: absolute; image-rendering: pixelated; }
 .tw-foe { right: 175px; top: 40px; width: 250px; height: 250px; }
 .tw-me { left: 150px; bottom: 20px; width: 270px; height: 270px; }
-.tw-hp { position: absolute; width: 300px; padding: 12px 16px 14px; border-radius: 10px; background: rgba(248, 244, 236, 0.94); border: 1px solid var(--line2); box-shadow: var(--e2); }
+.tw-hp { position: absolute; width: 300px; padding: 12px 16px 14px; border-radius: 10px; background: rgba(245, 249, 250, 0.94); border: 1px solid var(--line2); box-shadow: var(--e2); }
 .tw-hp b { font: 600 18px var(--m); color: var(--ink); } .tw-hp small { float: right; font: 500 13px var(--g); color: var(--mute); margin-top: 4px; }
-.tw-hp .bar-x { margin-top: 8px; } .tw-hp .bar-x i { width: 100%; background: linear-gradient(90deg, #3c6a4a, #5d9a6b); }
+.tw-hp .bar-x { margin-top: 8px; } .tw-hp .bar-x i { width: 100%; background: linear-gradient(90deg, #1f7a55, #5d9a6b); }
 .tw-hp.foe { left: 60px; top: 50px; } .tw-hp.me { right: 70px; bottom: 50px; }
 .tw-win { position: absolute; left: 50%; top: 150px; width: 360px; margin-left: -180px; display: grid; justify-items: center; gap: 6px; padding: 22px 40px; border-radius: 14px; background: var(--sheet); box-shadow: var(--e3); }
 .tw-win b { font: 700 38px var(--m); color: var(--shu); } .tw-win small { font: 500 15px var(--g); color: var(--text); }

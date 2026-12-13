@@ -14,7 +14,7 @@ import { PRIVY_LOGOUT_KEY, useNetwork, useSession } from '@/components/Providers
 // module scope: built once (this module only loads in the browser), not on every render
 const CONFIG: PrivyClientConfig = {
   loginMethods: ['email', 'google', 'wallet'],
-  appearance: { walletChainType: 'solana-only', theme: '#f8f4ec', accentColor: '#c8351d', landingHeader: 'Sign in or sign up' },
+  appearance: { walletChainType: 'solana-only', theme: '#f5f9fa', accentColor: '#14254f', landingHeader: 'Sign in or sign up' },
   externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) } },
   embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
   // Privy's transaction prompt reads the chain through these (the app's RPC proxy)

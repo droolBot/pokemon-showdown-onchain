@@ -68,7 +68,7 @@
 
 /* More: a sheet of tiles above the bottom bar */
 button.bottom-nav-link { background: none; border: 0; cursor: pointer; font: inherit; }
-.bn-backdrop { position: fixed; inset: 0; z-index: 54; background: rgba(31, 27, 23, 0.32); }
+.bn-backdrop { position: fixed; inset: 0; z-index: 54; background: rgba(20, 37, 79, 0.32); }
 .bn-sheet {
   position: fixed; left: 12px; right: 12px; bottom: 90px; z-index: 56; max-height: calc(100dvh - 170px); overflow-y: auto;
   display: grid; gap: 14px; padding: 16px 14px 14px;

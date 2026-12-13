@@ -48,7 +48,7 @@ SCENES['tour-faucet'] = {
     const t3 = hit(tl, t2 + 0.85, $('.tf-addr'), 0, 0.5);
     tl.set('.tf-addr .ph', { autoAlpha: 0 }, t3 + 0.12).set('.tf-addr .v', { text: '8hCU1ihQkQELBT5QGVucMRJMsjg9jETkn3z77uHmeyTm' }, t3 + 0.12);
     const t4 = hit(tl, t3 + 0.45, $('.tf-amts .one'), 0, 0.45);
-    tl.to('.tf-amts .one', { backgroundColor: '#1f1b17', color: '#f8f4ec', duration: 0.15 }, t4);
+    tl.to('.tf-amts .one', { backgroundColor: '#14254f', color: '#f5f9fa', duration: 0.15 }, t4);
     const t5 = hit(tl, t4 + 0.35, $('.tf-go'), 0, 0.45);
     tl.to('.tf-done', { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out' }, t5 + 0.4);
     go(tl, t5 + 1.35, P2, P1, '');

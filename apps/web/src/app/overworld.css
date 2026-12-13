@@ -35,14 +35,14 @@
 .ow-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
   min-height: 40px; padding: 10px 16px; font: 600 14px/1.2 var(--font-ui); text-decoration: none !important;
-  color: var(--c-ink); background: #fff; border: 1px solid var(--c-line-2); border-radius: var(--r);
+  color: var(--c-ink); background: #fff; border: 1px solid var(--c-line-2); border-radius: 999px;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 .ow-btn:hover:not(:disabled) { background: var(--c-subtle); border-color: #b8bfcc; }
 .ow-btn:active:not(:disabled) { transform: translateY(1px); }
 .ow-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.ow-btn-red { color: #fff; background: var(--c-red); border-color: transparent; }
-.ow-btn-red:hover:not(:disabled) { background: var(--c-red-2); border-color: transparent; }
+.ow-btn-red { color: var(--c-ink); background: var(--c-yellow); border-color: transparent; } /* the main action: menko yellow */
+.ow-btn-red:hover:not(:disabled) { background: var(--c-yellow-2); border-color: transparent; }
 .ow-btn-blue { color: #fff; background: var(--c-blue); border-color: transparent; }
 .ow-btn-blue:hover:not(:disabled) { background: var(--c-blue-2); border-color: transparent; }
 .ow-mini { min-height: 32px; font-size: 13px; padding: 6px 12px; border-radius: var(--r-sm); }
