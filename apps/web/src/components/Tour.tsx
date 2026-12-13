@@ -10,7 +10,7 @@ import './tour.css';
  * scripts/video/render.mjs --tour): the task being done, silent, looping.
  */
 export type TourStep = { sel?: string; title: string; text: string; video?: 'faucet' | 'team' | 'buy' | 'battle' };
-const V = 2; // bump after re-rendering the clips: /media is cached as immutable
+const V = 3; // bump after re-rendering the clips: /media is cached as immutable
 
 type Box = { x: number; y: number; w: number; h: number };
 const PAD = 10; // breathing room around the lit element
