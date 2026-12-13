@@ -170,7 +170,7 @@ SCENES.team = {
 };
 
 /* ============================== 仲間 Friends ============================== */
-const FR = [['G', '@gary', '7xKX…9fQ2', 1312, '#2a5bd7'], ['M', '@misty', '4mQe…tV1a', 1240, '#1f7a55'], ['B', '@brock', '9pLd…Ze7c', 1180, '#8a5a2b']];
+const FR = [['G', '@gary', '7xKX…9fQ2', 1312, '#2c4f86'], ['M', '@misty', '4mQe…tV1a', 1240, '#3c6a4a'], ['B', '@brock', '9pLd…Ze7c', 1180, '#8a5a2b']];
 
 SCENES.friends = {
   poster: 13.2,
@@ -191,7 +191,7 @@ SCENES.friends = {
 <section class="pg p2"><div class="sc">
   <h1 class="h">Challenge @gary</h1><p class="lede">Set the stakes. Escrow holds both sides until the match ends.</p>
   <div class="ch-cols">
-    <div class="panel opp"><span class="av" style="background:#2a5bd7">G</span><b>@gary</b><small class="mute">1312 ELO · 7xKX…9fQ2</small><span class="badge">Friend</span></div>
+    <div class="panel opp"><span class="av" style="background:#2c4f86">G</span><b>@gary</b><small class="mute">1312 ELO · 7xKX…9fQ2</small><span class="badge">Friend</span></div>
     <div class="panel ch-st"><h3>Your stake</h3>
       <div class="seg ch-seg"><i></i><a class="s1">SOL</a><a class="s2">A card</a></div>
       <div class="ch-pick"><div class="ch-sol"><b>0.5 SOL</b><small class="mute">They put up the same</small></div>
@@ -211,7 +211,7 @@ SCENES.friends = {
     const s1 = $('.ch-seg .s1'), s2 = $('.ch-seg .s2'), knob = $('.ch-seg i'), pick = $$('.ch-c');
     const P = { st: pt($('.ch-st')), s2: pt(s2), c0: pt(pick[0]), send: pt($('.ch-send')) };
     gsap.set(knob, { width: s1.offsetWidth });
-    gsap.set(s1, { color: '#f5f9fa' });
+    gsap.set(s1, { color: '#f8f4ec' });
     winIn(tl, 2.1);
     cam(tl, 2.75, { x: 600, y: 330 }, 1.55, 1.0);
     tl.set(nrow, { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, borderWidth: 0, autoAlpha: 0 }, 0)
@@ -224,7 +224,7 @@ SCENES.friends = {
     const te = type(tl, tc + 0.1, q, '@gary', 11);
     tc = hit(tl, te + 0.1, $('.add'), 0, 0.4);
     tl.to(nrow, { height: 62, paddingTop: 11, paddingBottom: 11, marginBottom: 10, borderWidth: 1, autoAlpha: 1, duration: 0.45, ease: 'power3.out' }, tc + 0.1)
-      .fromTo(nrow, { backgroundColor: '#f8dce0' }, { backgroundColor: '#f7fafc', duration: 1.3, immediateRender: false }, tc + 0.1)
+      .fromTo(nrow, { backgroundColor: '#f1dcd2' }, { backgroundColor: '#fbf8f2', duration: 1.3, immediateRender: false }, tc + 0.1)
       .set('.fc', { text: '3' }, tc + 0.15)
       .set(q, { text: '' }, tc + 0.1).set(ph, { autoAlpha: 1 }, tc + 0.1).set(caret, { autoAlpha: 0 }, tc + 0.1);
     caption(tl, tc + 0.45, 'Challenge anyone on your list.', 1.8);
@@ -233,7 +233,7 @@ SCENES.friends = {
     cam(tl, tc + 0.5, P.st, 1.45, 0.9);
     tc = hit(tl, tc + 0.7, P.s2, 0, 0.55);
     tl.to(knob, { x: s2.offsetLeft - s1.offsetLeft, width: s2.offsetWidth, duration: 0.3, ease: 'power3.inOut' }, tc + 0.04)
-      .to(s1, { color: '#2b3a5c', duration: 0.2 }, tc + 0.04).to(s2, { color: '#f5f9fa', duration: 0.2 }, tc + 0.1)
+      .to(s1, { color: '#3a332b', duration: 0.2 }, tc + 0.04).to(s2, { color: '#f8f4ec', duration: 0.2 }, tc + 0.1)
       .to('.ch-sol', { autoAlpha: 0, duration: 0.2 }, tc + 0.05)
       .to(pick, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.08, ease: 'power3.out' }, tc + 0.15);
     caption(tl, tc + 0.2, 'Stake SOL or one of your cards.', 1.9);
@@ -302,7 +302,7 @@ SCENES.launches = {
     <div class="cn-px"><b>0.0000521 SOL</b><span>+12.4% today</span></div></div>
   <div class="cn-cols"><div class="stack">
     <div class="panel chart"><div class="row between"><h3>Price</h3><div class="seg sm"><a>1H</a><a class="on">1D</a><a>1W</a></div></div>
-      <svg viewBox="0 0 640 170" preserveAspectRatio="none"><defs><linearGradient id="cn-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d42a3c" stop-opacity="0.2"/><stop offset="1" stop-color="#d42a3c" stop-opacity="0"/></linearGradient></defs><path class="area" d="${CN_LINE} L640 170 L0 170 Z"/><path class="line" d="${CN_LINE}" pathLength="1"/></svg></div>
+      <svg viewBox="0 0 640 170" preserveAspectRatio="none"><defs><linearGradient id="cn-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8351d" stop-opacity="0.2"/><stop offset="1" stop-color="#c8351d" stop-opacity="0"/></linearGradient></defs><path class="area" d="${CN_LINE} L640 170 L0 170 Z"/><path class="line" d="${CN_LINE}" pathLength="1"/></svg></div>
     <div class="panel trades"><h3>Trades</h3><div class="tt th"><span>Time</span><span>Side</span><span>Tokens</span><span>Price</span></div>
       <div class="tt-body">${[...TT_NEW].reverse().map((r) => tt(r, ' fresh')).join('')}${TT_OLD.map((r) => tt(r)).join('')}</div></div>
   </div>
@@ -536,7 +536,7 @@ ${range(0, 8).map(() => '<span class="gold"></span>').join('')}
     caption(tl, tc + 0.05, 'Grab free test SOL from the faucet.', 2.2);
     tc = hit(tl, tc + 0.5, getsol, 0, 0.45);
     tl.to(pop, { autoAlpha: 0, duration: 0.2 }, tc + 0.35)
-      .fromTo(bal, { backgroundColor: '#d6ece2' }, { backgroundColor: '#f5f9fa', duration: 1.4, immediateRender: false }, tc + 0.5);
+      .fromTo(bal, { backgroundColor: '#dfe6d9' }, { backgroundColor: '#f8f4ec', duration: 1.4, immediateRender: false }, tc + 0.5);
     count(tl, tc + 0.45, $('.bv'), 0, 2, 0.9, (v) => v.toFixed(2));
     // through the balance: what free test SOL gets you
     const G = through(tl, tc + 1.6, b) + 0.05;
@@ -544,7 +544,7 @@ ${range(0, 8).map(() => '<span class="gold"></span>').join('')}
     const knobX = $('.dv-sw .b').offsetLeft - $('.dv-sw .a').offsetLeft;
     tl.fromTo(['.dv-sw', '.dv-wallet'], { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.1, ease: 'power3.out' }, G - 0.3)
       .to('.knob', { x: knobX, duration: 0.45, ease: 'power3.inOut' }, G + 0.35)
-      .to('.dv-sw .a', { color: '#57647f', duration: 0.3 }, G + 0.4).to('.dv-sw .b', { color: '#f5f9fa', duration: 0.3 }, G + 0.45);
+      .to('.dv-sw .a', { color: '#6c6356', duration: 0.3 }, G + 0.4).to('.dv-sw .b', { color: '#f8f4ec', duration: 0.3 }, G + 0.45);
     $$('.fx .gold').forEach((g, i) => {
       const x = 870 + (i % 3) * 90 + (i % 2) * 16, t = G + 0.95 + i * 0.09;
       tl.fromTo(g, { x, y: -60, xPercent: -50, yPercent: -50, autoAlpha: 1, scale: 1.2, rotation: i * 40 }, { y: 476, rotation: i * 40 + 200, duration: 0.5, ease: 'power2.in', immediateRender: false }, t)
