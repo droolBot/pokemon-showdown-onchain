@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import FILMS from './films.json';
 
 /**
- * "Only here": one short film per feature (scripts/video renders them), each beside its story.
+ * The features section: one short film per feature (scripts/video renders them), each beside its story.
  * A film shows the screen and cursor doing the real flow, then a drawn shot of what happens
  * underneath. The steps beside it are the film's own captions (films.json, written by the
  * renderer): the current one lights up and fills as the film plays, and clicking one jumps there.

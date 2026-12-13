@@ -32,8 +32,8 @@ export default function HomePage() {
 
       <section className="fm jp-pad" aria-labelledby="fm-h">
         <header className="fm-head">
-          <h2 id="fm-h">Only here</h2>
-          <p>Things you can’t do on other card sites. Each film shows what you click, then what happens underneath.</p>
+          <h2 id="fm-h">What you can do</h2>
+          <p>A short video of each feature, start to finish.</p>
         </header>
         <FeatureFilms />
       </section>
