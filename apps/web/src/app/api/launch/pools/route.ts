@@ -3,6 +3,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { loadServerConfig } from '@battler/server-kit';
 import { enforceRateLimit } from '@/lib/server/ratelimit';
 import { getDbcClient, getQuoteMint } from '@/lib/meteora/dbc';
+import { HIDDEN_MINTS } from '@/lib/launch/padStore';
 import type { PoolSummary } from '@/components/launch/PoolCard';
 
 export const runtime = 'nodejs';
@@ -54,6 +55,7 @@ export async function GET(req: NextRequest) {
       const qm = a?.quoteMint;
       if (!qm) continue;
       if (qm.toString() !== quoteMint.toString()) continue;
+      if (HIDDEN_MINTS.has(a?.baseMint?.toString() ?? '')) continue;
       summaries.push({
         baseMint: a?.baseMint?.toString() ?? '',
         config: a?.config?.toString() ?? '',

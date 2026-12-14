@@ -20,6 +20,7 @@ import { quoteUiPerToken } from '@/lib/meteora/price';
 import { LAUNCH_CLUSTER, QUOTE_DECIMALS, type LaunchCluster } from '@/lib/launch/cluster';
 import {
   getCandles,
+  HIDDEN_MINTS,
   listLaunches,
   pushCandle,
   type Candle,
@@ -382,6 +383,7 @@ async function scanBoard(): Promise<BoardPayload> {
   const byMint = new Map<string, { row: LaunchRecord | null; snap: PoolSnap | null }>();
   for (const row of saved) byMint.set(row.mint, { row, snap: null });
   for (const snap of chain.snaps) {
+    if (HIDDEN_MINTS.has(snap.mint)) continue;
     const prev = byMint.get(snap.mint);
     byMint.set(snap.mint, { row: prev?.row ?? null, snap });
   }
@@ -421,6 +423,7 @@ async function scanBoard(): Promise<BoardPayload> {
 }
 
 export async function readCoin(mint: string): Promise<MarketView | null> {
+  if (HIDDEN_MINTS.has(mint)) return null;
   try {
     new PublicKey(mint);
   } catch {

@@ -59,12 +59,18 @@ function migrate(): Promise<void> {
   })().catch((e) => { migrated = undefined; throw e; }));
 }
 
+/** Coins taken off the pad. A coin can't be deleted on chain, so the app skips it everywhere it reads coins. */
+export const HIDDEN_MINTS = new Set([
+  'BByt3cmo2DRnxjq4NkVmobnNnAmdKqgC5xQUwCieStr2', // CHIKAPUH (devnet), removed at the owner's request 2026-12-14
+]);
+
 export async function upsertLaunch(row: LaunchRecord): Promise<void> {
   await migrate();
   await getRedis().hset(LAUNCHES, row.mint, JSON.stringify(row));
 }
 
 export async function getLaunch(mint: string): Promise<LaunchRecord | null> {
+  if (HIDDEN_MINTS.has(mint)) return null;
   await migrate();
   return parse<LaunchRecord>(await getRedis().hget(LAUNCHES, mint));
 }
@@ -74,7 +80,7 @@ export async function listLaunches(): Promise<LaunchRecord[]> {
   const now = Date.now();
   return (await getRedis().hvals(LAUNCHES))
     .map((raw) => parse<LaunchRecord>(raw))
-    .filter((l): l is LaunchRecord => !!l && (l.status !== 'pending' || now - Date.parse(l.createdAt) < PENDING_MS));
+    .filter((l): l is LaunchRecord => !!l && !HIDDEN_MINTS.has(l.mint) && (l.status !== 'pending' || now - Date.parse(l.createdAt) < PENDING_MS));
 }
 
 export async function getCandles(mint: string): Promise<Candle[]> {
