@@ -1,9 +1,9 @@
 /* PageSprites backdrop: the original site's floating Pokémon, faint and behind everything (desktop only). */
 .ps-bg { display: none; }
-@media (min-width: 961px) {
+@media (min-width: 1400px) { /* only where the margins are wide enough */
   .ps-bg { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
   .ps-bg img {
-    position: absolute; height: auto; image-rendering: pixelated; opacity: 0.14; filter: saturate(0.7);
+    position: absolute; height: auto; image-rendering: pixelated; opacity: 0.1; filter: saturate(0.6);
     animation: psFloat 8s ease-in-out infinite;
   }
 }

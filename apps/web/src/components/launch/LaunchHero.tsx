@@ -1,7 +1,7 @@
 'use client';
 
 import { Icon } from '@/components/Icon';
-import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
+import { PAD_ON_DEVNET } from '@/lib/launch/cluster';
 
 /** Page header for /launch (`product`) and the mechanic hub on /launch-lab (`lab`). */
 export function LaunchHero({ variant = 'product' }: { variant?: 'product' | 'lab' }) {
@@ -40,7 +40,7 @@ export function LaunchHero({ variant = 'product' }: { variant?: 'product' | 'lab
         )}
       </p>
       <div className="ow-cta">
-        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch against {QUOTE_SYMBOL}</a>
+        <a href="#form" className="ow-btn ow-btn-red"><Icon name="bolt" size={16} /> Launch a coin</a>
       </div>
     </section>
   );

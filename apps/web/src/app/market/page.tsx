@@ -290,11 +290,11 @@ export default function MarketPage() {
                     {c.canBuyInApp && c.listingId ? (
                       <button
                         type="button"
-                        className="btn accent sm block"
+                        className="btn secondary buy sm block"
                         onClick={() => void buyDevnet(c)}
                         disabled={buyingId === c.listingId || (c.stockRemaining ?? 0) <= 0}
                       >
-                        {buyingId === c.listingId ? 'Confirm in wallet…' : c.stockRemaining === 0 ? 'Sold out' : `Buy · ${c.priceSol} ◎`}
+                        {buyingId === c.listingId ? 'Confirm in wallet…' : c.stockRemaining === 0 ? 'Sold out' : 'Buy'}
                       </button>
                     ) : isMainnet ? (
                       <div className="stack" style={{ gap: 6 }}>
