@@ -109,6 +109,7 @@ const Lockup = ({ className }: { className: string }) => (
     <span className="jp-lock-a">Pokémon</span>
     <span className="jp-lock-line" aria-hidden />
     <span className="jp-lock-b">Onchain</span>
+    <span className="jp-hanko" lang="ja" title="Real cards">本物</span>
   </div>
 );
 
@@ -297,6 +298,7 @@ export function HeroStage({ net }: { net: string }) {
         .to(q('.jp-index'), { autoAlpha: 0, y: 12, duration: 3 }, FINALE + 2)
         .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
+        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 1.14, rotation: -4 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 2.2, ease: 'power2.out' }, 92)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
         .set({}, {}, 100);
 

@@ -35,10 +35,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Zen Kaku Gothic New: the one typeface (see theme-global.css) */}
+        {/* Potta One (headings, figures) + Zen Kaku Gothic New (UI) — see theme-global.css */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"
         />
       </head>
       <body>

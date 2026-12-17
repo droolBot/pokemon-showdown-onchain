@@ -18,7 +18,7 @@
   padding: 26px 26px 22px; overflow: hidden;
   background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-xl); box-shadow: var(--e-2);
 }
-/* no coloured top bar: the trainer card is quiet like the other panels */
+.db-trainer::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; background: var(--c-red); }
 .db-trainer-sprite {
   grid-row: span 2; width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated;
   background: var(--c-subtle); border: 1px solid var(--c-line); border-radius: var(--r-lg);
@@ -33,7 +33,7 @@
 }
 .db-net { padding: 3px 9px; font-weight: 600; font-size: 12.5px; color: var(--c-blue); background: var(--c-blue-soft); border-radius: 999px; }
 
-.db-party { grid-column: 1 / -1; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--c-line); display: grid; gap: 4px; }
+.db-party { grid-column: 1 / -1; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--c-line-2); display: grid; gap: 4px; }
 .db-party ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
 .db-party li {
   display: grid; place-items: center; aspect-ratio: 1; max-width: 86px;

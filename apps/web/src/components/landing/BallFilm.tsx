@@ -19,7 +19,7 @@ const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in 
 const ART = ['wash', 'enso', 'band-l', 'band-r', 'button'] as const;
 const LEN = 7.6; // one chapter, seconds
 const OUT = 6.0; // when a chapter starts recalling its scene
-const PAINTED = 4.0; // the CSS painting is done by then
+const PAINTED = 4.6; // the CSS painting (incl. seal) is done by then
 
 type Chapter = { key: 'battle' | 'collect' | 'market' | 'launch'; tab: string; cap: string };
 const chaptersFor = (devnet: boolean): Chapter[] => [
@@ -46,9 +46,9 @@ const Card = ({ id, c }: { id: string; c: string }) => (
   </span>
 );
 
-/** Filters the film uses: a printed-stamp edge and a brush edge for drawn lines. */
-const FilmFilters = () => (
-  <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
+/** A two-character seal, carved: the characters are paper, the ink is vermilion. */
+const Seal = () => (
+  <svg className="wh-seal" viewBox="0 0 56 100" role="img" aria-label="対決, showdown">
     <defs>
       <filter id="wh-stamp" x="-8%" y="-8%" width="116%" height="116%">
         <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n" />
@@ -57,11 +57,18 @@ const FilmFilters = () => (
         <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="w" />
         <feDisplacementMap in="ink" in2="w" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
       </filter>
+      {/* a brush edge for lines drawn in the film */}
       <filter id="wf-rough" x="-5%" y="-20%" width="110%" height="140%">
         <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="5" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="0.5" xChannelSelector="R" yChannelSelector="G" />
       </filter>
+      <mask id="wh-seal-m">
+        <rect width="56" height="100" fill="#fff" />
+        <text x="28" y="43" textAnchor="middle" fill="#000">対</text>
+        <text x="28" y="86" textAnchor="middle" fill="#000">決</text>
+      </mask>
     </defs>
+    <rect x="3" y="3" width="50" height="94" rx="3" fill="var(--c-red)" mask="url(#wh-seal-m)" filter="url(#wh-stamp)" />
   </svg>
 );
 
@@ -392,7 +399,10 @@ export function BallFilm({ devnet }: { devnet: boolean }) {
           </div>
         </div>
 
-        <FilmFilters />
+        <div className="wh-sign">
+          <p className="wh-ins" lang="ja">本物のポケモンカードで、対決。</p>
+          <Seal />
+        </div>
         <figcaption className="sr-only">
           An ensō brush circle painted into a Poké Ball. It opens on four scenes from the app: a staked battle, your
           cards as fighters, a market buy, and a coin whose fees buy a card.

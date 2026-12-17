@@ -201,11 +201,11 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
                 <div className="market-price"><span className="price-sol">{sol(o.priceLamports)} ◎</span></div>
                 <button
                   type="button"
-                  className="btn secondary buy sm block"
+                  className="btn accent sm block"
                   disabled={busy === o.kind + o.ref || (o.kind === 'player' && o.seller === publicKey?.toBase58())}
                   onClick={() => void buy(o)}
                 >
-                  {busy === o.kind + o.ref ? 'Confirm in wallet…' : o.kind === 'player' && o.seller === publicKey?.toBase58() ? 'Your listing' : 'Buy'}
+                  {busy === o.kind + o.ref ? 'Confirm in wallet…' : o.kind === 'player' && o.seller === publicKey?.toBase58() ? 'Your listing' : `Buy · ${sol(o.priceLamports)} ◎`}
                 </button>
               </div>
             </article>

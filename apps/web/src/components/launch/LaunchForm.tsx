@@ -89,7 +89,7 @@ export function LaunchForm({
     setError(null);
     setResult(null);
     if (!configReady) {
-      setError(status?.message ?? 'The launchpad is not set up yet. Try again later.');
+      setError(status?.message ?? 'Launchpad DBC config is not set (NEXT_PUBLIC_DBC_CONFIG).');
       return;
     }
     if (!publicKey || !signTransaction) {
@@ -178,7 +178,7 @@ export function LaunchForm({
           <small>
             {RESERVE_FEE_BPS / 100}% of the trading fees your coin earns automatically buy the cheapest{PAD_ON_DEVNET ? '' : ' graded'}{' '}
             {reserveTarget.trim() || 'Pokémon'} card on the {PAD_ON_DEVNET ? 'devnet card market' : 'Magic Eden (Collector Crypt)'} and lock it in the coin&apos;s reserve.
-            Buyers get the token. The reserve is public on the coin page.
+            Buyers just get the token — the reserve is public on the coin page.
           </small>
         </label>
         <label className="ow-field">
@@ -250,9 +250,11 @@ export function LaunchForm({
           )}
         </div>
 
+        <p className="ow-mech-net">mainnet-beta · shared PoolConfig · server-built createPool</p>
+
         <div className="ow-mech-actions">
           <button className="ow-btn ow-btn-red" onClick={launch} disabled={busy || !publicKey || !configReady}>
-            {busy ? 'Launching…' : <><Icon name="bolt" size={16} /> Launch coin</>}
+            {busy ? 'Launching…' : <><Icon name="bolt" size={16} /> Launch on DBC</>}
           </button>
         </div>
 
@@ -269,6 +271,10 @@ export function LaunchForm({
           </motion.div>
         )}
 
+        <p className="ow-mech-net">
+          cluster: mainnet-beta · quote mint: {status?.quoteMint}
+          {configReady && status?.config ? ` · config: ${status.config}` : ''}
+        </p>
       </div>
     </section>
   );

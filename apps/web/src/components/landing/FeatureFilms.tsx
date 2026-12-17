@@ -40,7 +40,7 @@ export function FeatureFilms() {
   );
 }
 
-function Film({ id: k, name, desc, href, cta, flip }: (typeof LIST)[number] & { flip: boolean }) {
+function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[number] & { flip: boolean }) {
   const { len, steps } = FILMS[k];
   const video = useRef<HTMLVideoElement>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -105,6 +105,7 @@ function Film({ id: k, name, desc, href, cta, flip }: (typeof LIST)[number] & { 
       </div>
       <div className="fm-txt">
         <div className="fm-title">
+          <span className="fm-seal" lang="ja" aria-hidden>{kanji}</span>
           <h3>{name}</h3>
         </div>
         <p className="fm-lede">{desc}</p>
