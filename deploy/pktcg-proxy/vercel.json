@@ -10,6 +10,11 @@
     {
       "source": "/((?!_next/static/|media/|art/|api/cardimg|api/network|api/pokedex).*)",
       "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "header", "key": "range", "value": "bytes=([1-9][0-9]*-.*|0-.+)" }],
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
     }
   ]
 }
