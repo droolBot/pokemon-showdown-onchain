@@ -407,7 +407,7 @@ ${range(0, 11).map(() => '<span class="gold"></span>').join('')}`,
     const T = tc + 0.6;
     tl.to('.chart .line', { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut' }, T)
       .to('.chart .area', { autoAlpha: 1, duration: 0.8 }, T + 0.5);
-    caption(tl, T + 0.3, 'Half of every trading fee goes to its card reserve.', 2.6);
+    caption(tl, T + 0.3, 'Each coin saves toward a real card.', 2.6);
     const lv = [0.21, 0.24, 0.26, 0.29];
     fresh.forEach((row, k) => {
       const t = T + 0.5 + k * 0.6;
