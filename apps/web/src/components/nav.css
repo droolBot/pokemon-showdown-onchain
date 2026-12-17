@@ -22,6 +22,7 @@
 .nv-item strong { font: 600 14px/1.3 var(--font-ui); color: var(--c-ink); }
 .nv-item span { font: 400 12.5px/1.4 var(--font-ui); color: var(--c-mute); }
 .nv-item:hover, .nv-item:focus-visible { background: var(--c-subtle); outline: none; }
+.nv-item:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
 .nv-item.is-on strong { color: var(--c-red-2); }
 .nv-signout { border-top: 1px solid var(--c-line); border-radius: 0 0 var(--r) var(--r); margin-top: 4px; }
 

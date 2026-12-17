@@ -36,12 +36,15 @@ export function CardTile({
   selected,
   onClick,
   ribbon,
+  eager,
 }: {
   card: CollectionCard;
   profile?: BattleProfile;
   selected?: boolean;
   onClick?: () => void;
   ribbon?: string;
+  /** first row of a grid: load now, not when scrolled to */
+  eager?: boolean;
 }) {
   const [imgError, setImgError] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -90,7 +93,7 @@ export function CardTile({
                   className="cardscan"
                   src={img}
                   alt={card.cardName}
-                  loading="lazy"
+                  loading={eager ? 'eager' : 'lazy'}
                   onError={() => setImgError(true)}
                   style={{ objectFit: 'cover', width: '100%', height: '100%' }}
                 />

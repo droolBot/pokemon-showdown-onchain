@@ -49,7 +49,7 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: var(--r);
   transition: border-color 0.2s;
 }
-.wh-search:focus-within { border-color: var(--sumi); }
+.wh-search:focus-within { border-color: var(--sumi); outline: 2px solid var(--sumi); outline-offset: -1px; }
 .wh-search input {
   flex: 1; min-width: 0; padding: 5px 0; border: 0; outline: 0; background: none; box-shadow: none;
   font: 400 14px/1.2 var(--font-ui); color: var(--sumi);

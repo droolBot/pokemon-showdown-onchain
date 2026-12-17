@@ -179,10 +179,10 @@ export default function CollectionPage() {
             <>
               {cards.length > 0 && (
                 <StaggerChildren className="grid">
-                  {cards.map((c) => (
+                  {cards.map((c, i) => (
                     <StaggerItem key={c.assetId}>
                       <HoverLift>
-                        <CardTile card={c} profile={data.profiles[c.assetId]} />
+                        <CardTile card={c} profile={data.profiles[c.assetId]} eager={i < 4} />
                       </HoverLift>
                       {onDevnet && (
                         <div className="card-sell">

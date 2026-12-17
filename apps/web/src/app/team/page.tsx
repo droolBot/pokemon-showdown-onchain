@@ -121,7 +121,7 @@ export default function TeamPage() {
         />
       ) : (
         <StaggerChildren className="grid">
-          {playableCards.map((c) => (
+          {playableCards.map((c, i) => (
             <StaggerItem key={c.assetId}>
               <HoverLift>
                 <CardTile
@@ -130,6 +130,7 @@ export default function TeamPage() {
                   selected={selected.includes(c.assetId)}
                   ribbon={selected.includes(c.assetId) ? 'In team' : undefined}
                   onClick={() => toggle(c.assetId, c.playable)}
+                  eager={i < 4}
                 />
               </HoverLift>
             </StaggerItem>

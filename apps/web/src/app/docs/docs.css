@@ -139,7 +139,7 @@
 .dx-w-steps button.later { opacity: 0.55; }
 .dx-w-detail { font-size: 15px; line-height: 1.6; }
 .dx-w-btn { padding: 6px 14px; cursor: pointer; font: 600 14px/1.2 var(--font-ui); color: var(--c-ink); background: transparent; border: 1px solid var(--c-line-2); border-radius: var(--r); }
-.dx-w-btn:disabled { opacity: 0.4; cursor: default; }
+.dx-w-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .dx-w-field input { max-width: 200px; }
 .dx-w-sum { margin: 0; }
 .dx-w-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--c-line); }

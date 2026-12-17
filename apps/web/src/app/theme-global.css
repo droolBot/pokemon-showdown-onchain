@@ -19,7 +19,7 @@ html:root {
   --c-line-2: rgba(58, 44, 26, 0.24);
   --c-ink: #1f1b17;
   --c-text: #3a332b;
-  --c-mute: #6c6356;
+  --c-mute: #675e51;
   --c-faint: #998e7e;
   --c-red: #c8351d; --c-red-2: #a5290f; --c-red-soft: #f1dcd2;
   --c-blue: #2c4f86; --c-blue-2: #223f6d; --c-blue-soft: #dfe3ea;
@@ -188,7 +188,7 @@ html :is(.input, .select, textarea.input) {
 }
 html :is(.input, .select, textarea.input):hover { border-color: rgba(58, 44, 26, 0.36) !important; }
 html :is(.input, .select, textarea.input):focus {
-  outline: none; border-color: var(--c-blue) !important; box-shadow: 0 0 0 3px rgba(44, 79, 134, 0.16) !important;
+  outline: 2px solid var(--c-blue) !important; outline-offset: -2px !important; border-color: var(--c-blue) !important; box-shadow: 0 0 0 3px rgba(44, 79, 134, 0.16) !important;
 }
 html :is(.input, textarea.input)::placeholder { color: var(--c-faint); }
 html .field label { font: 600 13px/1.3 var(--font-ui) !important; text-transform: none !important; color: var(--c-text) !important; }
@@ -293,7 +293,7 @@ html .bottom-nav {
 }
 html .bottom-nav-link { font: 600 10.5px/1.1 var(--font-ui) !important; color: var(--c-mute) !important; border-radius: var(--r-lg) !important; }
 html .bottom-nav-link:hover { background: rgba(52, 40, 24, 0.04) !important; transform: none !important; }
-html .bottom-nav-link.active { color: var(--c-red) !important; background: var(--c-red-soft) !important; box-shadow: none !important; }
+html .bottom-nav-link.active { color: var(--c-red-2) !important; background: var(--c-red-soft) !important; box-shadow: none !important; }
 
 /* ============================================================================
    POKÉDEX (pokedex.css ships its own navy theme; point it at the system)
@@ -312,8 +312,8 @@ html .pdx-search {
   background: var(--c-surface) !important; border: 1px solid var(--c-line-2) !important; border-radius: var(--r-lg) !important;
   box-shadow: var(--e-2) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html .pdx-search:focus-within { border-color: var(--c-blue) !important; box-shadow: 0 0 0 3px rgba(44, 79, 134, 0.16), var(--e-2) !important; }
-html .pdx-search input { color: var(--c-ink) !important; font-family: var(--font-ui) !important; }
+html .pdx-search:focus-within { outline: 2px solid var(--c-blue); outline-offset: -1px; border-color: var(--c-blue) !important; box-shadow: 0 0 0 3px rgba(44, 79, 134, 0.16), var(--e-2) !important; }
+html .pdx-search input { color: var(--c-ink) !important; font-family: var(--font-ui) !important; outline: none !important; }
 html .pdx-search input::placeholder { color: var(--c-faint) !important; }
 html .pdx-search-clear { background: var(--c-sunken) !important; color: var(--c-ink) !important; }
 html .pdx-pill {

@@ -182,12 +182,12 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
         <p className="muted">{q.trim().length < 2 ? 'No player listings yet. Search a Pokémon to see every card.' : 'No cards found.'}</p>
       ) : (
         <div className="market-grid">
-          {offers.map((o) => (
+          {offers.map((o, i) => (
             <article className="market-card" key={o.kind + o.ref}>
               <div className="market-img">
                 {o.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={o.image} alt={o.name} loading="lazy" style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
+                  <img src={o.image} alt={o.name} loading={i < 4 ? 'eager' : 'lazy'} style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
                 ) : (
                   <div className="unsup-fallback" aria-hidden>{(o.name[0] ?? '?').toUpperCase()}</div>
                 )}

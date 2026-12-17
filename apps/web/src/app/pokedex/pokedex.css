@@ -138,7 +138,7 @@
   font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.01em;
   padding: 9px 18px; border-radius: 999px; cursor: pointer; color: #cdd4f5;
   background: rgba(255,255,255,0.06); border: 1px solid var(--pdx-line);
-  transition: all 0.2s var(--pdx-ease);
+  transition: color 0.2s var(--pdx-ease), background-color 0.2s var(--pdx-ease), border-color 0.2s var(--pdx-ease), box-shadow 0.2s var(--pdx-ease), transform 0.2s var(--pdx-ease);
 }
 .pdx-pill:hover { color: #fff; border-color: rgba(255,255,255,0.34); transform: translateY(-1px); }
 .pdx-pill.on { color: #1f1b17; background: #fff; border-color: #fff; box-shadow: 0 10px 24px -10px rgba(255,255,255,0.5); }
@@ -182,7 +182,7 @@
   width: 30px; height: 30px; border-radius: 50%; color: #fff;
   background: rgba(8,10,30,0.6); border: 1px solid rgba(255,255,255,0.22);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  opacity: 0; transform: scale(0.7); transition: all 0.25s var(--pdx-ease);
+  opacity: 0; transform: scale(0.7); transition: opacity 0.25s var(--pdx-ease), transform 0.25s var(--pdx-ease);
 }
 .pdx-card:hover .pdx-card-zoom { opacity: 1; transform: scale(1); }
 .pdx-card-meta { display: flex; flex-direction: column; gap: 1px; padding: 0 2px; }

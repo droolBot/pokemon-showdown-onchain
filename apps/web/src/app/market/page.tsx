@@ -252,14 +252,14 @@ export default function MarketPage() {
         />
       ) : (
         <StaggerChildren className="market-grid" immediate>
-          {cards.map((c) => (
+          {cards.map((c, i) => (
             <StaggerItem key={c.mint}>
               <HoverLift as="article">
                 <div className="market-card">
                   <div className="market-img">
                     {c.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.image} alt={c.name} loading="lazy" style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
+                      <img src={c.image} alt={c.name} loading={i < 4 ? 'eager' : 'lazy'} style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
                     ) : (
                       <div className="unsup-fallback" aria-hidden>{(c.name[0] ?? '?').toUpperCase()}</div>
                     )}

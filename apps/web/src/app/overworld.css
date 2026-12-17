@@ -83,7 +83,7 @@
   font: 400 14px/1.3 var(--font-ui); color: var(--c-ink); background: #fff;
   border: 1px solid var(--c-line-2); border-radius: var(--r); padding: 10px 12px; min-height: 40px;
 }
-.ow .ow-field :is(input, select):focus { border-color: var(--c-blue); box-shadow: 0 0 0 3px rgba(42, 117, 187, 0.16); }
+.ow .ow-field :is(input, select):focus { outline: 2px solid var(--c-blue); outline-offset: -2px; border-color: var(--c-blue); box-shadow: 0 0 0 3px rgba(42, 117, 187, 0.16); }
 .ow .ow-field input[type='range'] { padding: 0; min-height: 0; border: 0; box-shadow: none; accent-color: var(--c-red); }
 .ow .ow-field small { font-weight: 400; color: var(--c-mute); font-size: 12.5px; }
 .ow .ow-empty { background: #fff; color: var(--c-text); font-size: 14px; }
