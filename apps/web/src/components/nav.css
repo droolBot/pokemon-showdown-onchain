@@ -37,9 +37,6 @@
 .nv-me-head .copy-addr { justify-self: start; font: 400 12.5px/1.3 var(--font-mono); color: var(--c-mute); }
 .nv-me-head .copy-addr:hover, .nv-me-head .copy-addr-done { color: var(--c-red); }
 
-.nv-drawer-group { display: grid; margin-top: 10px; }
-.nv-drawer-group > p { margin: 6px 14px 2px; font: 600 12px/1.3 var(--font-ui); color: var(--c-faint); }
-
 @media (max-width: 960px) {
   .nv-links, .nv-me { display: none; }
 }

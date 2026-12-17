@@ -81,7 +81,6 @@ html body {
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-html .poke-bg { display: none !important; }
 html :is(h1, h2, h3, h4) {
   font-family: var(--font-display) !important; color: var(--c-ink);
   font-weight: 600 !important; letter-spacing: 0; text-transform: none;
@@ -138,7 +137,6 @@ html .wallet-bal {
   font: 600 13px/1 var(--font-ui) !important; font-variant-numeric: tabular-nums;
 }
 html .wallet-bal-sol { color: var(--c-ink) !important; }
-html .nav-drawer .navlink { font-size: 15px !important; padding: 12px 14px !important; }
 
 /* ---- buttons ---- */
 html .btn {
@@ -287,11 +285,6 @@ html .shine-banner {
 }
 html .shine-banner::after { display: none !important; }
 html .shine-banner .new-pulse { width: 7px !important; height: 7px !important; animation: none !important; background: var(--c-red) !important; box-shadow: 0 0 0 3px var(--c-red-soft) !important; }
-html .banner-dismiss {
-  width: 30px; height: 30px; color: var(--c-mute) !important; background: transparent !important;
-  border: 0 !important; border-radius: var(--r-sm) !important; transform: none !important;
-}
-html .banner-dismiss:hover { background: var(--c-sunken) !important; color: var(--c-ink) !important; }
 
 /* ---- phone bottom nav ---- */
 html .bottom-nav {
@@ -345,13 +338,7 @@ html :is(.pdx-btn-load, .pdx-btn-accent) {
   border: 1px solid transparent !important; border-radius: var(--r) !important; box-shadow: none !important;
 }
 html .pdx-btn-load { color: var(--c-ink) !important; background: var(--c-surface) !important; border-color: var(--c-line-2) !important; }
-html .pdx-btn-accent { color: #fff !important; background: var(--c-red) !important; }
 html .pdx-btn:hover:not(:disabled) { transform: none !important; filter: none !important; box-shadow: none !important; }
-html .pdx-tag {
-  font: 600 12px/1 var(--font-ui) !important; text-transform: none !important; letter-spacing: 0 !important;
-  color: var(--c-red-2) !important; background: var(--c-red-soft) !important; border: 0 !important; border-radius: 999px !important;
-}
-html .pdx-tag.ghost { color: var(--c-text) !important; background: var(--c-sunken) !important; }
 
 /* ============================================================================
    COMPONENTS
@@ -360,7 +347,6 @@ html .pdx-tag.ghost { color: var(--c-text) !important; background: var(--c-sunke
 html :is(.btn.accent, .btn.danger, .btn.secondary, .btn.ghost, .btn.dark, .btn.gold, .navlink.active) { box-shadow: none !important; }
 
 /* banners run the full content width, like everything else */
-html .announcement-stack { max-width: none !important; margin: 0 0 20px !important; gap: 8px !important; }
 html .shine-banner { border-radius: var(--r-lg) !important; }
 
 /* two-column page body (friends, settings) */

@@ -110,15 +110,6 @@
 }
 .reel-card:hover figcaption { opacity: 1; }
 /* static real-card fan shown while the WebGL gallery preloads (never black/empty) */
-.pdx-gallery-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.5vw, 22px); }
-.pdx-gallery-load img {
-  width: clamp(120px, 14vw, 200px); border-radius: 12px; object-fit: contain;
-  box-shadow: 0 20px 40px -18px rgba(0,0,0,0.7); animation: pdxFlow 0.5s var(--pdx-ease) both;
-}
-.pdx-gallery-load img:nth-child(1) { transform: rotate(-9deg) translateY(14px); }
-.pdx-gallery-load img:nth-child(2) { transform: rotate(-4deg) translateY(2px); }
-.pdx-gallery-load img:nth-child(4) { transform: rotate(4deg) translateY(2px); }
-.pdx-gallery-load img:nth-child(5) { transform: rotate(9deg) translateY(14px); }
 .pdx-hero-rule {
   display: block; height: 3px; margin: 6px auto 0; max-width: 1100px; border-radius: 3px;
   background: linear-gradient(90deg, transparent, var(--pdx-gold) 30%, var(--pdx-gold-2) 70%, transparent);
@@ -224,8 +215,6 @@
 .pdx-btn-load { color: #1f1b17; background: linear-gradient(180deg, #ffe27a, var(--pdx-gold)); box-shadow: 0 14px 30px -12px rgba(246,201,69,0.6); }
 .pdx-btn-load:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
 .pdx-btn-load:disabled { opacity: 0.6; cursor: progress; }
-.pdx-btn-accent { color: #fff; background: linear-gradient(180deg, #ff5a52, var(--pdx-red)); box-shadow: 0 14px 30px -12px rgba(227,18,11,0.65); text-decoration: none; }
-.pdx-btn-accent:hover { transform: translateY(-2px); filter: brightness(1.05); }
 
 /* ============================ CARD INSPECT (portal, outside .pdx) ============================ */
 /* As in the landing's Pokédex film (scripts/video/studio.css .lbx): the card lifts out of the grid
@@ -309,8 +298,6 @@
 
 /* ============================ ROUTE CHROME ============================ */
 body:has(.pdx) .app-main { padding-top: 0; padding-bottom: 0; }
-body:has(.pdx) .poke-bg { display: none !important; }
-body:has(.pdx) .announcement-stack,
 body:has(.pdx) .app-main > .shine-banner { display: none !important; }
 
 /* ============================ RESPONSIVE ============================ */
