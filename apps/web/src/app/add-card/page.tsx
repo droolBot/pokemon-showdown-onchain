@@ -107,13 +107,13 @@ export default function AddCardPage() {
   return (
     <div className="stack" style={{ maxWidth: 920 }}>
       <div className="row between">
-        <h2>Add a Card</h2>
+        <h2>Add a card</h2>
         {mode && <span className={`pill ${mode}`}><span className="dot" /> {mode}</span>}
       </div>
 
       {locked && (
         <div className="alert warn">
-          Adding cards only works in <strong>devnet</strong> mode. <Link href="/settings">Switch to devnet →</Link>
+          Adding cards only works in <strong>devnet</strong> mode. <Link href="/settings">Switch to devnet</Link>
         </div>
       )}
 
@@ -121,8 +121,8 @@ export default function AddCardPage() {
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Search the real Pokémon TCG</h3>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            Start typing a card name — only genuine cards from the official database can be added, with
-            their real artwork. Grade &amp; vintage drive the derived battle level.
+            Start typing a card name. Only real cards from the official database can be added, with their
+            real artwork. Grade and age set its battle level.
           </p>
         </div>
 
@@ -182,7 +182,7 @@ export default function AddCardPage() {
                 <div className="field">
                   <label>Grading company</label>
                   <select className="select" value={grader} onChange={(e) => setGrader(e.target.value)}>
-                    {GRADERS.map((g) => <option key={g} value={g}>{g || '— raw —'}</option>)}
+                    {GRADERS.map((g) => <option key={g} value={g}>{g || 'Raw (ungraded)'}</option>)}
                   </select>
                 </div>
               </div>
@@ -205,13 +205,13 @@ export default function AddCardPage() {
               <img className="sprite" src={spriteUrl(result.speciesId)} alt={result.speciesId} style={{ height: 56 }} />
             )}
             <span>
-              Added <strong>{result.name}</strong> → <span style={{ textTransform: 'capitalize' }}>{result.speciesId}</span>
-              {result.level != null && <> · Lv {result.level}</>}. <Link href="/team">Add to team →</Link>
+              Added <strong>{result.name}</strong>. It fights as <span style={{ textTransform: 'capitalize' }}>{result.speciesId}</span>
+              {result.level != null && <>, Lv {result.level}</>}. <Link href="/team">Add it to your team</Link>
             </span>
           </div>
         ) : (
           <div className="alert warn">
-            “{result.name}” isn’t a recognizable Pokémon ({result.reason ?? 'no species match'}) — it was saved but won’t be playable.
+            “{result.name}” isn’t a Pokémon we recognise ({result.reason ?? 'no species match'}). It was saved but can’t battle.
           </div>
         ))}
       </div>
@@ -222,7 +222,7 @@ export default function AddCardPage() {
           <span className="badge">{list.length}</span>
         </div>
         {list.length === 0 ? (
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>None yet — search above or buy from the <Link href="/market">devnet marketplace</Link>.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>None yet. Search above, or buy one on the <Link href="/market">market</Link>.</p>
         ) : (
           <div className="added-grid">
             {list.map((c) => (
