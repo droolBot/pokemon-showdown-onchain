@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useConnection } from '@solana/wallet-adapter-react';
+import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import type { WagerTerms } from '@battler/core';
 import type { CollectionCard } from '@battler/das';
 import type { AssetsResponse, PublicUser } from '@/lib/api';
@@ -142,6 +145,17 @@ export function BattleLobby({
   wonderBusy: boolean;
   wonderState: { status: 'queued' | 'matched' | 'refunded' | 'error'; message?: string; receivedAssetId?: string } | null;
 }) {
+  // the signed-in wallet's SOL, read from the cluster (the session wallet, so it works for any sign-in)
+  const { connection } = useConnection();
+  const [sol, setSol] = useState<number | null>(null);
+  useEffect(() => {
+    if (!pubkey) return;
+    let alive = true;
+    const load = () => { connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setSol(l / LAMPORTS_PER_SOL)).catch(() => {}); };
+    load();
+    window.addEventListener('balance-refresh', load);
+    return () => { alive = false; window.removeEventListener('balance-refresh', load); };
+  }, [connection, pubkey]);
 
   return (
     <div className="stack">
@@ -170,7 +184,10 @@ export function BattleLobby({
             </h3>
             {pubkey && <CopyAddress address={pubkey} className="muted" />}
           </div>
-          <div className="bigcredits">◎ <span className="muted" style={{ fontSize: 16 }}>wager in SOL</span></div>
+          <div className="bigcredits">
+            {sol === null ? '…' : sol.toLocaleString(undefined, { maximumFractionDigits: 3 })}
+            <span className="muted" style={{ fontSize: 16 }}>SOL</span>
+          </div>
           <span className="muted" style={{ fontSize: 12, marginTop: -6 }}>
             On-chain SOL escrow. Both stakes are held until the winner is paid (2.5% fee).
           </span>
@@ -285,28 +302,25 @@ export function BattleLobby({
           )}
 
           {wmode !== 'wonder' && (<>
-          <div className="field">
-            <label>Stake</label>
-            <div className="wager-kinds wager-kinds-two">
-              <button type="button" className={`wager-opt ${wkind === 'crypto' ? 'on' : ''}`} onClick={() => onWkind('crypto')}>
-                <span className="coin" style={{ width: 22, height: 22 }} />
-                SOL
-              </button>
-              {wmode === 'specific' && (
+          {wmode === 'specific' && (
+            <div className="field">
+              <label>Stake</label>
+              <div className="wager-kinds wager-kinds-two">
+                <button type="button" className={`wager-opt ${wkind === 'crypto' ? 'on' : ''}`} onClick={() => onWkind('crypto')}>
+                  <span className="coin" style={{ width: 22, height: 22 }} />
+                  SOL
+                </button>
                 <button type="button" className={`wager-opt ${wkind === 'card' ? 'on' : ''}`} onClick={() => onWkind('card')}>
                   <Icon name="cards" size={22} />
                   Stake card
                 </button>
-              )}
+              </div>
             </div>
-            {wmode === 'random' && (
-              <span className="muted" style={{ fontSize: 12 }}>Card stakes need a specific opponent. Use “Challenge a trainer”.</span>
-            )}
-          </div>
+          )}
 
           {wkind === 'crypto' && (
             <div className="field">
-              <label htmlFor="amt">Amount (SOL)</label>
+              <label htmlFor="amt">{wmode === 'random' ? 'Stake (SOL)' : 'Amount (SOL)'}</label>
               <input
                 id="amt"
                 className="input"
@@ -318,6 +332,7 @@ export function BattleLobby({
               />
               <span className="muted" style={{ fontSize: 12 }}>
                 Both players stake {wamount} SOL to escrow before the battle. Winner takes the pot minus 2.5%.
+                {wmode === 'random' && ' To stake a card, challenge a trainer.'}
               </span>
             </div>
           )}
