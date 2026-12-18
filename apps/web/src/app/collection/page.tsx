@@ -176,8 +176,8 @@ export default function CollectionPage() {
               {cards.length > 0 && (
                 <StaggerChildren className="grid">
                   {cards.map((c, i) => (
-                    <StaggerItem key={c.assetId}>
-                      <HoverLift>
+                    <StaggerItem key={c.assetId} className="card-cell">
+                      <HoverLift className="card-lift">
                         <CardTile card={c} profile={data.profiles[c.assetId]} eager={i < 4} />
                       </HoverLift>
                       {onDevnet && (

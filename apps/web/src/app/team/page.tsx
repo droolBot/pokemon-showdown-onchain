@@ -119,8 +119,8 @@ export default function TeamPage() {
       ) : (
         <StaggerChildren className="grid">
           {playableCards.map((c, i) => (
-            <StaggerItem key={c.assetId}>
-              <HoverLift>
+            <StaggerItem key={c.assetId} className="card-cell">
+              <HoverLift className="card-lift">
                 <CardTile
                   card={c}
                   profile={data.profiles[c.assetId]}
