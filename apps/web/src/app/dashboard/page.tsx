@@ -14,6 +14,7 @@ import { trainerSprite } from '@/components/battle/VsOverlay';
 import { monSprite } from '@/lib/battle';
 import { apiClient, type Account } from '@/lib/api';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
+import { SignInGate } from '@/components/ui';
 import './dashboard.css';
 
 const TOUR_KEY = 'battler_tour_v1';
@@ -69,11 +70,7 @@ export default function DashboardPage() {
   if (!mounted) return <div className="db" aria-busy="true" />;
   if (!signedIn || !pubkey) {
     return (
-      <div className="db db-out">
-        <h1>Your dashboard</h1>
-        <p>Sign in with your wallet to see your cards, your SOL, the coins you hold and everything you can do.</p>
-        <Link href="/login?next=/dashboard" className="btn accent">Sign in</Link>
-      </div>
+      <SignInGate title="Your dashboard" text="Sign in to see your cards, your SOL, the coins you hold and everything you can do." />
     );
   }
   return <Dashboard pubkey={pubkey} />;

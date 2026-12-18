@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useNetwork, useSession } from '@/components/Providers';
 import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type Account } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, EmptyState } from '@/components/ui';
+import { PageShell, PageHero, Panel, Button, SignInGate } from '@/components/ui';
 import { CopyAddress } from '@/components/CopyAddress';
 
 /** Sign-up, after the first Privy sign-in: pick a username, confirm the email, then the dashboard. */
@@ -40,7 +40,7 @@ export default function WelcomePage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <EmptyState title="Sign in first" actions={<Button href="/login?next=/welcome" variant="accent">Sign in</Button>} />
+        <SignInGate title="Welcome" text="Sign in to pick your trainer name." />
       </PageShell>
     );
   }

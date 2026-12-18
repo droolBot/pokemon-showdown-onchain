@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSession } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { apiClient, type DasNetwork } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, Pill, EmptyState } from '@/components/ui';
+import { PageShell, PageHero, Panel, Button, Pill, SignInGate } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
 import { AccountPanel } from '@/components/social/AccountPanel';
@@ -92,7 +92,7 @@ export default function SettingsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <EmptyState title="Sign in to manage settings" actions={<Button href="/login" variant="accent">Login</Button>} />
+        <SignInGate title="Settings" text="Sign in to change your trainer name and preferences." />
       </PageShell>
     );
   }

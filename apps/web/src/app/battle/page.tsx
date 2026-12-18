@@ -20,7 +20,7 @@ import { VsOverlay } from '@/components/battle/VsOverlay';
 import { BattleField } from '@/components/battle/BattleField';
 import { MovePanel } from '@/components/battle/MovePanel';
 import { formatCryptoWager, short, WagerChip } from '@/components/battle/shared';
-import { PageShell, EmptyState, Button } from '@/components/ui';
+import { PageShell, SignInGate } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 
 type BattleSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -555,11 +555,7 @@ export default function BattlePage() {
   if (!signedIn || !hydrated) {
     return (
       <PageShell>
-        <EmptyState
-          title="Enter the arena"
-          description="Sign in and build a team to wager in the arena."
-          actions={<Button href="/login" variant="accent" glow>Sign in</Button>}
-        />
+        <SignInGate title="Arena" text="Sign in to stake SOL or a card against another trainer." />
       </PageShell>
     );
   }

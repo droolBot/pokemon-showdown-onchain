@@ -6,7 +6,7 @@ import { Sprites } from '@pkmn/img';
 import { useSession } from '@/components/Providers';
 import { apiClient, type DasNetwork, type MockCard, type TcgCard } from '@/lib/api';
 import { Icon } from '@/components/Icon';
-import { EmptyState, Button } from '@/components/ui';
+import { SignInGate } from '@/components/ui';
 
 const GRADERS = ['', 'PSA', 'BGS', 'CGC', 'SGC'];
 
@@ -101,7 +101,7 @@ export default function AddCardPage() {
     refreshList();
   };
 
-  if (!signedIn) return <EmptyState title="Sign in to add cards" actions={<Button href="/login" variant="accent">Login</Button>} />;
+  if (!signedIn) return <SignInGate title="Add a card" text="Sign in to add a test card to your collection." />;
   const locked = !!mode && mode !== 'devnet';
 
   return (

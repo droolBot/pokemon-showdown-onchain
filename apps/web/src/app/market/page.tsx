@@ -9,7 +9,7 @@ import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type CollectionStats, type RosterCard } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
-import { PageShell, PageHero, EmptyState, Button, Pill } from '@/components/ui';
+import { PageShell, PageHero, EmptyState, Button, Pill, SignInGate } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { CardMarket, waitForConfirmation } from '@/components/market/CardMarket';
 import { PurchaseReceipt, type Receipt } from '@/components/market/PurchaseReceipt';
@@ -183,7 +183,7 @@ export default function MarketPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <EmptyState title="Sign in to browse the market" actions={<Button href="/login" variant="accent">Login</Button>} />
+        <SignInGate title="Market" text="Sign in to buy cards and sell your own." />
       </PageShell>
     );
   }

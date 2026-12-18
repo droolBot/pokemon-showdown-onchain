@@ -6,7 +6,7 @@ import { useSession, useNetwork } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { CardTile } from '@/components/CardTile';
 import { UnsupportedTile } from '@/components/UnsupportedTile';
-import { PageShell, PageHero, EmptyState, Button, Badge } from '@/components/ui';
+import { PageShell, PageHero, EmptyState, Button, Badge, SignInGate } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { apiClient } from '@/lib/api';
 import { SellButton } from '@/components/market/CardMarket';
@@ -66,11 +66,7 @@ export default function CollectionPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <EmptyState
-          title="Connect your wallet"
-          description="Sign in to load your Pokémon card cNFTs from your wallet."
-          actions={<Button href="/login" variant="accent" glow>Go to login</Button>}
-        />
+        <SignInGate title="Collection" text="Sign in to see the Pokémon cards in your wallet and which ones can fight." />
       </PageShell>
     );
   }

@@ -276,6 +276,11 @@ html .empty-state {
 html .empty-state::before, html .empty-state::after { display: none !important; }
 html .empty-state h3 { font: 700 19px/1.3 var(--font-display) !important; color: var(--c-ink); margin: 6px 0 0 !important; }
 html .empty-state p { max-width: 52ch; margin: 0 auto; color: var(--c-mute); }
+/* a page that needs a wallet, signed out (components/ui/SignInGate.tsx) */
+html .gate { display: grid; justify-items: center; gap: 14px; max-width: 520px; margin: 0 auto; padding: clamp(48px, 14vh, 140px) 0 80px; text-align: center; }
+html .gate img { width: 64px; height: 64px; }
+html .gate h1 { margin: 4px 0 0; font: 400 clamp(30px, 3.4vw, 38px)/1.15 var(--font-display); color: var(--c-ink); text-wrap: balance; }
+html .gate p { margin: 0 0 10px; max-width: 42ch; font: 400 16.5px/1.6 var(--font-ui); color: var(--c-mute); text-wrap: pretty; }
 
 /* ---- announcement banner ---- */
 html .shine-banner {

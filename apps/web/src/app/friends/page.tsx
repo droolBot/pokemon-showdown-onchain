@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/components/Providers';
 import { apiClient, type FriendItem } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button } from '@/components/ui';
+import { PageShell, PageHero, Panel, Button, SignInGate } from '@/components/ui';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
 import { Icon } from '@/components/Icon';
 
@@ -50,8 +50,7 @@ export default function FriendsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <PageHero title="Friends" subtitle="Sign in to add friends and challenge them." />
-        <p className="muted">Connect your wallet and sign in to manage friends.</p>
+        <SignInGate title="Friends" text="Sign in to add trainers by name and challenge them." />
       </PageShell>
     );
   }

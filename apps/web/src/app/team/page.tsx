@@ -8,7 +8,7 @@ import { useAppData } from '@/components/AppDataProvider';
 import { apiClient } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { CardTile } from '@/components/CardTile';
-import { PageShell, PageHero, EmptyState, Button, Badge } from '@/components/ui';
+import { PageShell, PageHero, EmptyState, Button, Badge, SignInGate } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { clientConfig } from '@/lib/clientConfig';
@@ -52,10 +52,7 @@ export default function TeamPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <EmptyState
-          title="Sign in to build your team"
-          actions={<Button href="/login" variant="accent">Login</Button>}
-        />
+        <SignInGate title="Team" text="Sign in to pick the six cards you battle with." />
       </PageShell>
     );
   }
