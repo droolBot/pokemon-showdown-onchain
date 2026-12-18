@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import './landing.css';
 import { useNetwork } from '@/components/Providers';
+import { HeroStage } from '@/components/landing/HeroStage';
 import { EnsoHero } from '@/components/landing/EnsoHero';
 import { FeatureFilms } from '@/components/landing/FeatureFilms';
 import { PlayLink } from '@/components/landing/PlayLink';
-import { PullScene } from '@/components/landing/PullScene';
 
 /**
- * Landing, on washi: the ink-painted hero (brand, promise, live strip, guarantees), a pack opened
- * as you scroll, a short film of each feature, then the ink footer. Phones get the static versions.
+ * Landing, on washi: the ink-painted hero (brand, promise, live strip, guarantees), the pinned
+ * 3D card stage (the five core features), a short film of each other feature, then the ink footer.
+ * Phones get the static versions.
  */
 
 const LINKS = [
@@ -27,8 +28,7 @@ export default function HomePage() {
   return (
     <div className="ow jp">
       <EnsoHero net={net} />
-
-      <PullScene />
+      <HeroStage net={net} />
 
       <section className="fm jp-pad" aria-labelledby="fm-h">
         <h2 id="fm-h" className="sr-only">Features</h2>
