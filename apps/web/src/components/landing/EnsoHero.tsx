@@ -72,7 +72,7 @@ export function EnsoHero({ net }: { net: string }) {
           <p className="wh-promise wh-fade" style={{ '--d': '0.5s' } as React.CSSProperties}>Win the battle. Win the card.</p>
           <p className="wh-lede wh-fade" style={{ '--d': '0.62s' } as React.CSSProperties}>
             Bring the Pokémon cards you own. Each one fights as its Pokémon in a 6v6 Showdown battle, and you can
-            stake SOL or the card itself. Escrow pays the winner.
+            stake SOL or the card itself.
           </p>
           <div className="wh-cta wh-fade" style={{ '--d': '0.74s' } as React.CSSProperties}>
             <PlayLink className="wh-btn" />

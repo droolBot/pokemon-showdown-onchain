@@ -23,8 +23,8 @@ const PAINTED = 4.6; // the CSS painting (incl. seal) is done by then
 
 type Chapter = { key: 'battle' | 'collect' | 'market' | 'launch'; tab: string; cap: string };
 const chaptersFor = (devnet: boolean): Chapter[] => [
-  { key: 'battle', tab: 'Battle', cap: 'Stake SOL or the card itself. Escrow pays the winner.' },
-  { key: 'collect', tab: 'Collect', cap: 'Every card you own fights as its Pokémon, the same one every time.' },
+  { key: 'battle', tab: 'Battle', cap: 'Knock out their last Pokémon and the pot is yours, card and all.' },
+  { key: 'collect', tab: 'Collect', cap: 'Each card fights at a level set by its rarity, grade and age.' },
   {
     key: 'market', tab: 'Market',
     cap: devnet ? 'Buy any card or sell yours. It lands in your wallet as you pay.' : 'See what each card is worth, and buy where it trades.',

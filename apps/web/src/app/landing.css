@@ -83,7 +83,7 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .wh-title > span { display: block; overflow: hidden; padding-block: 0.1em 0.04em; margin-block: -0.1em -0.04em; } /* room for é and descenders */
 .wh-title > span > span { display: block; animation: wh-rise 1.1s cubic-bezier(0.2, 0.7, 0.1, 1) calc(0.1s + var(--i) * 0.09s) both; }
 @keyframes wh-rise { from { translate: 0 110%; } }
-.wh-promise { margin: clamp(18px, 3vh, 30px) 0 10px; font: 600 clamp(22px, 2vw, 30px)/1.3 var(--font-display); color: var(--sumi); }
+.wh-promise { margin: clamp(18px, 3vh, 30px) 0 10px; font: 600 clamp(22px, 2vw, 30px)/1.3 var(--font-display); color: var(--sumi); text-wrap: balance; }
 .wh-lede { margin: 0; max-width: 46ch; font: 400 clamp(15.5px, 1.15vw, 17.5px)/1.8 var(--font-ui); color: var(--c-text); }
 .wh-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; margin-top: clamp(22px, 3.4vh, 36px); }
 .wh-btn {
