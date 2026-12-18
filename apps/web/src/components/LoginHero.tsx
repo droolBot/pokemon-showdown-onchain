@@ -3,8 +3,6 @@
 import { useContext, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { Pokeball } from '@/components/Pokeball';
-import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/motion';
 import { PrivySlot, useNetwork, useSession } from '@/components/Providers';
 import { WalletPicker } from '@/components/WalletPicker';
@@ -13,9 +11,9 @@ import { WalletPicker } from '@/components/WalletPicker';
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
 
 const FEATURES = [
-  { ico: 'cards', h: 'Your cards fight', p: 'Each Pokémon card cNFT in your wallet battles as that Pokémon.' },
-  { ico: 'sword', h: '6v6 battles', p: 'Pokémon Showdown rules, played live against another trainer.' },
-  { ico: 'spark', h: 'Stake SOL or a card', p: 'Escrow holds the stakes and pays the winner when the battle ends.' },
+  { h: 'Your cards fight', p: 'Each Pokémon card cNFT in your wallet battles as that Pokémon.' },
+  { h: '6v6 battles', p: 'Pokémon Showdown rules, played live against another trainer.' },
+  { h: 'Stake SOL or a card', p: 'Escrow holds the stakes and pays the winner when the battle ends.' },
 ] as const;
 
 /** Sign-in: pick a wallet from the ones this browser has, approve one message, done. */
@@ -44,22 +42,20 @@ export function LoginHero() {
               ? 'Sign in with email, Google or the Solana wallet that holds your Pokémon cards. No wallet yet? You get one.'
               : 'Sign in with the Solana wallet that holds your Pokémon cards.'}
           </p>
-          <div className="login-features">
+          <ul className="login-features">
             {FEATURES.map((f) => (
-              <div key={f.h} className="login-feature">
-                <span className="login-feature-ico"><Icon name={f.ico} size={18} /></span>
-                <div>
-                  <strong>{f.h}</strong>
-                  <div className="muted" style={{ fontSize: 13 }}>{f.p}</div>
-                </div>
-              </div>
+              <li key={f.h} className="login-feature">
+                <strong>{f.h}</strong>
+                <span>{f.p}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </FadeIn>
 
         <FadeIn delay={0.12}>
           <div className="login-card-premium">
-            <Pokeball size={56} className={signedIn ? 'wobble' : undefined} style={{ margin: '0 auto', display: 'block' }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="login-mark" src="/art/mark.webp" alt="" width={56} height={56} />
             <h2>Sign in</h2>
             <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 330, fontSize: 14 }}>
               {PRIVY_APP_ID

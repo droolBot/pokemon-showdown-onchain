@@ -809,14 +809,6 @@ code.kbd { background: var(--bg-2); border: 1px solid var(--c-line); border-radi
 .login-hero-panel .lede { margin: 0; max-width: 420px; }
 /* Features sit ABOVE the floating Charizard decal so their text is never covered. */
 .login-features { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-.login-feature {
-  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
-  background: rgba(255,255,255,0.92); border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--shadow-sm);
-}
-.login-feature-ico {
-  width: 36px; height: 36px; flex: 0 0 auto; border-radius: 10px; border: 1px solid var(--c-line);
-  display: grid; place-items: center; background: var(--accent); font-size: 18px;
-}
 .login-card-premium {
   width: 100%; border: 1px solid var(--c-line); border-radius: 22px; padding: 32px 28px;
   background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,247,224,0.98));
@@ -977,7 +969,6 @@ h1, h2, h3, .display, .brand { letter-spacing: -0.02em; }
     linear-gradient(165deg, #ffffff, #f1f4fb);
 }
 .login-card-premium { border: 1px solid var(--c-line); background: linear-gradient(180deg, #ffffff, #f5f7fc); box-shadow: var(--sh-lg); }
-.login-feature-ico { background: linear-gradient(160deg, #ff5347, var(--red)); color: #fff; }
 .login-step.done { background: #e7f7ec; }
 
 /* ---- net selector: type-tinted active edges ---- */

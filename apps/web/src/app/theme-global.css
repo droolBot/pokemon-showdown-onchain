@@ -416,17 +416,14 @@ html .login-split {
 html .login-hero-panel { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
 html .login-hero-panel::before, html .login-hero-panel::after { display: none !important; }
 html .login-hero-panel h1 { font: 700 clamp(34px, 4vw, 48px)/1.05 var(--font-display) !important; letter-spacing: -0.025em; margin: 0 0 14px !important; color: var(--c-ink); }
-html .login-hero-panel .lede { font-size: 17px; line-height: 1.6; color: var(--c-mute); max-width: 44ch; }
-html .login-features { gap: 10px !important; margin-top: 28px !important; }
-html .login-feature {
-  display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px !important;
-  background: var(--c-surface) !important; border: 1px solid var(--c-line) !important; border-radius: var(--r-lg) !important; box-shadow: none !important;
-}
+html .login-hero-panel .lede { font-size: 17px; line-height: 1.6; color: var(--c-mute) !important; max-width: 44ch; }
+/* what you get, as ruled lines (like the dashboard ledger), not boxed icon tiles */
+html .login-features { gap: 0 !important; margin: 28px 0 0 !important; padding: 0; list-style: none; }
+html .login-feature { display: grid; gap: 2px; padding: 14px 0; border-top: 1px solid var(--c-line); }
+html .login-feature:last-child { border-bottom: 1px solid var(--c-line); }
 html .login-feature strong { font: 600 15px/1.35 var(--font-ui); color: var(--c-ink); }
-html .login-feature-ico {
-  display: grid; place-items: center; flex: none; width: 36px !important; height: 36px !important; border-radius: var(--r) !important;
-  color: var(--c-red) !important; background: var(--c-red-soft) !important; border: 0 !important; box-shadow: none !important;
-}
+html .login-feature span { font: 400 14px/1.5 var(--font-ui); color: var(--c-mute); }
+html .login-mark { display: block; width: 56px; height: 56px; margin: 0 auto; }
 html .login-card-premium {
   padding: 36px 32px !important; background: var(--c-surface) !important; border: 1px solid var(--c-line) !important;
   border-radius: var(--r-xl) !important; box-shadow: var(--e-2) !important;
@@ -456,7 +453,7 @@ html :is(.kicker, .card-ribbon, .unsup-reason, .chip-playable, .coin-cluster, .c
 /* ============================================================================
    PAPER — surfaces are fresh sheets of the same washi
    ========================================================================== */
-html :is(.panel, .game-panel, .market-overview, .party-bar, .login-card-premium, .login-feature, .empty-state,
+html :is(.panel, .game-panel, .market-overview, .party-bar, .login-card-premium, .empty-state,
   .shine-banner, .net-card, .wager-opt, .pdx-lightbox-panel, .pdx-search, .bottom-nav) {
   background-image: var(--paper) !important; background-size: 560px !important; background-blend-mode: overlay !important;
 }
