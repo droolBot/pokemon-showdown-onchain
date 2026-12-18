@@ -1,16 +1,13 @@
 /* ============================================================================
    LANDING (app/page.tsx + components/landing/*), on washi.
    1 hero (EnsoHero.tsx): live strip, the brand and its promise beside an ensō
-     that paints itself into a Poké Ball, then the four guarantees.
-   2 stage (HeroStage.tsx, desktop): one real card turns over a watercolour sun,
-     one chapter per feature. 2b lite: the same chapters as a list (phones,
-     reduced motion).
-   3 also inside (FeatureFilms.tsx): a short film per feature, then the ink footer.
+     that paints itself into a Poké Ball, then the three guarantees.
+   2 the pull (PullScene.tsx): a pack opened as you scroll, the page's one
+     scroll-linked scene. Phones and reduced motion get its last frame.
+   3 features (FeatureFilms.tsx): a short film per feature, then the ink footer.
    Palette, type and the paper texture come from theme-global.css; the art from
    scripts/art/washi.py.
    ========================================================================== */
-
-/* Lenis smooth scroll (landing only) */
 
 .ow.jp {
   position: relative; width: 100vw; margin-left: 50%; transform: translateX(-50%); /* full bleed out of .container */
@@ -268,14 +265,6 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .wh-proof li > span:last-child { font: 400 14px/1.65 var(--font-ui); color: var(--c-mute); }
 .wh-proof a { color: var(--ai); text-decoration: underline; text-underline-offset: 3px; }
 
-/* the hero drifts as it scrolls away */
-@supports (animation-timeline: view()) {
-  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-    .wh-art { animation: wh-drift linear both; animation-timeline: view(); animation-range: exit; }
-    @keyframes wh-drift { to { translate: 0 16%; opacity: 0.5; } }
-  }
-}
-
 /* ---- finale: the brand lockup, sealed, and the pitch ---- */
 .jp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .jp-btn {
@@ -289,11 +278,217 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 .jp-btn.is-shu { color: var(--c-surface) !important; background: var(--shu); border-color: transparent; }
 .jp-btn.is-shu:hover { background: var(--shu-2); }
 
-/* ---- chrome ---- */
-
 /* ============================================================================
-   2b · LITE — phones and reduced motion: no stage, the chapters as a list
+   2 · THE PULL (PullScene.tsx) — a pack opened as you scroll
+   The base rules ARE the last frame: the hit in front of the four commons,
+   stamped, with the closing copy. That is what phones, reduced motion and
+   browsers without scroll timelines get. The scene below replays the pull on a
+   pinned stage; every keyframe list ends on these base values.
+   --cw is the card width; a card is 63 x 88, the pack 1.1 cards wide.
    ========================================================================== */
+.pl { --cw: min(21vw, 36svh, 320px); }
+.pl-pin {
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center;
+  column-gap: clamp(24px, 4vw, 64px); padding-block: clamp(48px, 8vh, 96px);
+}
+.pl-copy { display: grid; min-width: 0; }
+.pl-say { display: none; } /* captions of the pull: only while it plays */
+.pl-end { min-width: 0; }
+.pl-end h2 {
+  margin: 0; text-wrap: balance; overflow-wrap: break-word;
+  font: 400 clamp(32px, 3.2vw, 50px)/1.1 var(--font-display) !important; letter-spacing: -0.005em; color: var(--sumi);
+}
+.pl-end h2 > span { display: inline-block; } /* break after the comma when it fits */
+.pl-end > p { max-width: 46ch; margin: 18px 0 0; text-wrap: pretty; font: 400 16.5px/1.75 var(--font-ui); color: var(--c-text); }
+.pl-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 28px; }
+
+.pl-stage { position: relative; min-width: 0; height: calc(var(--cw) * 1.75); }
+.pl-pack { display: none; }
+.pl-stack {
+  position: absolute; inset: 0 10% 0 0; z-index: 1; width: var(--cw); height: calc(var(--cw) * 88 / 63); margin: auto;
+  isolation: isolate; perspective: 1400px;
+}
+.pl-card { position: absolute; inset: 0; transform-origin: 50% 92%; }
+.pl-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 4.6% / 3.3%; background: var(--c-sunken);
+  box-shadow: 0 1px 2px rgba(52, 40, 24, 0.22), 0 22px 36px -20px rgba(52, 40, 24, 0.6);
+}
+.pl-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the commons, gone to the back of the pack, fanned behind the hit */
+.pl-card.is-1 { z-index: 0; transform: translate(-7%, 1%) rotate(-7deg); }
+.pl-card.is-2 { z-index: -1; transform: translate(8%, 1.5%) rotate(6deg); }
+.pl-card.is-3 { z-index: -2; transform: translate(-15%, 4%) rotate(-14deg); }
+.pl-card.is-4 { z-index: -3; transform: translate(15%, 4.5%) rotate(13deg); }
+.pl-card.is-hit { z-index: 1; transform: rotateY(-7deg) rotateX(3deg) scale(1.06); }
+.pl-foil { /* a band of light; parked off the card until the scene sweeps it across */
+  position: absolute; inset: 0; mix-blend-mode: overlay; transform: translateX(-110%);
+  background: linear-gradient(112deg, transparent 36%, rgba(255, 255, 255, 0.75) 47%, rgba(255, 255, 255, 0.2) 53%, transparent 64%);
+}
+.pl-lv { /* a paper slip with the card's battle level */
+  position: absolute; left: -9%; bottom: 9%; z-index: 2; display: grid; padding: 8px 12px 7px; white-space: nowrap;
+  font: 400 20px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--sumi);
+  background: var(--c-surface) var(--paper); background-size: 560px; background-blend-mode: overlay;
+  border: 1px solid var(--c-line); border-radius: var(--r);
+  box-shadow: 0 10px 22px -12px rgba(52, 40, 24, 0.55);
+}
+.pl-card:not(.is-hit) .pl-lv { opacity: 0; }
+.pl-card.is-hit .pl-lv { left: -18%; bottom: 10%; row-gap: 6px; padding: 11px calc(var(--cw) * 0.19) 12px 16px; }
+.pl-lv b { font: 700 14px/1.2 var(--font-ui); color: var(--c-text); }
+.pl-lv span { font-size: calc(var(--cw) * 0.11); color: var(--shu-2); }
+.pl-seal { /* stamped on the slip */
+  position: absolute; right: 12px; top: 50%; width: calc(var(--cw) * 0.09); height: auto; translate: 0 -50%; rotate: -5deg;
+}
+.pl-seal text { font-family: var(--font-display); font-size: 40px; }
+
+/* the pack: two halves of one foil sheet, cut along the tear; the ball printed on a washi label */
+.pl-pack {
+  position: absolute; inset: 0 10% 0 0; z-index: 2; width: calc(var(--cw) * 1.1); aspect-ratio: 0.555; margin: auto;
+  filter: drop-shadow(0 26px 28px rgba(52, 40, 24, 0.3));
+}
+.pl-half { /* vermilion foil, crimped top and bottom */
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(31, 27, 23, 0.2) 0 1px, rgba(255, 255, 255, 0.28) 1px 2px, transparent 2px 4px) top / 100% 6.5% no-repeat,
+    repeating-linear-gradient(90deg, rgba(31, 27, 23, 0.2) 0 1px, rgba(255, 255, 255, 0.28) 1px 2px, transparent 2px 4px) bottom / 100% 6.5% no-repeat,
+    linear-gradient(90deg, rgba(31, 27, 23, 0.22), transparent 8%, transparent 92%, rgba(31, 27, 23, 0.26)),
+    linear-gradient(160deg, color-mix(in srgb, var(--shu) 72%, var(--c-surface)) 0%, var(--shu) 26%,
+      color-mix(in srgb, var(--shu) 86%, var(--c-surface)) 47%, var(--shu-2) 74%, var(--beni) 100%);
+}
+.pl-half.is-top {
+  transform-origin: 100% 9%;
+  clip-path: polygon(0% 1.5%, 3.57% 0%, 7.14% 1.5%, 10.71% 0%, 14.29% 1.5%, 17.86% 0%, 21.43% 1.5%, 25% 0%, 28.57% 1.5%, 32.14% 0%, 35.71% 1.5%, 39.29% 0%, 42.86% 1.5%, 46.43% 0%, 50% 1.5%, 53.57% 0%, 57.14% 1.5%, 60.71% 0%, 64.29% 1.5%, 67.86% 0%, 71.43% 1.5%, 75% 0%, 78.57% 1.5%, 82.14% 0%, 85.71% 1.5%, 89.29% 0%, 92.86% 1.5%, 96.43% 0%, 100% 1.5%, 100% 9.04%, 96% 9.17%, 92% 8.79%, 87% 9.89%, 83% 8.78%, 78% 8.99%, 73% 8.71%, 69% 9.39%, 64% 9.43%, 60% 9.57%, 55% 9.66%, 50% 9.79%, 46% 9.23%, 41% 9.42%, 37% 9.24%, 32% 9.42%, 27% 9.97%, 23% 10.06%, 18% 8.83%, 13% 9.51%, 9% 10.02%, 4% 9.85%, 0% 9.63%);
+}
+.pl-half.is-body {
+  clip-path: polygon(0% 9.63%, 4% 9.85%, 9% 10.02%, 13% 9.51%, 18% 8.83%, 23% 10.06%, 27% 9.97%, 32% 9.42%, 37% 9.24%, 41% 9.42%, 46% 9.23%, 50% 9.79%, 55% 9.66%, 60% 9.57%, 64% 9.43%, 69% 9.39%, 73% 8.71%, 78% 8.99%, 83% 8.78%, 87% 9.89%, 92% 8.79%, 96% 9.17%, 100% 9.04%, 100% 98.5%, 96.43% 100%, 92.86% 98.5%, 89.29% 100%, 85.71% 98.5%, 82.14% 100%, 78.57% 98.5%, 75% 100%, 71.43% 98.5%, 67.86% 100%, 64.29% 98.5%, 60.71% 100%, 57.14% 98.5%, 53.57% 100%, 50% 98.5%, 46.43% 100%, 42.86% 98.5%, 39.29% 100%, 35.71% 98.5%, 32.14% 100%, 28.57% 98.5%, 25% 100%, 21.43% 98.5%, 17.86% 100%, 14.29% 98.5%, 10.71% 100%, 7.14% 98.5%, 3.57% 100%, 0% 98.5%);
+}
+.pl-label { /* the hero's painted ball on a washi sticker */
+  position: absolute; left: 12%; right: 12%; top: 16%; display: grid; aspect-ratio: 1;
+  background: var(--c-surface) var(--paper); background-size: 560px; background-blend-mode: overlay;
+  border-radius: 3px; box-shadow: 0 1px 2px rgba(31, 27, 23, 0.3), inset 0 0 0 1px rgba(31, 27, 23, 0.1);
+}
+.pl-label img { grid-area: 1 / 1; place-self: center; width: 88%; height: auto; }
+.pl-word { position: absolute; left: 0; right: 0; top: 63%; display: grid; justify-items: center; row-gap: 8px; color: var(--c-surface); }
+.pl-word b { font: 400 calc(var(--cw) * 0.17)/1 var(--font-display); }
+.pl-word small { font: 700 calc(var(--cw) * 0.05)/1 var(--font-ui); opacity: 0.85; }
+.pl-shine { position: absolute; inset: 1.5% 0; overflow: hidden; pointer-events: none; }
+.pl-shine::before {
+  content: ''; position: absolute; inset: 0; mix-blend-mode: soft-light; transform: translateX(-70%);
+  background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+}
+
+/* ---- the scene: the section is the track, the pin holds the stage ---- */
+@supports (animation-timeline: view()) {
+  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .pl { height: 460vh; view-timeline: --pl block; }
+    .pl-pin { /* pinned under the glass nav (about 56px tall) */
+      position: sticky; top: 0; height: 100vh; padding-block: 56px 0; overflow: hidden;
+    }
+    .pl-stage { height: 100%; }
+    .pl-pack { display: block; }
+    .pl-copy > * { grid-area: 1 / 1; align-self: center; }
+    .pl-say {
+      display: block; max-width: 13ch; margin: 0; text-wrap: balance;
+      font: 400 clamp(34px, 3.5vw, 54px)/1.08 var(--font-display); color: var(--sumi);
+    }
+    .pl-say, .pl-end, .pl-cta, .pl-pack, .pl-half.is-top, .pl-shine::before, .pl-stack, .pl-card, .pl-lv, .pl-foil, .pl-seal {
+      animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both;
+      animation-timeline: --pl; animation-range: contain 0% contain 100%;
+    }
+
+    /* 0-6 sealed · 6-15 torn · 15-30 the pack drops away · 31-66 four commons, one by one,
+       to the back · 62-80 the hit, swept with light, stamped · 83-100 the point */
+    .pl-pack { animation-name: pl-pack; }
+    @keyframes pl-pack {
+      0%, 15% { transform: none; opacity: 1; }
+      30% { transform: translateY(150%) rotate(5deg); opacity: 1; }
+      31%, 100% { transform: translateY(150%) rotate(5deg); opacity: 0; }
+    }
+    .pl-half.is-top { animation-name: pl-strip; }
+    @keyframes pl-strip {
+      0%, 6% { transform: none; opacity: 1; }
+      10% { transform: rotate(-7deg) translate(2%, -2%); opacity: 1; }
+      15%, 100% { transform: rotate(-26deg) translate(22%, -14%); opacity: 0; }
+    }
+    .pl-shine::before { animation-name: pl-shine; }
+    @keyframes pl-shine { 0% { transform: translateX(-70%); } 14%, 100% { transform: translateX(70%); } }
+    .pl-stack { animation-name: pl-rise; }
+    @keyframes pl-rise { 0%, 15% { transform: translateY(9%); } 28%, 100% { transform: none; } }
+
+    .pl-card.is-1 { animation-name: pl-c1; }
+    .pl-card.is-2 { animation-name: pl-c2; }
+    .pl-card.is-3 { animation-name: pl-c3; }
+    .pl-card.is-4 { animation-name: pl-c4; }
+    @keyframes pl-c1 {
+      0%, 31% { transform: none; z-index: 5; }
+      34.5% { transform: translate(102%, -9%) rotate(9deg); z-index: 5; }
+      34.6% { z-index: 0; }
+      39%, 100% { transform: translate(-7%, 1%) rotate(-7deg); z-index: 0; }
+    }
+    @keyframes pl-c2 {
+      0%, 40% { transform: none; z-index: 4; }
+      43.5% { transform: translate(102%, -8%) rotate(8deg); z-index: 4; }
+      43.6% { z-index: -1; }
+      48%, 100% { transform: translate(8%, 1.5%) rotate(6deg); z-index: -1; }
+    }
+    @keyframes pl-c3 {
+      0%, 49% { transform: none; z-index: 3; }
+      52.5% { transform: translate(102%, -10%) rotate(10deg); z-index: 3; }
+      52.6% { z-index: -2; }
+      57%, 100% { transform: translate(-15%, 4%) rotate(-14deg); z-index: -2; }
+    }
+    @keyframes pl-c4 {
+      0%, 58% { transform: none; z-index: 2; }
+      61.5% { transform: translate(102%, -9%) rotate(9deg); z-index: 2; }
+      61.6% { z-index: -3; }
+      66%, 100% { transform: translate(15%, 4.5%) rotate(13deg); z-index: -3; }
+    }
+    .pl-card.is-hit { animation-name: pl-hit; }
+    @keyframes pl-hit {
+      0%, 61.5% { transform: none; }
+      70% { transform: rotateY(9deg) rotateX(4deg) scale(1.08); }
+      80%, 100% { transform: rotateY(-7deg) rotateX(3deg) scale(1.06); }
+    }
+    .pl-foil { animation-name: pl-foil; }
+    @keyframes pl-foil { 0%, 63% { transform: translateX(-110%); } 79%, 100% { transform: translateX(110%); } }
+    .pl-seal { animation-name: pl-seal; }
+    @keyframes pl-seal { /* pressed onto the slip */
+      0%, 71% { opacity: 0; transform: rotate(-12deg) scale(1.8); }
+      74% { opacity: 1; }
+      75.5% { transform: scale(0.92); }
+      77%, 100% { opacity: 1; transform: none; }
+    }
+
+    /* each common shows its level while it's in front; the hit keeps its own */
+    .pl-card.is-1 .pl-lv { animation-name: pl-l1; }
+    .pl-card.is-2 .pl-lv { animation-name: pl-l2; }
+    .pl-card.is-3 .pl-lv { animation-name: pl-l3; }
+    .pl-card.is-4 .pl-lv { animation-name: pl-l4; }
+    .pl-card.is-hit .pl-lv { animation-name: pl-lh; }
+    @keyframes pl-l1 { 0%, 26% { opacity: 0; } 29%, 33% { opacity: 1; } 35%, 100% { opacity: 0; } }
+    @keyframes pl-l2 { 0%, 35% { opacity: 0; } 37%, 42% { opacity: 1; } 44%, 100% { opacity: 0; } }
+    @keyframes pl-l3 { 0%, 44% { opacity: 0; } 46%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes pl-l4 { 0%, 53% { opacity: 0; } 55%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes pl-lh { 0%, 64% { opacity: 0; transform: translateY(8px); } 68%, 100% { opacity: 1; transform: none; } }
+
+    /* the captions, one at a time, then the point */
+    .pl-say.is-0 { animation-name: pl-s0; }
+    .pl-say.is-1 { animation-name: pl-s1; }
+    .pl-say.is-2 { animation-name: pl-s2; }
+    .pl-say.is-3 { animation-name: pl-s3; }
+    .pl-say.is-4 { animation-name: pl-s4; }
+    .pl-say.is-5 { animation-name: pl-s5; }
+    .pl-end { animation-name: pl-end; }
+    .pl-cta { animation-name: pl-cta; }
+    @keyframes pl-s0 { 0%, 21% { opacity: 1; transform: none; } 24.5%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-s1 { 0%, 24% { opacity: 0; transform: translateY(10px); } 26%, 34.5% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-s2 { 0%, 36% { opacity: 0; transform: translateY(10px); } 37.5%, 43.5% { opacity: 1; transform: none; } 45%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-s3 { 0%, 45% { opacity: 0; transform: translateY(10px); } 46.5%, 52.5% { opacity: 1; transform: none; } 54%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-s4 { 0%, 54% { opacity: 0; transform: translateY(10px); } 55.5%, 61.5% { opacity: 1; transform: none; } 63%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-s5 { 0%, 63% { opacity: 0; transform: translateY(10px); } 64.5%, 80% { opacity: 1; transform: none; } 82%, 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes pl-end { 0%, 82% { opacity: 0; transform: translateY(14px); } 87%, 100% { opacity: 1; transform: none; } }
+    @keyframes pl-cta { 0%, 83% { visibility: hidden; } 84%, 100% { visibility: visible; } } /* no tabbing into it unseen */
+  }
+}
 
 /* ============================================================================
    3 · FEATURES — a short film per feature (FeatureFilms.tsx; scripts/video
@@ -379,9 +574,13 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   .wh-cta { gap: 14px 24px; }
   .wh-ball { width: min(100%, 420px); }
   .wh-sign { gap: 10px; }
-  .wh-ins { font-size: 12.5px; letter-spacing: 0.22em; }
   .wh-seal { width: 26px; }
   .wh-proof { grid-template-columns: minmax(0, 1fr); padding-block: 22px 34px; }
+
+  .pl { --cw: min(50vw, 230px); }
+  .pl-pin { grid-template-columns: minmax(0, 1fr); row-gap: 12px; padding-block: 40px 56px; }
+  .pl-stage { order: -1; height: calc(var(--cw) * 1.7); }
+  .pl-stack { inset: 0; }
 
   .jp-foot-in { grid-template-columns: 1fr; }
   .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
