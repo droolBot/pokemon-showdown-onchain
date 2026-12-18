@@ -211,6 +211,8 @@ html .segmented button {
   box-shadow: none !important; transition: color 0.15s, background-color 0.15s !important;
 }
 html .segmented button:not(.on):hover { color: var(--c-ink) !important; background: transparent !important; }
+/* phones: three tabs share ~310px, so a long label wraps instead of running into the next one */
+@media (max-width: 560px) { html .segmented button { padding: 8px 6px !important; font-size: 12.5px !important; white-space: normal !important; } }
 html .segmented button.on {
   color: var(--c-ink) !important; font-weight: 600 !important; background: var(--c-surface) !important;
   box-shadow: 0 1px 2px rgba(52, 40, 24, 0.1), 0 0 0 1px rgba(52, 40, 24, 0.04) !important;
@@ -265,6 +267,7 @@ html .page-hero-actions { gap: 10px !important; }
 html .page-hero-stats { gap: 0 !important; margin-top: 22px !important; }
 html .page-hero-stat { padding: 0 28px; border-left: 1px solid var(--c-line); }
 html .page-hero-stat:first-child { padding-left: 0; border-left: 0; }
+@media (max-width: 560px) { html .page-hero-stat { padding: 0 16px; } } /* three stats fit one phone row */
 html .page-hero-stat b { font: 700 22px/1.1 var(--font-display) !important; color: var(--c-ink) !important; font-variant-numeric: tabular-nums; }
 html .page-hero-stat span { font: 500 13px/1.3 var(--font-ui) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-mute) !important; margin-top: 4px !important; }
 
