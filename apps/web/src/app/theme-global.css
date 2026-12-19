@@ -366,6 +366,8 @@ html .pref-row { border-bottom: 1px solid var(--c-line) !important; font-weight:
 /* market tiles: the price is said once; Buy stays quiet like Sell and turns red under the pointer */
 html .market-sub { display: flex; align-items: center; gap: 6px; }
 @media (hover: hover) { html .market-card:hover .market-buy:not(:disabled) { background: var(--c-red) !important; color: #fff !important; border-color: var(--c-red) !important; } }
+/* phones: two cards a row, like a shop app, instead of one card per screen */
+@media (max-width: 560px) { html :is(.grid, .market-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } }
 
 /* market floor summary */
 html .market-overview {
