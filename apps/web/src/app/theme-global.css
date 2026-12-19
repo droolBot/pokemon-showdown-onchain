@@ -262,7 +262,7 @@ html .page-hero {
 html .page-hero::before { display: none !important; }
 html .page-hero-head { margin-top: 0 !important; align-items: flex-end !important; gap: 16px 24px !important; }
 html .page-hero-title { font: 700 clamp(28px, 3.2vw, 38px)/1.1 var(--font-display) !important; letter-spacing: -0.02em !important; color: var(--c-ink) !important; margin: 0 !important; }
-html .page-hero-sub { font-size: 15px !important; line-height: 1.55 !important; color: var(--c-mute) !important; max-width: 62ch !important; margin: 8px 0 0 !important; }
+html .page-hero-sub { font-size: 15px !important; line-height: 1.55 !important; color: var(--c-mute) !important; max-width: 62ch !important; margin: 8px 0 0 !important; text-wrap: pretty; }
 html .page-hero-actions { gap: 10px !important; }
 html .page-hero-stats { gap: 0 !important; margin-top: 22px !important; }
 html .page-hero-stat { padding: 0 28px; border-left: 1px solid var(--c-line); }
@@ -362,6 +362,9 @@ html .page-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0,
 html .page-cols > .stack { gap: 20px; }
 @media (max-width: 900px) { html .page-cols { grid-template-columns: minmax(0, 1fr); } }
 html .pref-row { border-bottom: 1px solid var(--c-line) !important; font-weight: 500 !important; color: var(--c-text); }
+
+/* sign-up's one step, centred like the sign-in screens (app/welcome) */
+html .welcome-col { max-width: 560px; margin: 0 auto; }
 
 /* market tiles: the price is said once; Buy stays quiet like Sell and turns red under the pointer */
 html .market-sub { display: flex; align-items: center; gap: 6px; }

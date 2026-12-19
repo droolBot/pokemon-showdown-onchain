@@ -67,8 +67,9 @@ export default function WelcomePage() {
 
   return (
     <PageShell>
-      <PageHero title="Welcome, trainer" subtitle="Two things and you're in: a name other trainers can find you by, and where we send your receipts." />
-      <Panel variant="game" pad="lg" className="stack" style={{ maxWidth: 560 }} aria-busy={!loaded}>
+      <div className="welcome-col">
+      <PageHero title="Welcome, trainer" subtitle="Pick the name other trainers find you by, and you're in." />
+      <Panel variant="game" pad="lg" className="stack" aria-busy={!loaded}>
         <div className="field">
           <label htmlFor="w-uname">Username</label>
           <input id="w-uname" className="input" placeholder="e.g. ash_ketchum" value={username} maxLength={20}
@@ -119,6 +120,7 @@ export default function WelcomePage() {
           {saving ? 'Saving…' : 'Finish sign-up'}
         </Button>
       </Panel>
+      </div>
     </PageShell>
   );
 }
