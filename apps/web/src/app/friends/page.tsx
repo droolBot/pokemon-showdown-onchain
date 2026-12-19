@@ -59,7 +59,7 @@ export default function FriendsPage() {
     <PageShell>
       <PageHero
         title="Friends"
-        subtitle="Add trainers by wallet address, give yourself a username, and challenge friends in a tap. Each friend is shown by their username."
+        subtitle="Add trainers by username or wallet address, then challenge them from your list."
       />
 
       <div className="page-cols">
@@ -70,7 +70,7 @@ export default function FriendsPage() {
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Add a friend</h3>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            Adding a friend needs their <strong>wallet address</strong> (or their @username if they have one).
+            Their @username, or their wallet address if they haven&apos;t picked a name.
           </p>
         </div>
         <div className="field">
@@ -101,7 +101,7 @@ export default function FriendsPage() {
         {!loaded ? (
           <p className="muted"><span className="spinner" /> Loading…</p>
         ) : friends.length === 0 ? (
-          <p className="muted" style={{ fontSize: 14 }}>No friends yet — add a trainer by their wallet address above.</p>
+          <p className="muted" style={{ fontSize: 14 }}>No friends yet. Add a trainer by their username or wallet address.</p>
         ) : (
           <div className="stack" style={{ gap: 10 }}>
             {friends.map((f) => (
