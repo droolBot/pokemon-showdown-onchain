@@ -121,43 +121,8 @@ export default function SettingsPage() {
         <div className="stack">
           <AccountPanel />
           <UsernamePanel />
-      <Panel variant="game" pad="lg" className="stack">
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>Preferences</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Saved on this device only.</p>
         </div>
-        <div className="prefs-grid">
-          <label className="pref-row">
-            <span>Sound effects</span>
-            <input type="checkbox" checked={!prefs.muteSound} onChange={(e) => togglePref('muteSound', !e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Pokémon cries on hover</span>
-            <input type="checkbox" checked={prefs.cardCries} onChange={(e) => togglePref('cardCries', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Reduce motion</span>
-            <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Animated sprites</span>
-            <input type="checkbox" checked={prefs.showSprites} onChange={(e) => togglePref('showSprites', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Compact cards</span>
-            <input type="checkbox" checked={prefs.compactCards} onChange={(e) => togglePref('compactCards', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Battle text speed</span>
-            <select className="select" value={prefs.battleSpeed} onChange={(e) => togglePref('battleSpeed', e.target.value as Prefs['battleSpeed'])}>
-              <option value="slow">Slow</option>
-              <option value="normal">Normal</option>
-              <option value="fast">Fast</option>
-            </select>
-          </label>
-        </div>
-      </Panel>
-        </div>
+        <div className="stack">
       <Panel variant="game" pad="lg" className="stack">
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Network</h3>
@@ -261,6 +226,43 @@ export default function SettingsPage() {
           {settings.canEditMode && <span className="muted" style={{ fontSize: 12 }}>cluster: {settings.cluster}</span>}
         </div>
       </Panel>
+      <Panel variant="game" pad="lg" className="stack">
+        <div>
+          <h3 style={{ margin: '0 0 4px' }}>Preferences</h3>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Saved on this device only.</p>
+        </div>
+        <div className="prefs-grid">
+          <label className="pref-row">
+            <span>Sound effects</span>
+            <input type="checkbox" checked={!prefs.muteSound} onChange={(e) => togglePref('muteSound', !e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Pokémon cries on hover</span>
+            <input type="checkbox" checked={prefs.cardCries} onChange={(e) => togglePref('cardCries', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Reduce motion</span>
+            <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Animated sprites</span>
+            <input type="checkbox" checked={prefs.showSprites} onChange={(e) => togglePref('showSprites', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Compact cards</span>
+            <input type="checkbox" checked={prefs.compactCards} onChange={(e) => togglePref('compactCards', e.target.checked)} />
+          </label>
+          <label className="pref-row">
+            <span>Battle text speed</span>
+            <select className="select" value={prefs.battleSpeed} onChange={(e) => togglePref('battleSpeed', e.target.value as Prefs['battleSpeed'])}>
+              <option value="slow">Slow</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </label>
+        </div>
+      </Panel>
+        </div>
       </div>
     </PageShell>
   );
