@@ -363,6 +363,10 @@ html .page-cols > .stack { gap: 20px; }
 @media (max-width: 900px) { html .page-cols { grid-template-columns: minmax(0, 1fr); } }
 html .pref-row { border-bottom: 1px solid var(--c-line) !important; font-weight: 500 !important; color: var(--c-text); }
 
+/* market tiles: the price is said once; Buy stays quiet like Sell and turns red under the pointer */
+html .market-sub { display: flex; align-items: center; gap: 6px; }
+@media (hover: hover) { html .market-card:hover .market-buy:not(:disabled) { background: var(--c-red) !important; color: #fff !important; border-color: var(--c-red) !important; } }
+
 /* market floor summary */
 html .market-overview {
   background: var(--c-surface) !important; border: 1px solid var(--c-line) !important; border-radius: var(--r-lg) !important;

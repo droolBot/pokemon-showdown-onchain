@@ -269,7 +269,7 @@ export default function MarketPage() {
                     <span className="muted market-sub">
                       <span className="chip-playable">Battle-ready</span>
                       {c.stockRemaining != null && (
-                        <> · <strong>{c.stockRemaining}</strong>{c.stockTotal != null ? ` / ${c.stockTotal}` : ''} left</>
+                        <span><strong>{c.stockRemaining}</strong>{c.stockTotal != null ? ` of ${c.stockTotal}` : ''} left</span>
                       )}
                     </span>
                     {c.spark.length > 1 && (
@@ -290,11 +290,11 @@ export default function MarketPage() {
                     {c.canBuyInApp && c.listingId ? (
                       <button
                         type="button"
-                        className="btn accent sm block"
+                        className="btn secondary sm block market-buy"
                         onClick={() => void buyDevnet(c)}
                         disabled={buyingId === c.listingId || (c.stockRemaining ?? 0) <= 0}
                       >
-                        {buyingId === c.listingId ? 'Confirm in wallet…' : c.stockRemaining === 0 ? 'Sold out' : `Buy · ${c.priceSol} ◎`}
+                        {buyingId === c.listingId ? 'Confirm in wallet…' : c.stockRemaining === 0 ? 'Sold out' : 'Buy'}
                       </button>
                     ) : isMainnet ? (
                       <div className="stack" style={{ gap: 6 }}>

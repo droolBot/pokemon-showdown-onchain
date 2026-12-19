@@ -196,16 +196,16 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
                 <strong className="market-name" title={o.name}>{o.name}</strong>
                 <span className="muted market-sub">
                   <span className={`cm-tag ${o.kind}`}>{o.kind === 'player' ? 'Player' : 'House print'}</span>
-                  {o.kind === 'player' && o.seller ? <> · {short(o.seller)}</> : o.rarity ? <> · {o.rarity}</> : null}
+                  {o.kind === 'player' && o.seller ? <span>{short(o.seller)}</span> : o.rarity ? <span>{o.rarity}</span> : null}
                 </span>
                 <div className="market-price"><span className="price-sol">{sol(o.priceLamports)} ◎</span></div>
                 <button
                   type="button"
-                  className="btn accent sm block"
+                  className="btn secondary sm block market-buy"
                   disabled={busy === o.kind + o.ref || (o.kind === 'player' && o.seller === publicKey?.toBase58())}
                   onClick={() => void buy(o)}
                 >
-                  {busy === o.kind + o.ref ? 'Confirm in wallet…' : o.kind === 'player' && o.seller === publicKey?.toBase58() ? 'Your listing' : `Buy · ${sol(o.priceLamports)} ◎`}
+                  {busy === o.kind + o.ref ? 'Confirm in wallet…' : o.kind === 'player' && o.seller === publicKey?.toBase58() ? 'Your listing' : 'Buy'}
                 </button>
               </div>
             </article>
