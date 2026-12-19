@@ -9,7 +9,7 @@
 .db-top { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 20px; align-items: stretch; }
 
 .db-trainer {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-content: start;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-content: space-between; /* party sits on the card's foot, level with the wallet buttons */
   padding: 26px 26px 22px; overflow: hidden;
   background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-xl); box-shadow: var(--e-2);
 }
