@@ -542,7 +542,7 @@ code.kbd { background: var(--bg-2); border: 1px solid var(--c-line); border-radi
 .mini-card img { height: 48px; image-rendering: pixelated; }
 .mini-card span { font-size: 11px; font-weight: 700; text-transform: capitalize; text-align: center; }
 .stake-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--c-line); border-radius: 12px;
-  background: #fbeaea; box-shadow: var(--shadow-sm); font-weight: 600; font-size: 13px; }
+  background: #fbeaea; box-shadow: var(--shadow-sm); font-weight: 400; font-size: 13px; }
 
 /* ---- icons ---- */
 .icn { display: inline-block; vertical-align: -0.18em; flex: 0 0 auto; }
@@ -1405,7 +1405,7 @@ html, body {
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .feature:hover, .market-card:hover {
-  transform: translateY(-5px) !important;
+  transform: translateY(-2px) !important;
   box-shadow: var(--glass-sh-hover) !important;
   border-color: var(--glass-edge) !important;
 }
@@ -1492,20 +1492,7 @@ html, body {
    ====================================================================== */
 /* pokéballs: soft drop/glow instead of the hard 3px sticker offset */
 .pokeball, .pc-machine .pokeball, .wobble {
-  box-shadow: 0 12px 26px -8px rgba(38,66,130,0.34) !important;
-}
-
-/* landing chips / badges / stat pills: hairline + soft, never chunky ink */
-.fx-content .badge {
-  border: 1px solid var(--glass-line) !important;
-  box-shadow: var(--glass-sh) !important;
-  border-radius: 14px !important;
-}
-
-/* landing card hovers: smooth lift, no hard-offset shove */
-.fx-content .feature:hover, .fx-content .pc-band:hover {
-  transform: translateY(-5px) !important;
-  box-shadow: var(--glass-sh-hover) !important;
+  box-shadow: var(--e-1) !important;
 }
 
 /* ======================================================================

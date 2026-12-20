@@ -48,6 +48,7 @@ html:root {
   --navy: var(--c-navy); --navy-2: #0a1633; --navy-3: var(--c-navy-2); --panel-dark: var(--c-navy);
   --radius: var(--r); --radius-lg: var(--r-lg);
   --sh: var(--e-1); --sh-lg: var(--e-2); --shadow: var(--e-2); --shadow-sm: var(--e-1);
+  --glass-sh: var(--e-1); --glass-sh-hover: var(--e-2); /* the old glass layer's shadows were tinted blue */
   --hud-border: 0 0 0 0 transparent; --edge: 0 0 0 0 transparent;
   /* landing (landing.css) */
   --washi: var(--c-bg); --washi-2: var(--c-sunken); --washi-3: var(--c-line-2);
@@ -461,6 +462,8 @@ html :is(.kicker, .card-ribbon, .unsup-reason, .chip-playable, .coin-cluster, .c
   .pp-detail-eyebrow, .pp-vital-l, .pp-moves-head, .turn-flag, .tp-label, .tcard-kicker) {
   text-transform: none !important; letter-spacing: 0 !important;
 }
+/* the UI face stops at bold: its black weight only shouted from prices and small labels */
+html :is(.type-chip, .s-l, .chip-playable, .price-sol, .vs-name, .friend-name, .friend-av, .statusbadge, .wager-chip, .tp-label) { font-weight: 700 !important; }
 
 /* ============================================================================
    PAPER — surfaces are fresh sheets of the same washi
