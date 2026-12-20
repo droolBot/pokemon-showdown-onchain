@@ -16,7 +16,7 @@ import {
   matchesCompleted,
   wagerVolumeTotal,
 } from '@battler/server-kit';
-import { matches as matchRepo, antiCheat } from '@battler/repositories';
+import { matches as matchRepo, antiCheat, users } from '@battler/repositories';
 import { isChoiceAllowedByRequest, isWellFormedChoice } from './choices.js';
 import { emailMatchResult } from './emails.js';
 
@@ -273,9 +273,12 @@ export class BattleRoom {
       matchesCompleted.inc();
     }
 
-    // after settling (the ledger settler refuses a match already marked complete): keep the result
+    // after settling (the ledger settler refuses a match already marked complete): keep the result, move both ratings
     try {
       await matchRepo.recordResult(this.matchId, winner);
+      if (this.p1Pubkey !== BOT_PUBKEY && this.p2Pubkey !== BOT_PUBKEY) {
+        await users.rateBattle(this.p1Pubkey, this.p2Pubkey, winner === this.p1Pubkey ? 1 : winner ? 0 : 0.5);
+      }
     } catch (err) {
       logger.error({ err, matchId: this.matchId }, 'failed to record the result');
     }

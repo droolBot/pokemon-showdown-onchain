@@ -102,3 +102,9 @@ export function computeFee(amount: number, feeBps = PLATFORM_FEE_BPS): { fee: nu
   const fee = Math.floor((amount * feeBps) / 10_000);
   return { fee, payout: amount - fee };
 }
+
+/** Elo after one battle: `scoreA` is 1 if A won, 0 if A lost, 0.5 for a tie. Whole points; what A gains, B loses. */
+export function eloUpdate(ra: number, rb: number, scoreA: 0 | 0.5 | 1, k = 32): [number, number] {
+  const delta = Math.round(k * (scoreA - 1 / (1 + 10 ** ((rb - ra) / 400))));
+  return [ra + delta, rb - delta];
+}

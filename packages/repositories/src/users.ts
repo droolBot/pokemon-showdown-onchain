@@ -1,4 +1,5 @@
-import { query } from '@battler/server-kit';
+import { eloUpdate } from '@battler/core';
+import { query, withTransaction } from '@battler/server-kit';
 
 export interface UserRecord {
   pubkey: string;
@@ -40,6 +41,22 @@ export async function getUser(pubkey: string): Promise<UserRecord | null> {
   const r = res.rows[0];
   if (!r) return null;
   return { pubkey: r.pubkey, rating: r.rating, ledgerBalance: Number(r.ledger_balance), suspended: r.suspended, username: r.username };
+}
+
+/** Move both trainers' ratings after a battle (`scoreA`: 1 if A won, 0 if A lost, 0.5 for a tie). */
+export async function rateBattle(a: string, b: string, scoreA: 0 | 0.5 | 1): Promise<void> {
+  await withTransaction(async (client) => {
+    const res = await client.query<{ pubkey: string; rating: number }>(
+      'SELECT pubkey, rating FROM users WHERE pubkey = ANY($1) ORDER BY pubkey FOR UPDATE',
+      [[a, b]],
+    );
+    const ra = res.rows.find((r) => r.pubkey === a)?.rating;
+    const rb = res.rows.find((r) => r.pubkey === b)?.rating;
+    if (ra == null || rb == null) return;
+    const [na, nb] = eloUpdate(ra, rb, scoreA);
+    await client.query('UPDATE users SET rating = $2 WHERE pubkey = $1', [a, na]);
+    await client.query('UPDATE users SET rating = $2 WHERE pubkey = $1', [b, nb]);
+  });
 }
 
 /** Set (or change) the caller's unique username. Returns false if it's taken. */
