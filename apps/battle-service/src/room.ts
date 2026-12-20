@@ -272,6 +272,13 @@ export class BattleRoom {
     } else {
       matchesCompleted.inc();
     }
+
+    // after settling (the ledger settler refuses a match already marked complete): keep the result
+    try {
+      await matchRepo.recordResult(this.matchId, winner);
+    } catch (err) {
+      logger.error({ err, matchId: this.matchId }, 'failed to record the result');
+    }
   }
 }
 

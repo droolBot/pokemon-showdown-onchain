@@ -100,6 +100,14 @@ export async function saveBattleLog(id: string, log: string, logHash: string): P
   await query('UPDATE matches SET battle_log = $2, battle_log_hash = $3 WHERE id = $1', [id, log, logHash]);
 }
 
+/** Keep a finished battle's result. The ledger settler already did this; escrow, bot and tied battles did not. */
+export async function recordResult(id: string, winner: string | null): Promise<void> {
+  await query(
+    "UPDATE matches SET status = 'complete', winner_pubkey = $2, completed_at = COALESCE(completed_at, NOW()) WHERE id = $1 AND status = 'active'",
+    [id, winner],
+  );
+}
+
 export async function voidMatch(id: string, reason: string): Promise<void> {
   await query("UPDATE matches SET status = 'void', forfeit_reason = $2 WHERE id = $1", [id, reason]);
 }
