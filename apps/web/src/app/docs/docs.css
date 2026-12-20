@@ -26,7 +26,7 @@
 
 /* ---- reading column ---- */
 .dx-main { min-width: 0; max-width: 780px; }
-.dx-eyebrow { margin: 0 0 6px; font: 600 13px/1.3 var(--font-ui); color: var(--c-red-2); }
+.dx-eyebrow { margin: 0 0 6px; font: 500 13px/1.3 var(--font-ui); color: var(--c-mute); }
 .dx-prose { font: 400 16px/1.72 var(--font-ui); }
 .dx-prose h1 { margin: 0 0 10px; font: 700 clamp(30px, 3.4vw, 42px)/1.15 var(--font-display); color: var(--c-ink); letter-spacing: -0.01em; }
 .dx-prose .dx-lead { margin: 0 0 30px; font-size: 18px; line-height: 1.6; color: var(--c-mute); }
@@ -91,7 +91,7 @@
   transition: border-color 0.15s, transform 0.15s;
 }
 .dx-card:hover { border-color: var(--c-ink); transform: translateY(-1px); }
-.dx-card > svg { color: var(--c-red); }
+.dx-card > svg { color: var(--c-mute); }
 .dx-card strong { font: 700 16px/1.3 var(--font-display); color: var(--c-ink); }
 .dx-card span { font-size: 14px; line-height: 1.55; color: var(--c-mute); }
 

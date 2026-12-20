@@ -40,7 +40,7 @@ export default function WelcomePage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Welcome" text="Sign in to pick your trainer name." />
+        <SignInGate title="Pick your trainer name" text="Sign in first, then pick it here." />
       </PageShell>
     );
   }
@@ -68,13 +68,13 @@ export default function WelcomePage() {
   return (
     <PageShell>
       <div className="welcome-col">
-      <PageHero title="Welcome, trainer" subtitle="Pick the name other trainers find you by, and you're in." />
+      <PageHero title="Pick your trainer name" subtitle="It's how other trainers find you and challenge you." />
       <Panel variant="game" pad="lg" className="stack" aria-busy={!loaded}>
         <div className="field">
           <label htmlFor="w-uname">Username</label>
           <input id="w-uname" className="input" placeholder="e.g. ash_ketchum" value={username} maxLength={20}
             onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-          <span className="muted" style={{ fontSize: 12 }}>3–20 characters, start with a letter, letters/numbers/_ only. Trainers challenge you by it.</span>
+          <span className="muted" style={{ fontSize: 12 }}>3–20 characters, start with a letter, letters/numbers/_ only.</span>
         </div>
         <div className="field">
           <label htmlFor="w-dname">Display name <span className="muted">(optional)</span></label>

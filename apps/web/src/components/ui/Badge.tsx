@@ -24,7 +24,6 @@ export function Pill({
 }: HTMLAttributes<HTMLSpanElement> & { mode?: 'devnet' | 'mainnet' }) {
   return (
     <span className={`pill ${mode ?? ''} ${className}`.trim()} {...props}>
-      {mode && <span className="dot" />}
       {children}
     </span>
   );

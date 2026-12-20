@@ -37,7 +37,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
     <div className="dx">
       <aside className="dx-side">{nav}</aside>
       <details className="dx-mobile-nav">
-        <summary>{page ? `${page.group} · ${page.title}` : 'Docs'}</summary>
+        <summary>{page ? page.title : 'Docs'}</summary>
         {nav}
       </details>
       <div className="dx-main">

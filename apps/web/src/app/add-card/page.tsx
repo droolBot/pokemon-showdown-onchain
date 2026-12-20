@@ -108,7 +108,7 @@ export default function AddCardPage() {
     <div className="stack" style={{ maxWidth: 920 }}>
       <div className="row between">
         <h2>Add a card</h2>
-        {mode && <span className={`pill ${mode}`}><span className="dot" /> {mode}</span>}
+        {mode && <span className={`pill ${mode}`}>{mode}</span>}
       </div>
 
       {locked && (

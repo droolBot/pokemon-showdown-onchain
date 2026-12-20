@@ -162,7 +162,6 @@ function Dashboard({ pubkey }: { pubkey: string }) {
             <img className="db-trainer-sprite" src={trainer} alt="" width={96} height={96} />
           )}
           <div className="db-trainer-id">
-            <p className="db-kicker">Trainer card</p>
             <h1>{name}</h1>
             <div className="db-facts">
               <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
