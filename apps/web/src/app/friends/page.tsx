@@ -109,7 +109,7 @@ export default function FriendsPage() {
                 <span className="friend-av">{(f.username ?? '?').slice(0, 1).toUpperCase()}</span>
                 <span className="friend-meta">
                   <span className="friend-name">{f.username ? `@${f.username}` : 'Unnamed trainer'}</span>
-                  <span className="friend-addr">{short(f.pubkey)} · {f.rating} ELO</span>
+                  <span className="friend-addr">{short(f.pubkey)}, rating {f.rating}</span>
                 </span>
                 <Link href={`/battle?opp=${encodeURIComponent(f.pubkey)}${f.username ? `&name=${encodeURIComponent(f.username)}` : ''}`} className="btn accent sm">
                   <Icon name="sword" size={14} /> Battle

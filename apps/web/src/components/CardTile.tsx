@@ -153,9 +153,9 @@ export function CardTile({
                       })}
                     </div>
                   ) : (
-                    profile && <div className="muted" style={{ fontSize: 10 }}>{profile.ability} · {profile.nature}</div>
+                    profile && <div className="muted" style={{ fontSize: 10 }}>{profile.ability}, {profile.nature} nature</div>
                   )}
-                  {profile?.stats && <div className="muted cardback-meta">{profile.ability} · {profile.nature}</div>}
+                  {profile?.stats && <div className="muted cardback-meta">{profile.ability}, {profile.nature} nature</div>}
                 </div>
               </>
             ) : (

@@ -124,8 +124,8 @@ function CardInspect({ card, from, hint, onClose }: { card: PdxCard; from: HTMLE
       </span>
       <div className="pdx-insp-info">
         <h2 id="pdx-insp-h">{card.name}</h2>
-        <p>{[card.set ?? 'Pokémon TCG', card.rarity, num].filter(Boolean).join(' · ')}</p>
-        {facts.length > 0 && <p>{facts.join(' · ')}</p>}
+        <p>{[card.set ?? 'Pokémon TCG', card.rarity, num].filter(Boolean).join(', ')}</p>
+        {facts.length > 0 && <p>{facts.join(', ')}</p>}
         {card.artist && <span className="pdx-insp-pill">Illustrated by {card.artist}</span>}
       </div>
       {hint && <p className="pdx-insp-toast">Open any card to inspect the real scan.</p>}
@@ -268,7 +268,7 @@ export default function PokedexPage() {
               </span>
               <span className="pdx-card-meta">
                 <span className="pdx-card-name" title={c.name}>{c.name}</span>
-                <span className="pdx-card-sub">{c.set ?? '—'}{c.rarity ? ` · ${c.rarity}` : ''}</span>
+                <span className="pdx-card-sub">{c.set ?? '—'}{c.rarity ? `, ${c.rarity}` : ''}</span>
               </span>
             </button>
           ))}

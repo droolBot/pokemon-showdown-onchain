@@ -77,7 +77,7 @@ export function LoginHero() {
                 <div>
                   <strong>Pick your wallet</strong>
                   <div className="muted" style={{ fontSize: 12 }}>
-                    {connected && pubkey ? `${wallet?.adapter.name ?? 'Wallet'} · ${pubkey.slice(0, 4)}…${pubkey.slice(-4)}` : 'From the wallets this browser has'}
+                    {connected && pubkey ? `${wallet?.adapter.name ?? 'Wallet'}, ${pubkey.slice(0, 4)}…${pubkey.slice(-4)}` : 'From the wallets this browser has'}
                   </div>
                 </div>
               </div>

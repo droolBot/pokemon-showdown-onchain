@@ -138,7 +138,7 @@ export default function SettingsPage() {
           <Icon name="shield" size={16} />
           <span>
             Helius RPC endpoints are <strong>server-side only</strong> (via <code>HELIUS_API_KEY</code> env var).
-            {' '}Mainnet: {settings.rpcConfigured.mainnet ? 'configured' : 'missing'} · Devnet: {settings.rpcConfigured.devnet ? 'configured' : 'missing'}
+            {' '}Mainnet: {settings.rpcConfigured.mainnet ? 'configured' : 'missing'}. Devnet: {settings.rpcConfigured.devnet ? 'configured' : 'missing'}.
           </span>
         </div>
         )}
@@ -181,7 +181,7 @@ export default function SettingsPage() {
               <span className={`probe-result ${probe.ok ? 'ok' : 'bad'}`}>
                 <Icon name={probe.ok ? 'shield' : 'close'} size={14} />
                 {probe.ok ? (
-                  <>Reachable · {probe.latencyMs}ms{typeof probe.sampleAssets === 'number' ? ` · ${probe.sampleAssets} asset(s)` : ''}</>
+                  <>Reachable in {probe.latencyMs} ms{typeof probe.sampleAssets === 'number' ? `, ${probe.sampleAssets} ${probe.sampleAssets === 1 ? 'asset' : 'assets'} found` : ''}</>
                 ) : (
                   <>{probe.error ?? 'Unreachable'}</>
                 )}

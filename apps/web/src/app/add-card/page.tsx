@@ -152,7 +152,7 @@ export default function AddCardPage() {
                     <span className="tcg-result-meta">
                       <strong>{c.name}</strong>
                       <span className="muted">
-                        {[c.set, c.number && `#${c.number}`, c.rarity].filter(Boolean).join(' · ')}
+                        {[c.set, c.number && `#${c.number}`, c.rarity].filter(Boolean).join(', ')}
                       </span>
                     </span>
                     <Icon name="plus" size={16} className="muted-ico" />
@@ -171,7 +171,7 @@ export default function AddCardPage() {
               <div>
                 <strong style={{ fontSize: 18 }}>{picked.name}</strong>
                 <div className="muted" style={{ fontSize: 13 }}>
-                  {[picked.set, picked.number && `#${picked.number}`, picked.rarity, picked.year].filter(Boolean).join(' · ')}
+                  {[picked.set, picked.number && `#${picked.number}`, picked.rarity, picked.year].filter(Boolean).join(', ')}
                 </div>
               </div>
               <div className="form-grid">

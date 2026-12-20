@@ -380,7 +380,7 @@ export default function BattlePage() {
     socket.on('battle:end', (p) => {
       setEnded({ winner: p.winner, reason: p.reason });
       setRequest(null); setDeadline(null); setPlaying(false);
-      setStatus(p.winner ? `Winner: ${short(p.winner)}` : `Battle ended (${p.reason})`);
+      setStatus(p.winner ? `Winner: ${short(p.winner)}` : 'The battle ended in a tie');
       refreshBalance();
     });
     socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); });
@@ -440,7 +440,7 @@ export default function BattlePage() {
       setWonderState(p);
       if (p.status === 'error') setStatus('Wonder Trade: ' + (p.message ?? 'error'));
       else if (p.status === 'queued') setStatus('Card in escrow. Waiting for a trade partner…');
-      else if (p.status === 'matched') setStatus('Wonder Trade complete. You got a new card!');
+      else if (p.status === 'matched') setStatus('Wonder Trade complete. You got a new card.');
       else if (p.status === 'refunded') setStatus('Your card was returned to your wallet.');
     });
 
@@ -757,7 +757,7 @@ export default function BattlePage() {
                 const tie = ended.winner === null;
                 return (
                   <div className={`result-banner ${tie ? 'tie' : iWon ? 'win' : 'lose'}`}>
-                    {tie ? 'Draw' : iWon ? 'Victory!' : 'Defeat'}
+                    {tie ? 'Tie' : iWon ? 'Victory' : 'Defeat'}
                     {!tie && activeWager.type !== 'none' && (
                       <div style={{ fontSize: 14, marginTop: 8, fontWeight: 600 }}>
                         {activeWager.type === 'crypto'
@@ -765,9 +765,9 @@ export default function BattlePage() {
                           : (iWon ? 'The staked card is yours.' : 'The staked card goes to the winner.')}
                       </div>
                     )}
-                    <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                      {ended.winner && !iWon && `Winner: ${short(ended.winner)} · `}reason: {ended.reason}
-                    </div>
+                    {ended.winner && !iWon && (
+                      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Winner: {short(ended.winner)}</div>
+                    )}
                   </div>
                 );
               })()

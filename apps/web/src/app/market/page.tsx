@@ -58,9 +58,9 @@ function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | nul
   } else {
     if (!stats) return <div className="market-overview skeleton" style={{ minHeight: 140 }} aria-hidden />;
     const live = stats.source === 'magiceden';
-    kicker = `Collection floor · ${stats.symbol}`;
+    kicker = `${stats.symbol} collection floor`;
     floor = stats.floorSol;
-    source = live ? { cls: 'magiceden', text: 'Live · Magic Eden' } : { cls: 'indicative', text: 'Magic Eden unavailable' };
+    source = live ? { cls: 'magiceden', text: 'Live from Magic Eden' } : { cls: 'indicative', text: 'Magic Eden unavailable' };
     tiles = [
       [fmt(stats.listedCount), 'Listed'],
       [fmt(stats.volumeAllSol, ' ◎'), 'Volume (all)'],

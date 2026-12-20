@@ -41,7 +41,7 @@ export function UnsupportedTile({ asset }: { asset: UnsupportedAsset }) {
         <p className="unsup-name" title={asset.name}>{asset.name}</p>
         <p className="unsup-sub">
           {asset.compressed ? 'cNFT' : 'NFT'}
-          {mint ? <> · <span className="mono">{mint}</span></> : null}
+          {mint ? <>, <span className="mono">{mint}</span></> : null}
         </p>
       </div>
     </div>

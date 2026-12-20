@@ -47,6 +47,8 @@ type Coin = {
 const sol = (n: number | null | undefined, digits = 4) =>
   n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? digits : 2 });
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+/** a Showdown species id ("pikachu") as a name */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ago = (sec: number | null | undefined) => {
   if (!sec) return 'pending';
   const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
@@ -187,7 +189,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
                 const p = party[i];
                 const src = p ? monSprite(p.species, true) : '';
                 return (
-                  <li key={i} className={p ? undefined : 'is-empty'} title={p ? `${p.species} · Lv ${p.level}` : 'Empty slot'}>
+                  <li key={i} className={p ? undefined : 'is-empty'} title={p ? `${cap(p.species)} Lv ${p.level}` : 'Empty slot'}>
                     {src && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={src} alt={p!.species} loading="lazy" />
@@ -240,7 +242,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={c.cardImageUrl} alt={c.cardName} loading="lazy" />
                   )}
-                  <span>{assets?.profiles[c.assetId]?.species} · Lv {assets?.profiles[c.assetId]?.level}</span>
+                  <span>{cap(assets?.profiles[c.assetId]?.species ?? '')} Lv {assets?.profiles[c.assetId]?.level}</span>
                 </Link>
               ) : <span key={i} className="db-card is-loading" />,
             )}
@@ -338,7 +340,7 @@ function CoinRows({ coins, empty, held = false }: { coins?: Coin[]; empty: React
             {held ? (
               <span className="db-row-num"><b>{sol((c.uiAmount ?? 0) * (c.priceQuote ?? 0))} SOL</b><small>{(c.uiAmount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {c.symbol}</small></span>
             ) : (
-              <span className="db-row-num"><b>{sol(c.marketCapQuote, 2)} SOL</b><small>market cap · {c.curveProgress == null ? '—' : `${Math.round(c.curveProgress * 100)}% of curve`}</small></span>
+              <span className="db-row-num"><b>{sol(c.marketCapQuote, 2)} SOL</b><small>market cap{c.curveProgress == null ? '' : `, ${Math.round(c.curveProgress * 100)}% of curve`}</small></span>
             )}
             <Sparkline data={c.spark} width={120} height={36} positive={up} />
             <span className={`db-row-pct ${up ? 'is-up' : 'is-down'}`}>{pct == null ? '—' : `${up ? '+' : ''}${pct.toFixed(1)}%`}</span>

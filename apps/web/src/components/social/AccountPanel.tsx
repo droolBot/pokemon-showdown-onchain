@@ -44,7 +44,7 @@ export function AccountPanel() {
         <h3 style={{ margin: '0 0 4px' }}>Account</h3>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           {!loaded ? 'Loading…' : account?.privyUserId ? 'Signed in with email, Google or a wallet through Privy.' : 'Signed in with your wallet.'}
-          {account && <> Member since {day(account.createdAt)} · last sign-in {day(account.lastLoginAt)}.</>}
+          {account && <> Member since {day(account.createdAt)}, last signed in {day(account.lastLoginAt)}.</>}
         </p>
       </div>
       <div className="field">
@@ -66,7 +66,7 @@ export function AccountPanel() {
         <label>Email</label>
         {!loaded ? null : account?.email ? (
           <>
-            <span><strong>{account.email}</strong> <span className="muted" style={{ fontSize: 12 }}>· verified</span></span>
+            <span><strong>{account.email}</strong> <span className="muted" style={{ fontSize: 12 }}>(verified)</span></span>
             <label className="pref-row">
               <span>Battle results</span>
               <input type="checkbox" checked={account.emailBattles} disabled={saving}

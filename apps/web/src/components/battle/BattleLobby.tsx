@@ -48,7 +48,7 @@ function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
         )}
         <span>
           <span className="vs-name">{meLabel}</span>
-          <span className="vs-sub">You{me ? ` · ★ ${me.rating}` : ''}</span>
+          <span className="vs-sub">You{me ? `, rating ${me.rating}` : ''}</span>
         </span>
       </div>
       <span className="vs-x">VS</span>
@@ -61,7 +61,7 @@ function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
         )}
         <span>
           <span className="vs-name">{oppLabel}</span>
-          <span className="vs-sub">Challenger{opp ? ` · ★ ${opp.rating}` : ''}</span>
+          <span className="vs-sub">Challenger{opp ? `, rating ${opp.rating}` : ''}</span>
         </span>
       </div>
     </div>
@@ -199,7 +199,7 @@ export function BattleLobby({
         <div className="game-panel pad-lg stack">
           {incomingChallenge && nego && (
             <div className="callout accent" style={{ marginBottom: 4 }}>
-              <strong>Incoming challenge!</strong>{' '}
+              <strong>Incoming challenge.</strong>{' '}
               Stake on the line:{' '}
               <WagerChip w={nego.wager} assets={assets} onChain currency="SOL" />
               . Review the terms below.
@@ -254,7 +254,7 @@ export function BattleLobby({
                 </>
               ) : wonderState?.status === 'matched' ? (
                 <div className="callout accent">
-                  <strong>Wonder Trade complete!</strong> You received a new card.{' '}
+                  <strong>Wonder Trade complete.</strong> You received a new card.{' '}
                   <Link href="/collection">See it in your collection</Link>.
                 </div>
               ) : (

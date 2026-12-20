@@ -43,7 +43,7 @@ export default function TeamPage() {
     try {
       await apiClient.setTeam(selected);
       clientCache.setTeam({ assetIds: selected });
-      setStatus('Team saved ✓');
+      setStatus('Team saved');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Save failed');
     }
