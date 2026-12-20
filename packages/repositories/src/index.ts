@@ -9,6 +9,7 @@ export * as mockCards from './mockCards.js';
 export * as devnetMarket from './devnetMarket.js';
 export * as friends from './friends.js';
 export * as wonderTrades from './wonderTrades.js';
+export * as activity from './activity.js';
 
 export type { UserRecord, PublicUser, Account } from './users.js';
 export type { Friend } from './friends.js';
@@ -18,3 +19,4 @@ export type { FlagType } from './anticheat.js';
 export type { MockCardRow } from './mockCards.js';
 export type { CatalogListing, PlayerListing, MarketSale, ListingStatus } from './devnetMarket.js';
 export type { WonderTradeRow } from './wonderTrades.js';
+export type { ActivityEvent, BattleRecord } from './activity.js';

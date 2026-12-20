@@ -13,6 +13,7 @@ import { Sparkline } from '@/components/Sparkline';
 import { trainerSprite } from '@/components/battle/VsOverlay';
 import { monSprite } from '@/lib/battle';
 import { apiClient, type Account } from '@/lib/api';
+import type { ActivityEvent, BattleRecord } from '@battler/repositories';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
 import { SignInGate } from '@/components/ui';
 import './dashboard.css';
@@ -21,7 +22,7 @@ const TOUR_KEY = 'battler_tour_v1';
 /** The first-visit tour, in the order a new trainer needs it. Pairs like "desktop, phone" light whichever is on screen. */
 const TOUR: TourStep[] = [
   { title: 'Welcome, trainer', text: 'A quick look at how everything works. Tap anywhere to move on, or press Esc to skip.' },
-  { sel: '.db-trainer-id', title: 'Your trainer card', text: 'Your name, battle rating and wallet address. Tap the address to copy it.' },
+  { sel: '.db-trainer-id', title: 'Your trainer card', text: 'Your name, wallet address and battle record. Tap the address to copy it.' },
   { sel: '.db-money', video: 'faucet', title: 'Your wallet', text: 'Your test SOL, coins and cards added up. Out of SOL? The faucet link here gets you more, free.' },
   { sel: '.db-party', video: 'team', title: 'Your party', text: 'The six cards you take into battle. Build it from the cards you own.' },
   { sel: '[data-tour="cards"]', title: 'Your cards', text: 'Every Pokémon card in your wallet. Each one fights as that Pokémon.' },
@@ -51,9 +52,24 @@ const ago = (sec: number | null | undefined) => {
   const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
-type Activity = { signature: string; blockTime?: number | null; err: unknown };
 const change = (spark: number[]) =>
   spark.length > 1 && spark[0] ? ((spark[spark.length - 1]! - spark[0]) / spark[0]) * 100 : null;
+
+const who = (e: ActivityEvent) => (e.otherName ? `@${e.otherName}` : e.other === 'BOT' ? 'the bot' : e.other ? short(e.other) : 'a trainer');
+const isBattle = (e: ActivityEvent) => e.kind === 'won' || e.kind === 'lost' || e.kind === 'tie';
+/** an activity row in words: what happened, then what it was about */
+const what = (e: ActivityEvent) =>
+  e.kind === 'won' ? `Beat ${who(e)}`
+  : e.kind === 'lost' ? `Lost to ${who(e)}`
+  : e.kind === 'tie' ? `Tied with ${who(e)}`
+  : e.kind === 'bought' ? `Bought ${e.name}`
+  : e.kind === 'sold' ? `Sold ${e.name}`
+  : `Got ${e.card ?? 'a card'}`;
+const about = (e: ActivityEvent) =>
+  e.kind === 'bought' ? (e.other ? `From ${who(e)}` : 'House print')
+  : e.kind === 'sold' ? `To ${who(e)}`
+  : e.kind === 'traded' ? `Wonder Trade for your ${e.name ?? 'card'}`
+  : e.lamports ? `Staked ${sol(e.lamports / LAMPORTS_PER_SOL)} SOL each` : e.card ? `${e.card} at stake` : 'No stake';
 
 const EVERYTHING = [
   { h: 'Play', links: [['/battle', 'Battle for SOL or a card'], ['/battle', 'Wonder Trade a card'], ['/team', 'Edit your team'], ['/friends', 'Friends and challenges']] },
@@ -87,7 +103,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const [listed, setListed] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [tour, setTour] = useState(false);
-  const [activity, setActivity] = useState<Activity[] | null>(null);
+  const [act, setAct] = useState<{ record: BattleRecord | null; events: ActivityEvent[] } | null>(null);
   const devnet = network?.mode !== 'mainnet';
   useEffect(() => { if (!window.localStorage.getItem(TOUR_KEY)) setTour(true); }, []);
   const endTour = () => { window.localStorage.setItem(TOUR_KEY, '1'); setTour(false); };
@@ -108,8 +124,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
     const loadBalance = () =>
       connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setBalance(l / LAMPORTS_PER_SOL)).catch(() => {});
     void loadBalance();
-    connection.getSignaturesForAddress(new PublicKey(pubkey), { limit: 8 })
-      .then((a) => alive && setActivity(a)).catch(() => alive && setActivity([]));
+    apiClient.activity().then((a) => alive && setAct(a)).catch(() => alive && setAct({ record: null, events: [] }));
     const t = window.setInterval(loadBalance, 20_000);
     window.addEventListener('balance-refresh', loadBalance);
     return () => { alive = false; window.clearInterval(t); window.removeEventListener('balance-refresh', loadBalance); };
@@ -151,7 +166,6 @@ function Dashboard({ pubkey }: { pubkey: string }) {
               <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
                 {short(pubkey)} {copied ? <Check size={14} aria-label="Copied" /> : <Copy size={14} aria-hidden />}
               </button>
-              <span>Rating <b>{profile?.rating ?? 1000}</b></span>
               <span className="db-net">{devnet ? 'Solana devnet' : 'Solana mainnet'}</span>
               {account?.displayName && profile?.username && <span>@{profile.username}</span>}
               {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
@@ -159,6 +173,12 @@ function Dashboard({ pubkey }: { pubkey: string }) {
               <button type="button" className="link-btn" onClick={() => setTour(true)}>Take the tour</button>
               {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
             </div>
+            <dl className="db-record">
+              <div><dt>Rating</dt><dd>{profile ? profile.rating : '…'}</dd></div>
+              <div><dt>Won</dt><dd>{act ? (act.record?.won ?? '—') : '…'}</dd></div>
+              <div><dt>Lost</dt><dd>{act ? (act.record?.lost ?? '—') : '…'}</dd></div>
+              {!!act?.record?.tied && <div><dt>Tied</dt><dd>{act.record.tied}</dd></div>}
+            </dl>
           </div>
           <div className="db-party">
             <p className="db-kicker">Party <span>{party.length}/6</span></p>
@@ -249,23 +269,38 @@ function Dashboard({ pubkey }: { pubkey: string }) {
       <section className="db-sec">
         <header>
           <h2>Recent activity</h2>
-          <span>Your wallet&apos;s latest transactions</span>
+          <span>Your battles, card buys and sales, and Wonder Trades</span>
           <a href={`https://solscan.io/account/${pubkey}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer" className="db-more">All on Solscan</a>
         </header>
-        {!activity ? (
+        {!act ? (
           <div className="db-rows"><span className="db-row is-loading" /></div>
-        ) : !activity.length ? (
-          <p className="db-empty">No transactions yet.</p>
+        ) : !act.events.length ? (
+          <p className="db-empty">Nothing yet. <Link href="/battle">Start a battle</Link> or <Link href="/market">buy a card</Link>.</p>
         ) : (
           <ol className="db-act">
-            {activity.map((a) => (
-              <li key={a.signature}>
-                <span className={`db-act-dot ${a.err ? 'is-bad' : ''}`} aria-hidden />
-                <a href={`https://solscan.io/tx/${a.signature}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">{short(a.signature)}</a>
-                <span>{a.err ? 'Failed' : 'Confirmed'}</span>
-                <time>{ago(a.blockTime)}</time>
-              </li>
-            ))}
+            {act.events.map((e, i) => {
+              const pic = isBattle(e) ? trainerSprite(e.other)
+                : e.kind === 'traded' ? cards.find((c) => c.cardName === e.card)?.cardImageUrl
+                : e.image && `/api/cardimg?w=480&u=${encodeURIComponent(e.image)}`;
+              return (
+                <li key={`${e.at}-${i}`}>
+                  <span className={`db-act-pic ${isBattle(e) ? 'is-sprite' : ''}`}>
+                    {pic && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={pic} alt="" loading="lazy" />
+                    )}
+                  </span>
+                  <span className="db-act-what">
+                    {e.sig
+                      ? <a href={`https://solscan.io/tx/${e.sig}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">{what(e)}</a>
+                      : <b>{what(e)}</b>}
+                    <small>{about(e)}</small>
+                  </span>
+                  <span className="db-act-sol">{!isBattle(e) && e.lamports ? `${sol(e.lamports / LAMPORTS_PER_SOL)} SOL` : ''}</span>
+                  <time dateTime={e.at}>{ago(Date.parse(e.at) / 1000)}</time>
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>

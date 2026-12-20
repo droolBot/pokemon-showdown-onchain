@@ -2,6 +2,7 @@
 
 import type { CollectionCard, UnsupportedAsset } from '@battler/das';
 import type { BattleProfile, Negotiation } from '@battler/core';
+import type { ActivityEvent, BattleRecord } from '@battler/repositories';
 
 /**
  * Sessions are per wallet: each wallet that signs in keeps its own token, and the app acts as
@@ -305,6 +306,8 @@ export const apiClient = {
     }),
   // ---- profile / username / friends ----
   getProfile: () => api<{ pubkey: string; username: string | null; rating: number; account: Account | null }>('/api/profile'),
+  /** The dashboard's battle record and latest battles, market buys and sales, and Wonder Trades. */
+  activity: () => api<{ record: BattleRecord; events: ActivityEvent[] }>('/api/activity'),
   setUsername: (username: string) =>
     api<{ ok: boolean; username: string }>('/api/profile', { method: 'POST', body: JSON.stringify({ username }) }),
   /** Edit the account; `onboard` finishes sign-up (needs a username) and sends the welcome email. */

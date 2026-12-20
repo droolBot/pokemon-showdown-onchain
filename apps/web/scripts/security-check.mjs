@@ -45,7 +45,7 @@ const none = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url')}
 const expired = sign(A, { expiresIn: -10 });
 
 // 1. sessions
-for (const p of ['/api/game/team', '/api/game/assets', '/api/profile', '/api/friends', '/api/market/listings']) {
+for (const p of ['/api/game/team', '/api/game/assets', '/api/profile', '/api/friends', '/api/market/listings', '/api/activity']) {
   check(`no token → 401 ${p}`, (await call(p)).status === 401);
 }
 for (const [label, t] of [['forged secret', forged], ['alg none', none], ['expired', expired]]) {

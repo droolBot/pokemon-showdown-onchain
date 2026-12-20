@@ -1,11 +1,11 @@
 export const metadata = {
-  title: 'Battle rules: turns, timers, disconnects and ties',
-  description: "The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, and how to verify any finished battle's signed log.",
+  title: 'Battle rules: turns, timers, disconnects, ties and rating',
+  description: "The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, how your rating moves, and how to verify any finished battle's signed log.",
 };
 
-# Battle rules: turns, timers, disconnects and ties
+# Battle rules: turns, timers, disconnects, ties and rating
 
-<Lead>The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, and how to verify any finished battle's signed log.</Lead>
+<Lead>The battle format, the 60-second turn timer, the 30-second reconnect window, how ties are decided, how your rating moves, and how to verify any finished battle's signed log.</Lead>
 
 Battles in Pokémon Showdown Onchain run on the server with the [Pokémon Showdown](https://pokemonshowdown.com) battle simulator. The server holds the battle state, applies every move and decides the result, so neither player's browser can change the outcome. This page lists the rules the server enforces.
 
@@ -38,6 +38,10 @@ On a phone, keep the app in the foreground during a battle. Switching apps can c
 ## Ties
 
 A battle can end in a tie, either when both players run out the timer on the same turn or when the simulator ends the battle with no winner, for example when both last Pokémon faint at once. In a tie nobody wins the stakes: each SOL stake goes back to its depositor and a staked card back to its owner, with no fee. See [Wagers and escrow](/docs/battles/wagers).
+
+## Rating
+
+Every trainer starts at a rating of **1000**. After a battle against another trainer, the winner gains points and the loser loses the same number: 16 when your ratings are equal, more for beating a higher-rated trainer and fewer for beating a lower-rated one. A tie moves the two ratings toward each other. Your rating shows on your trainer card, in your friends' lists and in the battle lobby.
 
 ## Verify a battle
 

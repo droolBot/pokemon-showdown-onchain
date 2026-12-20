@@ -96,6 +96,10 @@ Returns `{ "assetIds": [...] }`. Errors: `400` for duplicate ids, more than 6 ca
 
 *Authenticated.* Returns `{ "pubkey", "username", "rating" }`.
 
+### GET /api/activity
+
+*Authenticated.* Returns `{ "record": { "won", "lost", "tied" }, "events": [...] }`: the wallet's battle record and up to 8 of its latest battles, market buys and sales, and Wonder Trades, newest first. Each event has a `kind` (`won`, `lost`, `tie`, `bought`, `sold` or `traded`), a time `at`, and `sig`, its transaction (none for battles).
+
 ### POST /api/profile
 
 *Authenticated.* Claims or changes the username. Body: `{ "username": "ash_ketchum" }`. Returns `{ "ok": true, "username" }`. See [the username rules](/docs/battles/friends).
