@@ -1,15 +1,14 @@
-//! One account per staked battle. The battle server opens it on Solana and delegates it to a
-//! MagicBlock Ephemeral Rollup; every turn is written there (no fee, ~10 ms blocks); the last
-//! write records the winner and commits + undelegates the account, so the result lands back on
-//! Solana next to the escrow payout.
+//! One account per devnet battle, holding every turn of it in words. The battle server opens it on
+//! Solana and delegates it to a MagicBlock Ephemeral Rollup; each turn is written there as it is
+//! played (no fee, ~10 ms blocks); when the battle ends the result is written and the account is
+//! committed back to Solana. No instruction edits or closes a finished record, so it stays.
 //!
-//! `turn_hash` chains the battle log: h = sha256(h || sha256(salt || chunk)) for each chunk of the
-//! log that ends at a `|turn|` line, then once more for the tail after the last turn. `salt` is a
-//! random value the server keeps to itself until `finish` writes it, so a turn's digest can't be
-//! matched against guesses (an opponent's exact HP) while the battle runs. `log_hash` is sha256 of
-//! the whole log, the hash the app's verify endpoint serves.
+//! `write` and `finish` work on Solana too: when MagicBlock can't be reached, the server saves the
+//! finished battle to a second record there without ever delegating it.
+//!
+//! The turns sit behind the `BattleRecord` header as a borsh `Vec<String>` (idl.json lists them as
+//! its last field) and are written as raw bytes, so a write never has to parse a whole battle.
 use anchor_lang::prelude::*;
-use solana_sha256_hasher::hashv;
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
@@ -23,13 +22,20 @@ pub const BATTLE_SEED: &[u8] = b"battle";
 pub mod battle_record {
     use super::*;
 
-    /// Solana: create the record. `match_key` = sha256(the app's match id).
-    pub fn open(ctx: Context<Open>, match_key: [u8; 32], p1: Pubkey, p2: Pubkey) -> Result<()> {
+    /// Solana: create the record with room for `space` bytes of turns. `match_key` only picks the address.
+    pub fn open(
+        ctx: Context<Open>,
+        _match_key: [u8; 32],
+        match_id: String,
+        player1: Pubkey,
+        player2: Pubkey,
+        _space: u16,
+    ) -> Result<()> {
         let b = &mut ctx.accounts.battle;
         b.authority = ctx.accounts.authority.key();
-        b.match_key = match_key;
-        b.p1 = p1;
-        b.p2 = p2;
+        b.player1 = player1;
+        b.player2 = player2;
+        b.match_id = match_id;
         Ok(())
     }
 
@@ -47,36 +53,40 @@ pub mod battle_record {
         Ok(())
     }
 
-    /// Rollup: fold one turn's log digest into the running hash.
-    pub fn record_turn(ctx: Context<RecordTurn>, turn: u32, digest: [u8; 32]) -> Result<()> {
+    /// Replace the turns from byte `at` on. `lines` is borsh strings back to back and `turns` the
+    /// new total, so sending a turn twice, or late with the next one, leaves the same record.
+    pub fn write(ctx: Context<Write>, at: u32, turns: u32, lines: Vec<u8>) -> Result<()> {
         let b = &mut ctx.accounts.battle;
-        require!(!b.finished, BattleError::Finished);
-        require!(turn > b.turns, BattleError::OutOfOrder);
-        b.turns = turn;
-        b.turn_hash = hashv(&[&b.turn_hash, &digest]).to_bytes();
+        require!(b.result == Outcome::Playing, BattleError::Finished);
+        require!(at <= b.used, BattleError::Gap);
+        b.used = at + lines.len() as u32;
+        let start = b.turns_at();
+        let info = b.to_account_info();
+        let mut data = info.try_borrow_mut_data()?;
+        let from = start + 4 + at as usize;
+        data.get_mut(from..from + lines.len())
+            .ok_or(BattleError::Full)?
+            .copy_from_slice(&lines);
+        data[start..start + 4].copy_from_slice(&turns.to_le_bytes());
         Ok(())
     }
 
-    /// Rollup: write the result, then commit and undelegate so it settles on Solana.
-    pub fn finish(
-        ctx: Context<Finish>,
-        winner: Option<Pubkey>,
-        tail_digest: [u8; 32],
-        log_hash: [u8; 32],
-        salt: [u8; 32],
-    ) -> Result<()> {
+    /// Set the result and the hash of the full battle log. Nothing can be written after this.
+    pub fn finish(ctx: Context<Write>, result: Outcome, log_hash: [u8; 32]) -> Result<()> {
         let b = &mut ctx.accounts.battle;
-        require!(!b.finished, BattleError::Finished);
-        require!(
-            winner.map_or(true, |w| w == b.p1 || w == b.p2),
-            BattleError::NotAPlayer
-        );
-        b.turn_hash = hashv(&[&b.turn_hash, &tail_digest]).to_bytes();
-        b.winner = winner;
+        require!(b.result == Outcome::Playing, BattleError::Finished);
+        require!(result != Outcome::Playing, BattleError::NotFinished);
+        b.result = result;
         b.log_hash = log_hash;
-        b.salt = salt;
-        b.finished = true;
-        b.exit(&crate::ID)?; // serialize before the commit reads the account
+        Ok(())
+    }
+
+    /// Rollup: commit the finished record to Solana and undelegate it.
+    pub fn settle(ctx: Context<Settle>) -> Result<()> {
+        require!(
+            ctx.accounts.battle.result != Outcome::Playing,
+            BattleError::NotFinished
+        );
         MagicIntentBundleBuilder::new(
             ctx.accounts.authority.to_account_info(),
             ctx.accounts.magic_context.to_account_info(),
@@ -86,21 +96,36 @@ pub mod battle_record {
         .build_and_invoke()?;
         Ok(())
     }
+
+    /// Solana: cut the space a finished battle didn't use and return its rent.
+    pub fn trim(ctx: Context<Trim>) -> Result<()> {
+        let b = &ctx.accounts.battle;
+        require!(b.result != Outcome::Playing, BattleError::NotFinished);
+        let size = b.turns_at() + 4 + b.used as usize;
+        let info = b.to_account_info();
+        info.resize(size)?;
+        let spare = info
+            .lamports()
+            .saturating_sub(Rent::get()?.minimum_balance(size));
+        b.sub_lamports(spare)?;
+        ctx.accounts.authority.add_lamports(spare)?;
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
-#[instruction(match_key: [u8; 32])]
+#[instruction(match_key: [u8; 32], match_id: String, player1: Pubkey, player2: Pubkey, space: u16)]
 pub struct Open<'info> {
     #[account(mut)]
     pub authority: Signer<'info>,
     #[account(
         init,
         payer = authority,
-        space = 8 + Battle::INIT_SPACE,
+        space = 8 + BattleRecord::INIT_SPACE + 4 + space as usize,
         seeds = [BATTLE_SEED, authority.key().as_ref(), match_key.as_ref()],
         bump
     )]
-    pub battle: Account<'info, Battle>,
+    pub battle: Account<'info, BattleRecord>,
     pub system_program: Program<'info, System>,
 }
 
@@ -116,45 +141,68 @@ pub struct DelegateBattle<'info> {
 }
 
 #[derive(Accounts)]
-pub struct RecordTurn<'info> {
+pub struct Write<'info> {
     pub authority: Signer<'info>,
     #[account(mut, has_one = authority)]
-    pub battle: Account<'info, Battle>,
+    pub battle: Account<'info, BattleRecord>,
 }
 
 #[commit]
 #[derive(Accounts)]
-pub struct Finish<'info> {
+pub struct Settle<'info> {
     #[account(mut)]
     pub authority: Signer<'info>,
     #[account(mut, has_one = authority)]
-    pub battle: Account<'info, Battle>,
+    pub battle: Account<'info, BattleRecord>,
+}
+
+#[derive(Accounts)]
+pub struct Trim<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(mut, has_one = authority)]
+    pub battle: Account<'info, BattleRecord>,
 }
 
 #[account]
 #[derive(InitSpace)]
-pub struct Battle {
-    /// The battle server key that may write turns and the result.
+pub struct BattleRecord {
+    /// The battle server key, the only one that can write here.
     pub authority: Pubkey,
-    pub match_key: [u8; 32],
-    pub p1: Pubkey,
-    pub p2: Pubkey,
-    pub turns: u32,
-    pub turn_hash: [u8; 32],
+    pub player1: Pubkey,
+    pub player2: Pubkey,
+    pub result: Outcome,
+    /// sha256 of the full battle log, which the app serves by match id. Zero until the battle ends.
     pub log_hash: [u8; 32],
-    /// Zero until the battle ends.
-    pub salt: [u8; 32],
-    /// None with `finished` = a tie.
-    pub winner: Option<Pubkey>,
-    pub finished: bool,
+    /// Bytes of turns written.
+    pub used: u32,
+    #[max_len(36)]
+    pub match_id: String,
+}
+
+impl BattleRecord {
+    /// Where the turns start: right after the match id, which never changes.
+    fn turns_at(&self) -> usize {
+        8 + 32 * 3 + 1 + 32 + 4 + 4 + self.match_id.len()
+    }
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub enum Outcome {
+    Playing,
+    Player1Won,
+    Player2Won,
+    Tie,
 }
 
 #[error_code]
 pub enum BattleError {
-    #[msg("turns must be written in order")]
-    OutOfOrder,
     #[msg("the battle is already finished")]
     Finished,
-    #[msg("the winner must be one of the two players")]
-    NotAPlayer,
+    #[msg("the battle is not finished")]
+    NotFinished,
+    #[msg("earlier turns are missing")]
+    Gap,
+    #[msg("the record is full")]
+    Full,
 }

@@ -37,6 +37,7 @@ import { socketAuth } from './auth.js';
 import { RoomManager } from './room.js';
 import { Matchmaker } from './matchmaker.js';
 import { getDasProvider } from './dasProvider.js';
+import { fundRecorder, recorder } from './magicblock.js';
 
 const START = Date.now();
 
@@ -152,6 +153,7 @@ export async function createServer() {
   // Random wager pairs reuse the exact challenge→lock→(escrow)→battle path.
   matchmaker.setWagerStarter(lockAndStart);
   matchmaker.start();
+  if (cfg.dasMode !== 'mainnet' && cfg.heliusDevnetRpcUrl) void fundRecorder(cfg.heliusDevnetRpcUrl);
 
   io.on('connection', (socket) => {
     const pubkey = socket.data.pubkey;
@@ -426,7 +428,7 @@ export async function createServer() {
         p1Team: aTeam,
         p2Team: bTeam,
         wager: n.wager,
-        ...(onChainWager && eff.mode === 'devnet' ? { recordRpc: rpcUrl } : {}),
+        ...(cluster === 'devnet' && rpcUrl ? { recordRpc: rpcUrl } : {}),
       },
       !onChainWager, // autoStart unless we must collect deposits first
     );
@@ -634,6 +636,7 @@ export async function createServer() {
         redis: redis ? 'ok' : 'err',
         postgres: postgres ? 'ok' : 'err',
         escrow: escrowPubkey ? 'ok' : 'missing',
+        recorder,
       };
       res.writeHead(healthy ? 200 : 503, { 'content-type': 'application/json' });
       res.end(JSON.stringify(body));

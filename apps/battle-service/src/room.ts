@@ -40,7 +40,7 @@ export interface BattleRoomOpts {
   io: IO;
   settlement: SettlementProvider;
   p2IsBot?: boolean;
-  /** Devnet RPC for a staked battle: keep its record on a MagicBlock Ephemeral Rollup. */
+  /** Devnet RPC: write the battle to Solana as it is played (magicblock.ts). */
   recordRpc?: string;
 }
 
@@ -176,7 +176,7 @@ export class BattleRoom {
     this.turn = turn;
     this.moved.p1 = false;
     this.moved.p2 = false;
-    this.record?.turn(turn, this.engine.log);
+    this.record?.turn(this.engine.log);
     const cfg = loadServerConfig();
     this.io.to(this.id).emit('battle:turn', {
       roomId: this.id,
@@ -261,7 +261,6 @@ export class BattleRoom {
       matchId: this.matchId,
       winner,
       reason: tie ? 'tie' : 'normal',
-      ...(this.record ? { record: this.record.address } : {}),
     });
 
     if (winner && winner !== BOT_PUBKEY && loser !== BOT_PUBKEY) {
@@ -298,8 +297,9 @@ export class BattleRoom {
     } catch (err) {
       logger.error({ err, matchId: this.matchId }, 'failed to record the result');
     }
-    // last, once the escrow is settled: the result goes to the rollup, then back to Solana
-    this.record?.finish(winner, lines, hash);
+    // last, once the escrow is settled; the players get the link when the record is on Solana
+    const record = await this.record?.finish(winner, lines, hash);
+    if (record) this.io.to([`user:${this.p1Pubkey}`, `user:${this.p2Pubkey}`]).emit('battle:record', { roomId: this.id, record });
   }
 }
 

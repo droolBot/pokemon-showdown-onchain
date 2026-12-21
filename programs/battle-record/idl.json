@@ -1,0 +1,340 @@
+{
+  "address": "Azvhui72c4V35D7SiJihig5VwrdBjDxRxqmUigTuCMdD",
+  "metadata": {
+    "name": "battle_record",
+    "version": "0.2.0",
+    "spec": "0.1.0",
+    "description": "Every turn of a Pokémon Showdown Onchain battle, written on a MagicBlock Ephemeral Rollup and kept on Solana"
+  },
+  "instructions": [
+    {
+      "name": "open",
+      "docs": [
+        "Create the record of one battle"
+      ],
+      "discriminator": [228, 220, 155, 71, 199, 189, 60, 45],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "match_key",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "match_id",
+          "type": "string"
+        },
+        {
+          "name": "player1",
+          "type": "pubkey"
+        },
+        {
+          "name": "player2",
+          "type": "pubkey"
+        },
+        {
+          "name": "space",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "delegate",
+      "docs": [
+        "Hand the record to a MagicBlock Ephemeral Rollup"
+      ],
+      "discriminator": [90, 147, 75, 178, 85, 88, 4, 137],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "buffer_battle",
+          "writable": true
+        },
+        {
+          "name": "delegation_record_battle",
+          "writable": true
+        },
+        {
+          "name": "delegation_metadata_battle",
+          "writable": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        },
+        {
+          "name": "owner_program",
+          "address": "Azvhui72c4V35D7SiJihig5VwrdBjDxRxqmUigTuCMdD"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "match_key",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "write",
+      "docs": [
+        "Write turns. `lines` is borsh strings back to back, placed from byte `at` of the turns on; `turns` is the new total"
+      ],
+      "discriminator": [235, 116, 91, 200, 206, 170, 144, 120],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "at",
+          "type": "u32"
+        },
+        {
+          "name": "turns",
+          "type": "u32"
+        },
+        {
+          "name": "lines",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "finish",
+      "docs": [
+        "Set the result and the hash of the full battle log. Nothing can be written after this"
+      ],
+      "discriminator": [67, 74, 170, 132, 125, 233, 182, 37],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "result",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "log_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "docs": [
+        "Commit the finished record from the rollup to Solana"
+      ],
+      "discriminator": [175, 42, 185, 87, 144, 131, 102, 212],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "trim",
+      "docs": [
+        "Cut the space a finished battle did not use and return its rent"
+      ],
+      "discriminator": [46, 18, 222, 182, 144, 57, 197, 238],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "battle",
+          "writable": true
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "BattleRecord",
+      "discriminator": [76, 224, 26, 215, 77, 210, 219, 137]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Finished",
+      "msg": "the battle is already finished"
+    },
+    {
+      "code": 6001,
+      "name": "NotFinished",
+      "msg": "the battle is not finished"
+    },
+    {
+      "code": 6002,
+      "name": "Gap",
+      "msg": "earlier turns are missing"
+    },
+    {
+      "code": 6003,
+      "name": "Full",
+      "msg": "the record is full"
+    }
+  ],
+  "types": [
+    {
+      "name": "BattleRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "The battle server key, the only one that can write here"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "player1",
+            "type": "pubkey"
+          },
+          {
+            "name": "player2",
+            "type": "pubkey"
+          },
+          {
+            "name": "result",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          },
+          {
+            "name": "log_hash",
+            "docs": [
+              "sha256 of the full battle log, which the app serves by match id"
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "used",
+            "docs": [
+              "Bytes of turns written"
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "match_id",
+            "type": "string"
+          },
+          {
+            "name": "turns",
+            "docs": [
+              "The battle in words: entry 0 is the leads, entry N is turn N"
+            ],
+            "type": {
+              "vec": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outcome",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Playing"
+          },
+          {
+            "name": "Player1Won"
+          },
+          {
+            "name": "Player2Won"
+          },
+          {
+            "name": "Tie"
+          }
+        ]
+      }
+    }
+  ]
+}

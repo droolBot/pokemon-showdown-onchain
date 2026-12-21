@@ -66,7 +66,8 @@ type BattleChoice = string;
 | `battle:protocol` | `{ roomId, lines }` | Raw Pokémon Showdown protocol lines for your side. |
 | `battle:request` | `{ roomId, request }` | The simulator's choice request. Answer with `battle:choice`. |
 | `battle:turn` | `{ roomId, turn, deadline }` | A new turn and the time it must be answered by. |
-| `battle:end` | `{ roomId, matchId, winner, reason, record? }` | The battle ended. `winner` is a wallet address, or `null` with reason `tie`. `matchId` opens [the verify endpoint](/docs/developers/rest-api). On a staked devnet battle, `record` is the battle's [MagicBlock record](/docs/battles/battle-record). |
+| `battle:end` | `{ roomId, matchId, winner, reason }` | The battle ended. `winner` is a wallet address, or `null` with reason `tie`. `matchId` opens [the verify endpoint](/docs/developers/rest-api). |
+| `battle:record` | `{ roomId, record }` | On devnet, some seconds after the end: `record` is the Solana account that holds [every move of the battle](/docs/battles/battle-record). |
 | `battle:error` | `{ roomId?, message }` | A match was cancelled or an action failed. |
 | `wonder:tx` | `{ assetId, txBase64, escrow }` | The unsigned Wonder Trade deposit to sign and send. |
 | `wonder:update` | `{ status, message?, receivedAssetId?, swapSig? }` | `queued`, `matched` (with the card you received), `refunded` or `error`. |

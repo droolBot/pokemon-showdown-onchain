@@ -50,7 +50,7 @@ db/schema.sql       The Postgres schema
 | [Metaplex Bubblegum](https://developers.metaplex.com/bubblegum) | Minting and transferring compressed card NFTs |
 | [Meteora Dynamic Bonding Curve](https://docs.meteora.ag) | Launchpad pools, swaps and fee claims |
 | [Pokémon TCG API](https://pokemontcg.io) | The Pokédex and card data for house prints |
-| [MagicBlock](https://docs.magicblock.gg) Ephemeral Rollups | The turn-by-turn record of each staked devnet battle |
+| [MagicBlock](https://docs.magicblock.gg) Ephemeral Rollups | Writing every move of a devnet battle to Solana while it is played |
 
 ## How a wager battle flows
 
@@ -60,6 +60,6 @@ db/schema.sql       The Postgres schema
 4. When all deposits are in, the service starts the room and both clients join with `battle:join`.
 5. The simulator streams protocol lines and choice requests to each side. Clients answer with `battle:choice`.
 6. At the end the service stores and signs the battle log, emits `battle:end`, and settles from escrow in one transaction, or refunds on a tie.
-7. On devnet, the service also keeps a record of each staked battle on a MagicBlock Ephemeral Rollup: opened when the room starts, one write per turn, and the result committed back to Solana after the payout. See [On-chain battle record](/docs/battles/battle-record).
+7. On devnet, the service also writes the battle to Solana: it opens a record when the room starts, writes each turn on a MagicBlock Ephemeral Rollup, and has the finished record committed back after the payout. If the rollup can't be reached, it saves the finished battle to Solana directly. Then it emits `battle:record`. See [On-chain battle record](/docs/battles/battle-record).
 
 The full event list is on [Socket events](/docs/developers/socket-events).

@@ -32,7 +32,8 @@ state. Every choice is validated against the sim's current `|request|`.
 | `battle:protocol` | `{ roomId, lines: string[] }` | Raw Showdown protocol for *your* side (public + your private lines). |
 | `battle:request` | `{ roomId, request }` | The sim asks you to choose (move/switch); render buttons from this. |
 | `battle:turn` | `{ roomId, turn, deadline }` | New turn + 60s deadline (epoch ms). |
-| `battle:end` | `{ roomId, matchId, winner, reason, record? }` | Battle over (`normal`/`tie`/timeout/forfeit). `matchId` opens `/api/match/:id/verify`; `record` is the MagicBlock battle record on devnet (staked devnet battles only). |
+| `battle:end` | `{ roomId, matchId, winner, reason }` | Battle over (`normal`/`tie`/timeout/forfeit). `matchId` opens `/api/match/:id/verify`. |
+| `battle:record` | `{ roomId, record }` | On devnet, some seconds after `battle:end`: the Solana account that holds every move of the battle. |
 | `battle:error` | `{ roomId?, message }` | Invalid choice, ownership-check failure, etc. |
 | `negotiation:update` | `{ challengeId, status, wager, challengerAccepted, challengeeAccepted }` | Negotiation state changed. |
 | `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Both accepted; terms frozen; battle room created. |
@@ -46,6 +47,6 @@ state. Every choice is validated against the sim's current `|request|`.
 - 3+ flags of one type in 24h → `users.suspended = true`.
 
 ## HTTP endpoints (battle-service)
-- `GET /health` → `{ status, uptime, redis, postgres }`
+- `GET /health` → `{ status, uptime, redis, postgres, escrow, recorder: { wallet, sol } }` (`recorder` pays for the on-chain battle records; it asks the devnet faucet for more below 0.3 SOL)
 - `GET /metrics` → Prometheus (`active_battles`, `matches_completed_total`, `wager_volume_total`, `auth_failures_total`).
 - `POST /webhooks/helius` → on a cNFT transfer, flags matching `asset_id`s for ownership re-verification.

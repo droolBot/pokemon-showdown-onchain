@@ -57,7 +57,7 @@ export default function BattlePage() {
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [showSwitch, setShowSwitch] = useState(false);
-  const [ended, setEnded] = useState<{ winner: string | null; reason: string } | null>(null);
+  const [ended, setEnded] = useState<{ roomId: string; winner: string | null; reason: string; record?: string } | null>(null);
   const [oppName, setOppName] = useState<string | null>(null);
 
   // ---- lobby / wager ----
@@ -378,11 +378,12 @@ export default function BattlePage() {
     });
     socket.on('battle:turn', (p) => { setStatus(`Turn ${p.turn}`); setDeadline(p.deadline); });
     socket.on('battle:end', (p) => {
-      setEnded({ winner: p.winner, reason: p.reason });
+      setEnded({ roomId: p.roomId, winner: p.winner, reason: p.reason });
       setRequest(null); setDeadline(null); setPlaying(false);
       setStatus(p.winner ? `Winner: ${short(p.winner)}` : 'The battle ended in a tie');
       refreshBalance();
     });
+    socket.on('battle:record', (p) => setEnded((e) => (e?.roomId === p.roomId ? { ...e, record: p.record } : e)));
     socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); });
 
     socket.on('negotiation:update', (p) => {
@@ -767,6 +768,12 @@ export default function BattlePage() {
                     )}
                     {ended.winner && !iWon && (
                       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Winner: {short(ended.winner)}</div>
+                    )}
+                    {ended.record && (
+                      <div role="status" style={{ fontSize: 13, marginTop: 8, fontWeight: 500 }}>
+                        Every move is saved on Solana.{' '}
+                        <a href={`https://explorer.solana.com/address/${ended.record}/anchor-account?cluster=devnet`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>See the record</a>
+                      </div>
                     )}
                   </div>
                 );
