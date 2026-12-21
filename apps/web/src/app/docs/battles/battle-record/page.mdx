@@ -7,7 +7,7 @@ export const metadata = {
 
 <Lead>Each staked devnet battle is written turn by turn to a MagicBlock Ephemeral Rollup, and its result is committed to Solana next to the escrow payout.</Lead>
 
-For every staked battle, the battle server keeps a small Solana account: the two players, the last turn played, a hash that grows with each turn, the hash of the full battle log and the winner. The account lives on a [MagicBlock](https://magicblock.gg) Ephemeral Rollup while the battle runs. A write there takes about 10 ms and costs no fee, so the record can follow the battle turn by turn without slowing it down.
+For every staked battle, the battle server keeps a small Solana account: the two players, the last turn played, a hash that grows with each turn, the hash of the full battle log and the winner. The account lives on a [MagicBlock](https://magicblock.gg) Ephemeral Rollup while the battle runs. The rollup makes a block about every 10 ms and charges no fee, and the server never waits for it, so the record follows the battle turn by turn without slowing it down.
 
 ## What happens during a battle
 
