@@ -3,7 +3,8 @@
  * Spends ~0.1 test SOL from the vault (script wallets in .runtime/ keep leftovers). Nothing real.
  *
  *  1. cards: C buys two house prints, D buys one; both save a team
- *  2. SOL wager: random match, both stake to escrow, battle to the end, winner paid pot − fee
+ *  2. SOL wager: random match, both stake to escrow, battle to the end, winner paid pot − fee;
+ *     the battle's MagicBlock record comes back to devnet and matches the signed log
  *  3. card wager: C challenges D for one of C's cards; the card goes into escrow, then to the winner
  *  4. Wonder Trade: a forged join (a card the vault holds + an unrelated signature) is refused,
  *     then C and D each deposit a card and the escrow swaps them
@@ -12,6 +13,7 @@
  * Needs Postgres + Redis + the web app (`pnpm dev`) + the battle service running. From apps/web:
  *   pnpm exec tsx --env-file=.env.local scripts/devnet-battle-e2e.ts
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Keypair, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
 import { io, type Socket } from 'socket.io-client';
@@ -80,7 +82,7 @@ function trainer(label: string, kp: Keypair) {
     return j;
   };
   const socket: Socket = io(WS, { auth: { token }, transports: ['websocket'] });
-  const t = { label, kp, pubkey, api, socket, ended: null as null | { winner: string | null }, errors: [] as string[], updates: [] as string[] };
+  const t = { label, kp, pubkey, api, socket, ended: null as null | { winner: string | null; matchId?: string; record?: string }, errors: [] as string[], updates: [] as string[] };
   let last = '';
   socket.on('battle:error', (p: { message: string }) => t.errors.push(p.message));
   socket.on('wager:deposit-update', (p: { message?: string }) => { if (p.message) t.updates.push(p.message); });
@@ -91,7 +93,7 @@ function trainer(label: string, kp: Keypair) {
     last = sig;
     socket.emit('battle:choice', { roomId: p.roomId, choice: 'default' });
   });
-  socket.on('battle:end', (p: { winner: string | null }) => { t.ended = p; });
+  socket.on('battle:end', (p: { winner: string | null; matchId: string; record?: string }) => { t.ended = p; });
   return t;
 }
 
@@ -126,6 +128,49 @@ async function buyPrint(t: Trainer, name: string): Promise<string> {
   const got = await settleOfferBuy({ kind: 'print', ref: print.ref, buyer: t.pubkey, signature: sig, assetId: built.assetId });
   check(await owns(got.assetId, t.kp.publicKey), `${t.label} owns the ${name} print`);
   return got.assetId;
+}
+
+const RECORD_PROGRAM = 'Azvhui72c4V35D7SiJihig5VwrdBjDxRxqmUigTuCMdD';
+const sha = (b: Buffer | string) => createHash('sha256').update(b).digest();
+
+/** The battle's MagicBlock record came back to devnet with the result, and matches the signed log. */
+async function checkBattleRecord(end: { winner: string | null; matchId?: string; record?: string }, players: string[]) {
+  check(end.record && end.matchId, 'battle:end names the MagicBlock record');
+  const address = new PublicKey(end.record);
+  let d: Buffer | undefined;
+  for (let i = 0; i < 60 && !d; i++, await sleep(2000)) {
+    const acc = await conn.getAccountInfo(address, 'confirmed');
+    // back with its own program once the rollup has committed and undelegated it; `finished` is the last byte written
+    if (acc?.owner.toBase58() === RECORD_PROGRAM && acc.data[acc.data[236] === 1 ? 269 : 237] === 1) d = acc.data;
+  }
+  check(d, `the record ${end.record} was committed back to devnet`);
+  const key = (at: number) => new PublicKey(d!.subarray(at, at + 32)).toBase58();
+  const turns = d.readUInt32LE(136);
+  const winner = d[236] === 1 ? key(237) : null;
+  const salt = d.subarray(204, 236);
+  const { log, hash } = await (await fetch(`${WEB}/api/match/${end.matchId}/verify`)).json() as { log: string; hash: string };
+  // the turn hash, recomputed from the log exactly as /docs/battles/battle-record describes
+  const lines = log.split('\n');
+  const chunk = (from: number, to?: number) => sha(Buffer.concat([salt, Buffer.from(lines.slice(from, to).join('\n'))]));
+  let h = Buffer.alloc(32);
+  let cut = 0;
+  lines.forEach((line, i) => {
+    if (line.startsWith('|turn|')) {
+      h = sha(Buffer.concat([h, chunk(cut, i + 1)]));
+      cut = i + 1;
+    }
+  });
+  h = sha(Buffer.concat([h, chunk(cut)]));
+  check(d.subarray(40, 72).equals(sha(end.matchId)), 'the record is for this match');
+  check([key(72), key(104)].sort().join() === [...players].sort().join(), 'the record names both players');
+  check(winner === end.winner, `the record's winner is the battle's (${winner})`);
+  check(turns > 0, `turns were written on the rollup (${turns})`);
+  check(d.subarray(172, 204).toString('hex') === hash, 'the record holds the signed log hash');
+  check(d.subarray(140, 172).equals(h), 'the record turn hash matches the log');
+  const sigs = await conn.getSignaturesForAddress(address, {}, 'confirmed');
+  ok(`MagicBlock record: ${turns} turns, winner and log hash committed to devnet`);
+  console.log(`    https://explorer.solana.com/address/${address.toBase58()}?cluster=devnet`);
+  for (const s of sigs.reverse()) console.log(`    https://explorer.solana.com/tx/${s.signature}?cluster=devnet`);
 }
 
 async function main() {
@@ -172,6 +217,7 @@ async function main() {
   check(delta > STAKE * 0.94 && delta <= STAKE * 0.95, `winner net ${delta}`);
   check(loseDelta < -STAKE && loseDelta > -STAKE - 20_000, `loser net ${loseDelta}`);
   ok(`${win.label} won: +${delta / 1e9} SOL; ${lose.label}: ${loseDelta / 1e9} SOL`);
+  await checkBattleRecord(end, [C.pubkey, D.pubkey]);
   C.ended = D.ended = null;
 
   step('3. card wager: C stakes a card against D');

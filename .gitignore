@@ -14,6 +14,8 @@ coverage/
 .runtime/
 .shots/
 .data/
+# Rust build output of programs/*
+target/
 
 # secrets / keypairs (defense-in-depth — never commit these)
 *.pem

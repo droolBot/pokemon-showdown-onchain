@@ -25,6 +25,17 @@ These are the Solana devnet addresses Pokémon Showdown Onchain uses. Look any o
 
 Cards are compressed NFTs created with the Metaplex Bubblegum program. A card's asset ID is derived from this tree and the card's position in it.
 
+## Battle record
+
+| | Address |
+|---|---|
+| Battle record program | `Azvhui72c4V35D7SiJihig5VwrdBjDxRxqmUigTuCMdD` |
+| Battle server key that writes the records | `eQ82JT73eNenpx3vMiXGTpC8zeosAk2ichifoxTDtyu` |
+| MagicBlock delegation program | `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh` |
+| MagicBlock devnet rollup validator (`devnet-as.magicblock.app`) | `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57` |
+
+Each staked battle gets its own record account, derived from the program, the battle server key and the match. See [On-chain battle record](/docs/battles/battle-record).
+
 ## Launchpad
 
 | | Address |

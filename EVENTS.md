@@ -32,7 +32,7 @@ state. Every choice is validated against the sim's current `|request|`.
 | `battle:protocol` | `{ roomId, lines: string[] }` | Raw Showdown protocol for *your* side (public + your private lines). |
 | `battle:request` | `{ roomId, request }` | The sim asks you to choose (move/switch); render buttons from this. |
 | `battle:turn` | `{ roomId, turn, deadline }` | New turn + 60s deadline (epoch ms). |
-| `battle:end` | `{ roomId, winner, reason }` | Battle over (`normal`/`tie`/timeout/forfeit). Settlement has run. |
+| `battle:end` | `{ roomId, matchId, winner, reason, record? }` | Battle over (`normal`/`tie`/timeout/forfeit). `matchId` opens `/api/match/:id/verify`; `record` is the MagicBlock battle record on devnet (staked devnet battles only). |
 | `battle:error` | `{ roomId?, message }` | Invalid choice, ownership-check failure, etc. |
 | `negotiation:update` | `{ challengeId, status, wager, challengerAccepted, challengeeAccepted }` | Negotiation state changed. |
 | `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Both accepted; terms frozen; battle room created. |

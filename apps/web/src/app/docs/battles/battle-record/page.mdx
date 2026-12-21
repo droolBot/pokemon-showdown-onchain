@@ -1,0 +1,67 @@
+export const metadata = {
+  title: 'On-chain battle record on MagicBlock',
+  description: 'Each staked devnet battle is written turn by turn to a MagicBlock Ephemeral Rollup, and its result is committed to Solana next to the escrow payout.',
+};
+
+# On-chain battle record
+
+<Lead>Each staked devnet battle is written turn by turn to a MagicBlock Ephemeral Rollup, and its result is committed to Solana next to the escrow payout.</Lead>
+
+For every staked battle, the battle server keeps a small Solana account: the two players, the last turn played, a hash that grows with each turn, the hash of the full battle log and the winner. The account lives on a [MagicBlock](https://magicblock.gg) Ephemeral Rollup while the battle runs. A write there takes about 10 ms and costs no fee, so the record can follow the battle turn by turn without slowing it down.
+
+## What happens during a battle
+
+1. **Start.** Once both stakes are in escrow, the server opens the record on Solana devnet and delegates it to MagicBlock's devnet rollup.
+2. **Each turn.** The server writes the turn number and a salted SHA-256 of that turn's part of the battle log to the rollup.
+3. **End.** After the escrow has paid out, the server writes the winner, the hash of the full log and the salt. The same rollup transaction asks MagicBlock to commit the record to Solana and hand it back. A few seconds later the final record is on devnet, where it stays.
+
+The salt is a random value that only the battle server knows until the battle ends. Without it, nobody can test guesses about something hidden, like a Pokémon's exact HP, against the turn hashes while the battle runs.
+
+The record never touches your stake. If MagicBlock is slow or down, the battle and the payout go on as usual and only the record is missing.
+
+## Check a record
+
+`battle:end` carries the match ID and, for a staked devnet battle, the record's address (see [Socket events](/docs/developers/socket-events)). On a devnet explorer the account shows the transaction that opened it and MagicBlock's commit of the result.
+
+To check the record against the battle:
+
+1. Fetch the signed log with `GET /api/match/<matchId>/verify` (see [Verify a battle](/docs/battles/rules#verify-a-battle)).
+2. `log_hash` in the record is the `hash` in the response.
+3. Recompute the turn hash from `log` and the record's `salt`. It equals `turn_hash` in the record.
+
+```ts Recompute the turn hash
+import { createHash } from 'node:crypto';
+
+const sha = (b: Buffer | string) => createHash('sha256').update(b).digest();
+
+// h = sha256(h ‖ sha256(salt ‖ chunk)) for each chunk of lines ending at a |turn| line, then once for the rest
+function turnHash(log: string, salt: Buffer): string {
+  const lines = log.split('\n');
+  const chunk = (from: number, to?: number) => sha(Buffer.concat([salt, Buffer.from(lines.slice(from, to).join('\n'))]));
+  let h = Buffer.alloc(32);
+  let cut = 0;
+  lines.forEach((line, i) => {
+    if (line.startsWith('|turn|')) {
+      h = sha(Buffer.concat([h, chunk(cut, i + 1)]));
+      cut = i + 1;
+    }
+  });
+  return sha(Buffer.concat([h, chunk(cut)])).toString('hex');
+}
+```
+
+The account's fields, in order after Anchor's 8-byte account prefix:
+
+| Field | Meaning |
+|---|---|
+| `authority` | The battle server's key, the only key that can write the record |
+| `match_key` | SHA-256 of the match ID |
+| `p1`, `p2` | The two players' wallets |
+| `turns` | The last turn written |
+| `turn_hash` | The running hash of the log, one step per turn |
+| `log_hash` | SHA-256 of the full log |
+| `salt` | The random value mixed into each turn's hash, written at the end |
+| `winner` | The winner's wallet, or none for a tie |
+| `finished` | Set when the result is written |
+
+The program and MagicBlock addresses are on [On-chain addresses](/docs/safety/addresses#battle-record).

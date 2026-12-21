@@ -426,6 +426,7 @@ export async function createServer() {
         p1Team: aTeam,
         p2Team: bTeam,
         wager: n.wager,
+        ...(onChainWager && eff.mode === 'devnet' ? { recordRpc: rpcUrl } : {}),
       },
       !onChainWager, // autoStart unless we must collect deposits first
     );

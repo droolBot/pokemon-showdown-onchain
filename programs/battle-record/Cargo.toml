@@ -1,0 +1,42 @@
+# Devnet only takes sBPF v3 programs (SIMD-0500), so build and deploy with:
+#   cargo build-sbf --tools-version v1.57 --arch v3
+#   solana program deploy target/deploy/battle_record.so --program-id <program keypair>   (Solana CLI 4.3+)
+[package]
+name = "battle-record"
+version = "0.1.0"
+description = "On-chain record of a staked battle, written turn by turn on a MagicBlock Ephemeral Rollup"
+edition = "2021"
+rust-version = "1.89"
+resolver = "3"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "battle_record"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+
+[dependencies]
+# the versions MagicBlock's own Anchor example runs (anchor 1.0.2) with the SDK line its docs give for the public ERs.
+# Cargo.lock holds the anchor macro crates at 1.0.2 too: a fresh resolve picks 1.2.x macros, which do not build against anchor-lang 1.0.2.
+anchor-lang = "=1.0.2"
+ephemeral-rollups-sdk = { version = "=0.18.2", features = ["anchor"] }
+solana-sha256-hasher = "3.1.0"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+
+[profile.release.build-override]
+opt-level = 3
+incremental = false
+codegen-units = 1

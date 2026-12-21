@@ -40,7 +40,8 @@ export interface ServerToClientEvents {
   'battle:protocol': (p: { roomId: string; lines: string[] }) => void;
   'battle:request': (p: { roomId: string; request: unknown }) => void;
   'battle:turn': (p: { roomId: string; turn: number; deadline: number }) => void;
-  'battle:end': (p: { roomId: string; winner: string | null; reason: string }) => void;
+  /** `matchId` opens /api/match/:id/verify; `record` is the battle's MagicBlock record on devnet (staked devnet battles). */
+  'battle:end': (p: { roomId: string; matchId: string; winner: string | null; reason: string; record?: string }) => void;
   'battle:error': (p: { roomId?: string; message: string }) => void;
   'negotiation:update': (p: {
     challengeId: string;

@@ -19,6 +19,7 @@ import {
 import { matches as matchRepo, antiCheat, users } from '@battler/repositories';
 import { isChoiceAllowedByRequest, isWellFormedChoice } from './choices.js';
 import { emailMatchResult } from './emails.js';
+import { openBattleRecord, type BattleRecord } from './magicblock.js';
 
 type Empty = Record<string, never>;
 export type IO = Server<ClientToServerEvents, ServerToClientEvents, Empty, SocketData>;
@@ -39,6 +40,8 @@ export interface BattleRoomOpts {
   io: IO;
   settlement: SettlementProvider;
   p2IsBot?: boolean;
+  /** Devnet RPC for a staked battle: keep its record on a MagicBlock Ephemeral Rollup. */
+  recordRpc?: string;
 }
 
 /**
@@ -56,6 +59,8 @@ export class BattleRoom {
   private readonly io: IO;
   private readonly settlement: SettlementProvider;
   private readonly bot?: RandomBotAI;
+  private readonly recordRpc?: string;
+  private record: BattleRecord | null = null;
 
   private engine: BattleRoomEngine;
   private readonly sockets: { p1?: IOSocket; p2?: IOSocket } = {};
@@ -77,6 +82,7 @@ export class BattleRoom {
     this.io = opts.io;
     this.settlement = opts.settlement;
     if (opts.p2IsBot) this.bot = new RandomBotAI();
+    this.recordRpc = opts.recordRpc;
 
     const cfg = loadServerConfig();
     this.engine = new BattleRoomEngine({
@@ -100,6 +106,8 @@ export class BattleRoom {
 
   async start(): Promise<void> {
     activeBattles.inc();
+    // before the engine starts, so turn 1 is recorded; runs beside the battle, never awaited
+    if (this.recordRpc) this.record = openBattleRecord(this.recordRpc, this.matchId, this.p1Pubkey, this.p2Pubkey);
     await this.engine.start();
     void this.engine.finished().then((r) => this.finalize(r.winner, r.tie));
   }
@@ -168,6 +176,7 @@ export class BattleRoom {
     this.turn = turn;
     this.moved.p1 = false;
     this.moved.p2 = false;
+    this.record?.turn(turn, this.engine.log);
     const cfg = loadServerConfig();
     this.io.to(this.id).emit('battle:turn', {
       roomId: this.id,
@@ -235,7 +244,8 @@ export class BattleRoom {
     if (this.turnTimer) clearTimeout(this.turnTimer);
     activeBattles.dec();
 
-    const log = this.engine.log.join('\n');
+    const lines = this.engine.log.slice();
+    const log = lines.join('\n');
     const hash = sha256Hex(log);
     signLogHash(hash); // ensure it signs (stored hash is enough for the verify endpoint)
     try {
@@ -246,7 +256,13 @@ export class BattleRoom {
 
     const winner = tie ? null : winnerName;
     const loser = winner === this.p1Pubkey ? this.p2Pubkey : this.p1Pubkey;
-    this.io.to(this.id).emit('battle:end', { roomId: this.id, winner, reason: tie ? 'tie' : 'normal' });
+    this.io.to(this.id).emit('battle:end', {
+      roomId: this.id,
+      matchId: this.matchId,
+      winner,
+      reason: tie ? 'tie' : 'normal',
+      ...(this.record ? { record: this.record.address } : {}),
+    });
 
     if (winner && winner !== BOT_PUBKEY && loser !== BOT_PUBKEY) {
       try {
@@ -282,6 +298,8 @@ export class BattleRoom {
     } catch (err) {
       logger.error({ err, matchId: this.matchId }, 'failed to record the result');
     }
+    // last, once the escrow is settled: the result goes to the rollup, then back to Solana
+    this.record?.finish(winner, lines, hash);
   }
 }
 
