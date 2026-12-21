@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Protocol } from '@pkmn/protocol';
 import { normalizeCardName } from '@battler/card-parser';
 import type { BattleProfile, CardAttributes } from '@battler/core';
-import { buildTeam, deriveBattleProfile, runBotBattle } from '../index.js';
+import { BattleRoomEngine, buildTeam, deriveBattleProfile, runBotBattle } from '../index.js';
 
 function attrs(rarity = 'Rare'): CardAttributes {
   return {
@@ -48,4 +48,14 @@ describe('Phase 7 GATE — full 6v6 bot-vs-bot battle', () => {
     }
     expect(parsed).toBeGreaterThan(0);
   }, 60_000);
+});
+
+// The battle server refunds both stakes on `tie`; when it was missed they stayed in escrow.
+it('reports a tie', async () => {
+  const { profile } = await deriveBattleProfile('tie_1', normalizeCardName('Pikachu'), attrs());
+  const team = buildTeam([profile]);
+  const engine = new BattleRoomEngine({ p1Team: team, p2Team: team });
+  await engine.start();
+  engine.forceTie();
+  expect(await engine.finished()).toMatchObject({ tie: true, winner: null });
 });

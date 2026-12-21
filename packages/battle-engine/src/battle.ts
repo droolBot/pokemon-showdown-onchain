@@ -103,7 +103,7 @@ export class BattleRoomEngine {
           this.winner = line.slice('|win|'.length).trim();
           this.ended = true;
           this.opts.onEnd?.(this.winner, false);
-        } else if (line.startsWith('|tie|')) {
+        } else if (line === '|tie') { // no closing bar, and '|tier|' opens every battle
           this.tie = true;
           this.ended = true;
           this.opts.onEnd?.(null, true);
