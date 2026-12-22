@@ -28,7 +28,7 @@ const TOUR: TourStep[] = [
   { sel: '[data-tour="cards"]', title: 'Your cards', text: 'Every Pokémon card in your wallet. Each one fights as that Pokémon.' },
   { sel: '.db-actions a[href="/market"]', video: 'buy', title: 'The market', text: 'Buy any Pokémon card with test SOL, or sell yours to other players. Every buy shows an on-chain receipt.' },
   { sel: '.db-actions a[href="/battle"]', video: 'battle', title: 'Battle', text: '6v6 against another trainer. Stake test SOL or a card: escrow holds both and pays the winner.' },
-  { sel: '[data-tour="launches"]', title: 'Launch a coin', text: 'Start a Pokémon-themed coin. Its trading fees buy the card you pick and keep it on show.' },
+  { sel: '.db-actions a[href="/launch"]', title: 'Launch a coin', text: 'Start a Pokémon-themed coin. Its trading fees buy the card you pick and keep it on show.' },
   { sel: '.nv-links, .bottom-nav', title: 'Everything else', text: 'Team, friends, the Pokédex, the launchpad and the docs live here. On a phone, tap More.' },
   { sel: '.nv-me, .nv-mobile-me', title: 'Your account', text: 'Settings and sign out. Replay this tour any time from your trainer card.' },
 ];
@@ -256,7 +256,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         )}
       </section>
 
-      <section className="db-sec">
+      <section className="db-sec is-extra">
         <header>
           <h2>Coins you hold</h2>
           <span>{coins ? `${coins.holdings.length} ${coins.holdings.length === 1 ? 'coin' : 'coins'}` : ''}</span>
@@ -265,7 +265,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         <CoinRows coins={coins?.holdings} empty={<>You don&apos;t hold any coins yet. <Link href="/markets">Browse launches</Link>.</>} held />
       </section>
 
-      <section className="db-sec" data-tour="launches">
+      <section className="db-sec is-extra">
         <header>
           <h2>Your launches</h2>
           <span>{coins ? `${coins.created.length} launched` : ''}</span>

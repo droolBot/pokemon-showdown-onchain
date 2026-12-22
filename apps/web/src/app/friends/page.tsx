@@ -72,7 +72,7 @@ export default function FriendsPage() {
       <Panel variant="game" pad="lg" className="stack">
         <div>
           <h3 style={{ margin: '0 0 4px' }}>Add a friend</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+          <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
             Their @username, or their wallet address if they haven&apos;t picked a name.
           </p>
         </div>

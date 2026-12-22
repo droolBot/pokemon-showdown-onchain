@@ -165,12 +165,16 @@ html:has(.game) .page-hero-stat span { font: 400 14px/1.2 var(--font-ui) !import
 .gate { max-width: 760px; margin: 12vh auto 0 !important; }
 html:has(.game) .gate { background: none !important; border: 0 !important; border-image: none !important; padding: 0 !important; }
 @media (max-width: 700px) {
-  .page-hero-host { width: 64px; height: 64px; }
-  .page-hero-row { gap: 2px; }
-  .page-hero-box { border-width: 8px; border-image-width: 8px; }
-  html:has(.game) .page-hero-title { font-size: 20px !important; left: 4px; }
-  .page-hero-body { padding: 14px 10px 10px; gap: 10px 18px; }
-  html:has(.game) .page-hero-sub { flex-basis: 100%; font-size: 16px !important; }
+  /* a phone page is its name and what to press: no introduction, no counters, no small print */
+  html:has(.game) .page-hero { margin: 0 0 14px !important; }
+  .page-hero-row { align-items: center; gap: 10px; }
+  .page-hero-host { width: 56px; height: 56px; margin: 0; }
+  .page-hero-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0; background: none; border: 0; }
+  html:has(.game) .page-hero-title { position: static; padding: 0; white-space: normal; font-size: 36px !important; color: var(--c-ink) !important; background: none; box-shadow: none; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); }
+  .page-hero-body { min-height: 0; padding: 0; }
+  html:has(.game) :is(.page-hero-sub:not(.gate *), .page-hero-stats, .fine, .stake-reminder, .market-overview, .pdx-lede, .login-features, .login-steps, .cm-sales .cm-row:nth-of-type(n + 4)) { display: none !important; }
+  .pdx-filters { width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 3px; } .pdx-filters > * { flex: none; }
+  .coll-sort { flex-wrap: nowrap; } .coll-sort label { flex: 1; min-width: 0; } .coll-sort select { width: 100%; min-width: 0; }
 }
 
 /* ============================================================================
@@ -259,7 +263,6 @@ html:has(.game) .pdx-btn-load { font: 700 16px/1 var(--font-ui) !important; bord
   html:has(.game) .pdx-hero::before { left: 14px; top: 14px; width: 93px; height: 42px; }
   html:has(.game) .pdx-hero-head { padding-left: 106px; min-height: 44px; }
   html:has(.game) .pdx-title { font-size: 30px !important; padding-top: 6px; }
-  html:has(.game) .pdx-lede { margin: 16px 0 0 -100px; }
 }
 
 /* docs: a menu on the left, the page in a window */

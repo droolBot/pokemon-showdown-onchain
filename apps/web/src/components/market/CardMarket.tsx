@@ -138,7 +138,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
       <div className="cm-head">
         <div>
           <h2>Every Pokémon card</h2>
-          <p className="muted">
+          <p className="muted fine">
             Search any card. Player listings come first; if nobody is selling, the house prints a fresh devnet copy for you.
             Sell your own from the <a href="/collection">collection</a> page (2% market fee).
           </p>
@@ -214,7 +214,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
       )}
 
       {sales.length > 0 && (
-        <Panel className="cm-list">
+        <Panel className="cm-list cm-sales">
           <strong>Recent sales</strong>
           {sales.map((s) => (
             <div className="cm-row" key={s.signature}>

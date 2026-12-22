@@ -189,7 +189,7 @@ export function BattleLobby({
             {sol === null ? '…' : sol.toLocaleString(undefined, { maximumFractionDigits: 3 })}
             <span className="muted" style={{ fontSize: 16 }}>SOL</span>
           </div>
-          <span className="muted" style={{ fontSize: 12, marginTop: -6 }}>
+          <span className="muted fine" style={{ fontSize: 12, marginTop: -6 }}>
             On-chain SOL escrow. Both stakes are held until the winner is paid (2.5% fee).
           </span>
           <div className="row">
@@ -220,13 +220,13 @@ export function BattleLobby({
           </div>
 
           {wmode === 'random' && (
-            <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+            <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
               Set your SOL stake. We&apos;ll pair you with a random trainer staking the same amount.
             </p>
           )}
           {wmode === 'specific' && (
             <>
-              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+              <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
                 Challenge a specific trainer and negotiate stakes. Both must accept before the battle locks.
               </p>
               <OpponentPicker

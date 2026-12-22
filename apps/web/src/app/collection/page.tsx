@@ -137,7 +137,7 @@ export default function CollectionPage() {
       ) : (
         <>
           {data.cards.length > 0 && (
-            <div className="row wrap" style={{ gap: 12, marginBottom: 16 }}>
+            <div className="row wrap coll-sort" style={{ gap: 12, marginBottom: 16 }}>
               <label className="row" style={{ gap: 6 }}>
                 <span className="muted" style={{ fontSize: 13 }}>Sort</span>
                 <select className="input sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>

@@ -111,9 +111,10 @@
   .db-trainer-sprite { width: 96px; height: 112px; padding: 4px 4px 0; margin-top: 6px; }
   .db-party { padding: 8px 10px 4px; } .db-party ol { gap: 6px; } .db-party li { height: 74px; } .db-party li img { height: 44px; }
   .db-tc-head > span { font-size: 20px; }
-  .db-actions { grid-template-columns: 1fr 1fr; gap: 0 4px; border-width: 8px; border-image-width: 8px; } .db-actions a { height: 46px; padding-left: 14px; font-size: 16px; }
+  .db-actions { grid-template-columns: 1fr 1fr; gap: 0 4px; border-width: 8px; border-image-width: 8px; } .db-actions a { height: 52px; padding-left: 6px; font-size: 16px; white-space: nowrap; }
   .db-sec { border-width: 8px; border-image-width: 8px; padding: 10px; }
-  .db-sec > header { flex-wrap: wrap; }
+  .db-sec > header { justify-content: space-between; }
+  .db-sec > header > span, .db-sec.is-extra, .db-card:nth-child(n + 7), .db-act li:nth-child(n + 5) { display: none; } /* coins are one tap away, under Your coins */
   .db-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .db-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
   .db-row svg, .db-row-pct { display: none; }
