@@ -7,7 +7,7 @@
 // Writes a 1080p master to scripts/video/out/ (gitignored) and the 720p web cut + poster to
 // apps/web/public/media/features/. Needs Chrome and ffmpeg (FFMPEG / CHROME env vars override).
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');
 const WEB = join(HERE, '../../apps/web/public/media/features');
-const STEPS = join(HERE, '../../apps/web/src/components/landing/films.json'); // each film's length and captions, for the page
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 const FPS = 30;
@@ -24,10 +23,10 @@ const ALL = ['friends', 'wonder', 'launches', 'lab', 'team', 'pokedex'];
 const TOUR_ALL = ['faucet', 'team', 'buy', 'battle'];
 const args = process.argv.slice(2);
 const stills = args.find((a) => a.startsWith('--stills='))?.slice(9).split(',').map(Number);
-const TOUR = args.includes('--tour'); // 16:10 cut, 960×600, no captions file
+const TOUR = args.includes('--tour'); // 16:10 cut, 1152×720
 const scenes = args.filter((a) => !a.startsWith('--')).map((a) => (TOUR ? `tour-${a}` : a));
 const TOUR_DIR = join(HERE, '../../apps/web/public/media/tour');
-const CUT = 'crop=1728:1080:96:0,scale=960:600:flags=lanczos';
+const CUT = 'crop=1728:1080:96:0,scale=1152:720:flags=lanczos';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ff = (...a) => { const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' }); if (r.status) throw new Error(`ffmpeg failed: ${a.at(-1)}`); };
 
@@ -70,19 +69,12 @@ mkdirSync(WEB, { recursive: true });
 
 mkdirSync(TOUR_DIR, { recursive: true });
 for (const name of scenes.length ? scenes : TOUR ? TOUR_ALL.map((k) => `tour-${k}`) : ALL) {
-  await send('Page.navigate', { url: `${pathToFileURL(join(HERE, 'studio.html'))}?s=${name}${TOUR ? '&tour=1' : ''}` });
+  await send('Page.navigate', { url: `${pathToFileURL(join(HERE, 'studio.html'))}?s=${name}` });
   let ok = false;
   for (let i = 0; i < 600 && !ok; i++) { await sleep(100); ok = await run('window.__ready === true'); }
   if (!ok) throw new Error(`${name}: never got ready, still loading ${JSON.stringify(await run('[...document.images].filter((i) => !i.complete).map((i) => i.src)'))}`);
   const len = await run('__len');
   const t0 = Date.now();
-  if (!TOUR) {
-    const films = existsSync(STEPS) ? JSON.parse(readFileSync(STEPS, 'utf8')) : {};
-    films[name] = { len, steps: await run('__caps') };
-    writeFileSync(STEPS, `${JSON.stringify(Object.fromEntries(ALL.filter((k) => films[k]).map((k) => [k, films[k]])), null, 2)}
-`);
-  }
-
   if (stills) {
     const dir = join(OUT, 'stills', name);
     rmSync(dir, { recursive: true, force: true });

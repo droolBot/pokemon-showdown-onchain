@@ -217,7 +217,7 @@
 .pdx-btn-load:disabled { opacity: 0.6; cursor: progress; }
 
 /* ============================ CARD INSPECT (portal, outside .pdx) ============================ */
-/* As in the landing's Pokédex film (scripts/video/studio.css .lbx): the card lifts out of the grid
+/* The card lifts out of the grid
    to a large scan, turns in the light once, and its details slide in on the right. */
 .pdx-insp {
   position: fixed; inset: 0; z-index: 320; cursor: zoom-out;

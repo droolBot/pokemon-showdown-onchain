@@ -2,31 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Feature film studio</title>
-<!-- Feature films for the landing's "Also inside" section. Open with ?s=<scene>, render with render.mjs. -->
-<link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="tour.css">
+<title>Film studio</title>
+<!-- The landing's feature films and the tour's how-to clips. Open with ?s=<scene>, render with render.mjs. -->
+<link rel="stylesheet" href="films.css">
 </head>
 <body>
-<main id="stage">
-  <section class="t">
-    <div class="t-mark"><img class="t-ball" src="../../apps/web/public/art/game/ball-xl.png" alt=""><img class="t-mon" alt=""></div>
-    <div class="t-txt"><h2 class="t-name"></h2><p class="t-line"></p></div>
-  </section>
-  <div class="fx"></div>
-  <div class="cam"><div class="win">
-    <div class="bar"><span class="tab"><img src="../../apps/web/public/art/game/ball.png" alt=""><span class="ttl"></span></span></div>
-    <div class="app"></div>
-    <svg class="cur" viewBox="0 0 16 22"><path d="M1.5 1.2v16.4l4.3-3.9 3 6.6 2.6-1.2-3-6.4h6z" /></svg>
-    <span class="tap"></span>
-  </div></div>
-  <section class="end"><img src="../../apps/web/public/art/game/ball.png" alt=""><p>Pokémon Showdown Onchain</p><small>Bring your cards. Leave with theirs.</small></section>
-</main>
+<main class="fx"></main>
 <script src="../../apps/web/node_modules/gsap/dist/gsap.min.js"></script>
 <script src="../../apps/web/node_modules/gsap/dist/TextPlugin.min.js"></script>
 <script src="kit.js"></script>
 <script src="scenes.js"></script>
 <script src="tour-scenes.js"></script>
-<script>boot();</script>
+<script>
+  if (new URLSearchParams(location.search).get('s')?.startsWith('tour-')) document.body.className = 'tour';
+  boot();
+</script>
 </body>
 </html>
