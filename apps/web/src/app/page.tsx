@@ -4,14 +4,13 @@ import Link from 'next/link';
 import './landing.css';
 import { useNetwork } from '@/components/Providers';
 import { HeroStage } from '@/components/landing/HeroStage';
-import { EnsoHero } from '@/components/landing/EnsoHero';
+import { Hero } from '@/components/landing/Hero';
 import { FeatureFilms } from '@/components/landing/FeatureFilms';
 import { PlayLink } from '@/components/landing/PlayLink';
 
 /**
- * Landing, on washi: the ink-painted hero (brand, promise, live strip, guarantees), the pinned
- * 3D card stage (the five core features), a short film of each other feature, then the ink footer.
- * Phones get the static versions.
+ * Landing: the title screen with its handheld, the pinned 3D card stage (the five core features),
+ * a short film of each other feature, then the footer. Phones get the stage as a plain list.
  */
 
 const LINKS = [
@@ -27,7 +26,7 @@ export default function HomePage() {
 
   return (
     <div className="ow jp">
-      <EnsoHero net={net} />
+      <Hero />
       <HeroStage net={net} />
 
       <section className="fm jp-pad" aria-labelledby="fm-h">
@@ -41,9 +40,9 @@ export default function HomePage() {
             <p className="jp-foot-logo">Pokémon Showdown Onchain</p>
             <p className="jp-foot-tag">Bring your cards. Leave with theirs.</p>
             <div className="jp-cta">
-              <PlayLink className="jp-btn is-shu" />
-              <Link href="/pokedex" className="jp-btn">Pokédex</Link>
-              <Link href="/launch" className="jp-btn">Launch a coin</Link>
+              <PlayLink className="btn accent" />
+              <Link href="/pokedex" className="btn">Pokédex</Link>
+              <Link href="/launch" className="btn">Launch a coin</Link>
             </div>
           </div>
           <nav className="jp-foot-nav" aria-label="Footer">

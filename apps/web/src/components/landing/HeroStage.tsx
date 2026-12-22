@@ -7,14 +7,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { SHOW_CARDS, cardImage } from './cards';
 import type { CardScene, CardState } from './cardScene';
-import { ENSO } from './fx';
 import { PlayLink } from './PlayLink';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Below the hero (EnsoHero):
- *  1. Stage (desktop): one real card, centred over a watercolour sun, turns slowly as you
+ * Below the hero (Hero):
+ *  1. Stage (desktop): one real card, in front of a big Poké Ball, turns slowly as you
  *     scroll and keeps dissolving (a three-colour print) into other real cards while the camera closes in. One chapter
  *     per thing you can do in the app: a giant word BEHIND the card morphs chapter to
  *     chapter and a note explains the feature and links to it. At the end the camera pulls
@@ -98,18 +97,14 @@ function wordAt(t: number) {
 
 // how far each giant letter bobs while it waits behind the card (px / deg)
 const SCATTER = Array.from({ length: SLOTS }, (_, i) => ({
-  y: Math.cos(i * 78.233) * 46,
-  r: Math.sin(i * 3.7) * 10,
+  y: Math.cos(i * 78.233) * 16,
+  r: Math.sin(i * 3.7) * 6,
 }));
-
-const ARROW = 'M4 34 C 38 6, 96 4, 138 26 M121 12 L140 27 L119 37';
 
 const Lockup = ({ className }: { className: string }) => (
   <div className={`jp-lock ${className}`}>
-    <span className="jp-lock-a">Pokémon</span>
-    <span className="jp-lock-line" aria-hidden />
-    <span className="jp-lock-b">Onchain</span>
-    <span className="jp-hanko" lang="ja" title="Real cards">本物</span>
+    <span>Pokémon</span>
+    <span>Onchain</span>
   </div>
 );
 
@@ -117,8 +112,8 @@ const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
     <p>Pokémon cards on Solana, ready to battle. <b>Win the battle, win the card.</b></p>
     <div className="jp-cta">
-      <PlayLink className="jp-btn is-shu" />
-      <Link href="/battle" className="jp-btn">Start a battle</Link>
+      <PlayLink className="btn accent" />
+      <Link href="/battle" className="btn">Start a battle</Link>
     </div>
   </div>
 );
@@ -212,9 +207,8 @@ export function HeroStage({ net }: { net: string }) {
       const q = gsap.utils.selector(el);
       const L = q('.jp-l');
       const giant = q('.jp-giant');
-      const enso = q('.jp-enso');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
-      const lockY = () => vh() * 0.25; // the letters wait mid-stage; the masthead sits 25% from the top
+      const lockY = () => vh() * 0.36; // the letters wait below the chapter windows; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
       // x is relative to the letter's slot in the final (compact) SHOWDOWN layout
       const giantEl = el.querySelector<HTMLElement>('.jp-giant')!;
@@ -232,10 +226,8 @@ export function HeroStage({ net }: { net: string }) {
       intro
         .to(q('.jp-gl'), { autoAlpha: 1, duration: 0.6, ease: 'power1.out' }, 0)
         .to(S, { reveal: 1, duration: 1.7, ease: 'power3.inOut' }, 0.15)
-        .fromTo(q('.jp-enso-mask'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.7, ease: 'power2.inOut' }, 0.45)
         .fromTo(letters, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, stagger: 0.06 }, 0.55)
         .fromTo(q('.jp-ch-0 .jp-ch-in'), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.8 }, 1.0)
-        .fromTo(q('.jp-ch-0 .jp-arrow path'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut' }, 1.2)
         .to(chQ[0]!, { v: 1, duration: 1.2, ease: 'none', onUpdate: paintCh }, 1.05)
         .fromTo(q('.jp-in'), { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.08 }, 1.3);
       ScrollTrigger.create({
@@ -276,18 +268,16 @@ export function HeroStage({ net }: { net: string }) {
       T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'power3.out', stagger: 0.3 }, 83)
         .fromTo(giant, { '--fill': 0 }, { '--fill': 1, duration: 3 }, 87);
 
-      // ensō: turns with the card, then the camera flies through it
-      T.fromTo(enso, { rotation: -8, scale: 1 }, { rotation: 10, scale: 1.08, duration: FINALE }, 0)
-        .to(enso, { scale: 2.8, opacity: 0, duration: 9, ease: 'power2.in' }, FINALE);
-
+      // the ball rolls a little with the card
+      T.fromTo(q('.jp-ball'), { rotation: -14 }, { rotation: 14, duration: FINALE }, 0)
+        .to(q('.jp-ball'), { rotation: 0, duration: 13, ease: 'power2.inOut' }, FINALE);
 
       // chapters
       q('.jp-ch').forEach((ch, c) => {
         const [a, b] = CHAPTERS[c]!.at;
         const side = c % 2 ? 1 : -1;
         if (c > 0) {
-          T.fromTo(ch, { autoAlpha: 0, x: side * 34 }, { autoAlpha: 1, x: 0, duration: 4, ease: 'power2.out' }, a)
-            .fromTo(ch.querySelector('.jp-arrow path'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 4 }, a + 1);
+          T.fromTo(ch, { autoAlpha: 0, x: side * 34 }, { autoAlpha: 1, x: 0, duration: 4, ease: 'power2.out' }, a);
         }
         T.to(ch, { autoAlpha: 0, x: -side * 24, duration: 4, ease: 'power2.in' }, b);
       });
@@ -296,9 +286,8 @@ export function HeroStage({ net }: { net: string }) {
       T.to(q('.jp-hint'), { autoAlpha: 0, duration: 3 }, 0.5)
         .to(q('.jp-tag'), { autoAlpha: 0, y: 20, duration: 4 }, FINALE)
         .to(q('.jp-index'), { autoAlpha: 0, y: 12, duration: 3 }, FINALE + 2)
-        .to(q('.jp-sun'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
+        .to(q('.jp-ball'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
-        .fromTo(q('.jp-hanko'), { autoAlpha: 0, scale: 1.14, rotation: -4 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 2.2, ease: 'power2.out' }, 92)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
         .set({}, {}, 100);
 
@@ -351,17 +340,9 @@ export function HeroStage({ net }: { net: string }) {
       <section className="jp-hero" ref={root} aria-label="What you can do">
         <div className="jp-stage">
           <div className="jp-world">
-            {/* paper layer: a watercolour sun */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="jp-sun" src="/art/sun.webp" alt="" aria-hidden width={900} height={900} decoding="async" />
-
             {/* under the card */}
-            <svg className="jp-enso jp-enso-back" viewBox="0 0 1000 400" aria-hidden>
-              <mask id="jp-enso-m1" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="400">
-                <path className="jp-enso-mask" d={ENSO.line} pathLength={1} />
-              </mask>
-              <path d={ENSO.back} mask="url(#jp-enso-m1)" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="jp-ball" src="/art/game/ball-xl.png" alt="" aria-hidden width={256} height={256} />
             <div className="jp-giant" aria-hidden>
               {PADDED[0]!.split('').map((ch, i) => (
                 <i className="jp-l" key={i}><b>{ch === ' ' ? ' ' : ch}</b></i>
@@ -378,20 +359,12 @@ export function HeroStage({ net }: { net: string }) {
             </div>
 
             {/* over the card */}
-            <svg className="jp-enso jp-enso-front" viewBox="0 0 1000 400" aria-hidden>
-              <mask id="jp-enso-m2" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="400">
-                <path className="jp-enso-mask" d={ENSO.line} pathLength={1} />
-              </mask>
-              <path d={ENSO.front} mask="url(#jp-enso-m2)" />
-            </svg>
-
             {CHAPTERS.map((c, i) => (
               <div className={`jp-ch jp-ch-${i} ${i % 2 ? 'is-r' : 'is-l'}`} key={c.n}>
                 <div className="jp-ch-in">
                   <h2>{c.h}</h2>
                   <p>{c.p}</p>
                   <Link href={c.href} className="jp-ch-go">{c.cta}</Link>
-                  <svg className="jp-arrow" viewBox="0 0 144 40" aria-hidden><path d={ARROW} pathLength={1} /></svg>
                 </div>
               </div>
             ))}

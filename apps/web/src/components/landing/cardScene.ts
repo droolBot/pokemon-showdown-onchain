@@ -39,11 +39,11 @@ const THICK = 0.036;
 const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-// sRGB palette, kept in step with --sumi / --kami / --shu / --ai (washi.css)
-const INK = new THREE.Color(0x1f1b17);
-const PAPER = new THREE.Color(0xf8f4ec);
-const SHU = new THREE.Color(0xc8351d);
-const AI = new THREE.Color(0x2c4f86);
+// sRGB palette, kept in step with --c-ink / --c-surface / --c-red / --c-blue (theme-global.css)
+const INK = new THREE.Color(0x2a2019);
+const PAPER = new THREE.Color(0xfffdf4);
+const SHU = new THREE.Color(0xe2382c);
+const AI = new THREE.Color(0x2a62b4);
 
 const VERT = /* glsl */ `
   uniform float uMirror;
