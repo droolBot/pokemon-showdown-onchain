@@ -161,6 +161,7 @@ export function BattleLobby({
     <div className="stack">
       <PageHero
         title="Arena"
+        host="leaguestaff"
         subtitle="Stake SOL or a card. Play a random trainer, or challenge one you pick."
         actions={
           <span className="badge">

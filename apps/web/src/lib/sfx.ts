@@ -103,5 +103,23 @@ export function playSfx(kind: Sfx | undefined): void {
     case 'boost':
       note(ac, 'sine', 500, 900, 0, 0.18, 0.1);
       break;
+    case 'ball': // a throw, then the ball opens
+      note(ac, 'triangle', 500, 1500, 0, 0.3, 0.09);
+      noise(ac, 0.12, 0.06, 2500);
+      note(ac, 'square', 1200, 420, 0.42, 0.16, 0.08);
+      break;
+    case 'cursor':
+      note(ac, 'square', 880, 880, 0, 0.035, 0.05);
+      break;
+    case 'select':
+      note(ac, 'square', 1047, 1047, 0, 0.05, 0.07);
+      note(ac, 'square', 1568, 1568, 0.05, 0.07, 0.07);
+      break;
+    case 'win': // our own little fanfare
+      [[523, 0], [523, 0.13], [523, 0.26], [659, 0.39], [587, 0.62], [659, 0.75], [784, 0.88]].forEach(([f, t]) => {
+        note(ac, 'square', f!, f!, t!, t === 0.88 ? 0.6 : 0.12, 0.09);
+        note(ac, 'triangle', f! / 2, f! / 2, t!, t === 0.88 ? 0.6 : 0.12, 0.1);
+      });
+      break;
   }
 }

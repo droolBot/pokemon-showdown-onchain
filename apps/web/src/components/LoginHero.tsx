@@ -6,6 +6,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { FadeIn } from '@/components/motion';
 import { PrivySlot, useNetwork, useSession } from '@/components/Providers';
 import { WalletPicker } from '@/components/WalletPicker';
+import { clientConfig } from '@/lib/clientConfig';
 
 // Privy (email, Google, wallets) only when the app has a Privy app id; else wallet sign-in alone.
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
@@ -36,6 +37,8 @@ export function LoginHero() {
     <div className="login-page fx-content">
       <div className="login-split">
         <FadeIn className="login-hero-panel">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="login-host" src={`${clientConfig.spriteHost}/trainers/oak.png`} alt="" />
           <h1>Your cards.<br />Your arena.</h1>
           <p className="lede">
             {PRIVY_APP_ID
@@ -55,7 +58,7 @@ export function LoginHero() {
         <FadeIn delay={0.12}>
           <div className="login-card-premium">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="login-mark" src="/art/mark.webp" alt="" width={56} height={56} />
+            <img className="login-mark" src="/art/game/ball.png" alt="" width={56} height={56} />
             <h2>Sign in</h2>
             <p className="muted" style={{ textAlign: 'center', margin: '0 auto', maxWidth: 330, fontSize: 14 }}>
               {PRIVY_APP_ID

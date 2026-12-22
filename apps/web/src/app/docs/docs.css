@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Docs (/docs): sidebar + one reading column, on the site's washi tokens.
+   Docs (/docs): sidebar + one reading column, on the site's tokens.
    ========================================================================== */
 .dx {
   display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(28px, 4vw, 64px);

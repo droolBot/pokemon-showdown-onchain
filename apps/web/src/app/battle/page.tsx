@@ -11,17 +11,14 @@ import { useSession } from '@/components/Providers';
 import { playCry } from '@/lib/cry';
 import { playSfx } from '@/lib/sfx';
 import { getPrefs } from '@/lib/prefs';
-import { monSprite, iconSprite, speciesOfDetails } from '@/lib/battle';
 import {
-  interpret, emptyField, cloneField, type Field, type SideId,
+  interpret, emptyField, cloneField, type Field, type Fx, type SideId,
 } from '@/lib/battlePlayer';
 import { BattleLobby } from '@/components/battle/BattleLobby';
-import { VsOverlay } from '@/components/battle/VsOverlay';
-import { BattleField } from '@/components/battle/BattleField';
-import { MovePanel } from '@/components/battle/MovePanel';
-import { formatCryptoWager, short, WagerChip } from '@/components/battle/shared';
+import { VsOverlay, trainerSprite } from '@/components/battle/VsOverlay';
+import { BattleScreen, placeOf } from '@/components/battle/BattleScreen';
+import { formatCryptoWager, short } from '@/components/battle/shared';
 import { PageShell, SignInGate } from '@/components/ui';
-import { Icon } from '@/components/Icon';
 
 type BattleSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 /* eslint-disable @typescript-eslint/no-explicit-any */ // sim request is dynamic JSON
@@ -44,11 +41,10 @@ export default function BattlePage() {
   const [msg, setMsg] = useState('');
   const [typing, setTyping] = useState(false);
   const [animating, setAnimating] = useState(false);
-  const [turnFlag, setTurnFlag] = useState<number | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
   const [request, setRequest] = useState<any | null>(null);
   const [myId, setMyId] = useState<SideId>('p1');
-  const [fx, setFx] = useState<{ p1?: string; p2?: string }>({});
+  const [fx, setFx] = useState<Fx | null>(null);
 
   const [status, setStatus] = useState('Ready');
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -56,7 +52,6 @@ export default function BattlePage() {
   const [searching, setSearching] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [showSwitch, setShowSwitch] = useState(false);
   const [ended, setEnded] = useState<{ roomId: string; winner: string | null; reason: string; record?: string } | null>(null);
   const [oppName, setOppName] = useState<string | null>(null);
 
@@ -111,6 +106,10 @@ export default function BattlePage() {
     return () => { alive = false; };
   }, [oppKey]);
 
+  // messages name the other trainer the way the games do: BLUE sent out MEWTWO!
+  const foeLabel = useRef<string | null>(null);
+  foeLabel.current = oppUser?.username ?? oppDisplayName;
+
   // Resolve battle-service URL at runtime (server env BATTLE_WS_PUBLIC_URL — no rebuild needed).
   useEffect(() => {
     if (!signedIn) {
@@ -153,13 +152,12 @@ export default function BattlePage() {
   const challengeIdRef = useRef<string | null>(null);
   challengeIdRef.current = challengeId;
   const iAmChallenger = useRef(false);
-  const logRef = useRef<HTMLDivElement | null>(null);
   const incoming = useRef<string[]>([]);
   const fieldRef = useRef<Field>(emptyField());
   const myIdRef = useRef<SideId>('p1');
   const pumping = useRef(false);
   const runId = useRef(0);
-  const fxTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const fxTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const refreshBalance = useCallback(() => {
     window.dispatchEvent(new Event('balance-refresh'));
@@ -199,10 +197,10 @@ export default function BattlePage() {
     }
   }, [applyNegotiation]);
 
-  const triggerFx = useCallback((side: SideId, kind: string) => {
-    setFx((f) => ({ ...f, [side]: kind }));
-    clearTimeout(fxTimers.current[side]);
-    fxTimers.current[side] = setTimeout(() => setFx((f) => ({ ...f, [side]: undefined })), kind === 'hit' ? 430 : 380);
+  const triggerFx = useCallback((ev: Fx) => {
+    setFx(ev);
+    clearTimeout(fxTimer.current);
+    fxTimer.current = setTimeout(() => setFx(null), ev.kind === 'hit' ? 480 : 820);
   }, []);
 
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -238,11 +236,11 @@ export default function BattlePage() {
       const line = incoming.current.shift()!;
       const ev = interpret(line, fieldRef.current, myIdRef.current);
       setField(cloneField(fieldRef.current));
-      if (ev.turn != null) { setTurnFlag(ev.turn); setTimeout(() => setTurnFlag(null), 1400); }
-      if (ev.fx) triggerFx(ev.fx.side, ev.fx.kind);
+      if (ev.fx) triggerFx({ ...ev.fx });
       if (ev.sfx) playSfx(ev.sfx);
       if (ev.cry) playCry(ev.cry, 0.4);
-      if (ev.text) await typeText(ev.text, myRun);
+      const foePub = fieldRef.current.names[myIdRef.current === 'p1' ? 'p2' : 'p1'];
+      if (ev.text) await typeText(foeLabel.current ? ev.text.replace(short(foePub), foeLabel.current.toUpperCase()) : ev.text, myRun);
       if (ev.delay) await sleep(ev.delay * factor);
     }
     pumping.current = false;
@@ -256,11 +254,10 @@ export default function BattlePage() {
     fieldRef.current = emptyField();
     setField(emptyField());
     setMsg(''); setTyping(false); setAnimating(false);
-    setLogLines([]); setTurnFlag(null);
-    setRequest(null); setEnded(null); setShowSwitch(false); setFx({});
+    setLogLines([]);
+    setRequest(null); setEnded(null); setFx(null);
   }, []);
 
-  useEffect(() => { logRef.current?.scrollTo(0, logRef.current.scrollHeight); }, [logLines.length]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { setWamount(0.05); }, []);
 
@@ -374,7 +371,6 @@ export default function BattlePage() {
       const req = p.request as any;
       if (req?.side?.id === 'p1' || req?.side?.id === 'p2') { setMyId(req.side.id); myIdRef.current = req.side.id; }
       setRequest(req);
-      setShowSwitch(false);
     });
     socket.on('battle:turn', (p) => { setStatus(`Turn ${p.turn}`); setDeadline(p.deadline); });
     socket.on('battle:end', (p) => {
@@ -414,6 +410,7 @@ export default function BattlePage() {
       setActiveWager(p.wager);
       setRoomId(p.roomId);
       setNego(null); setChallengeId(null);
+      if (p.opponent) { setOppName(p.opponent); setOppKey(p.opponent); }
       resetBattleState();
       setStatus('Terms locked. Battle starting…');
       flashVs();
@@ -539,14 +536,9 @@ export default function BattlePage() {
   function choose(choice: string) {
     if (socketRef.current && roomId) {
       socketRef.current.emit('battle:choice', { roomId, choice });
-      setRequest(null); setDeadline(null); setShowSwitch(false);
+      setRequest(null); setDeadline(null);
       setStatus('Waiting for opponent…');
     }
-  }
-
-  function chooseLead(leadIdx: number, teamSize: number) {
-    const order = [leadIdx, ...Array.from({ length: teamSize }, (_, k) => k).filter((k) => k !== leadIdx)];
-    choose(`team ${order.map((i) => i + 1).join('')}`);
   }
 
   // `signedIn` comes from localStorage, so the server always renders the
@@ -556,24 +548,13 @@ export default function BattlePage() {
   if (!signedIn || !hydrated) {
     return (
       <PageShell>
-        <SignInGate title="Arena" text="Sign in to stake SOL or a card against another trainer." />
+        <SignInGate title="Arena" host="leaguestaff" text="Sign in to stake SOL or a card against another trainer." />
       </PageShell>
     );
   }
 
-  const active = request?.active?.[0];
-  const moves: any[] = active?.moves ?? [];
-  const forceSwitch: boolean = Array.isArray(request?.forceSwitch) && request.forceSwitch.some(Boolean);
-  const waiting: boolean = !!request?.wait;
-  const bench: any[] = request?.side?.pokemon ?? [];
-  const oppId: SideId = myId === 'p1' ? 'p2' : 'p1';
-  const myActive = field.active[myId];
-  const oppActive = field.active[oppId];
-  const trapped = !!active?.trapped || active?.maybeTrapped;
   const secs = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
-  const faintedMine = new Set(bench.filter((p) => p?.condition?.includes('fnt')).map((p) => speciesOfDetails(p.details)));
   const playableCards = (assets?.cards ?? []).filter((c) => c.playable && c.speciesId);
-  const controlsReady = !animating && !!request && !ended;
 
   const myAccepted = nego ? (iAmChallenger.current ? nego.challengerAccepted : nego.challengeeAccepted) : false;
   const oppAccepted = nego ? (iAmChallenger.current ? nego.challengeeAccepted : nego.challengerAccepted) : false;
@@ -582,11 +563,11 @@ export default function BattlePage() {
   // Full-screen VS visuals: matchmaking radar while searching, clash splash on lock.
   const stakeLabel =
     activeWager.type === 'crypto' && (activeWager.amount ?? 0) > 0
-      ? `◎ ${((activeWager.amount ?? 0) / 1_000_000_000).toFixed(3)} SOL ON THE LINE`
+      ? `${(activeWager.amount ?? 0) / 1_000_000_000} SOL each is at stake.`
       : activeWager.type === 'card'
-        ? 'CARD ON THE LINE'
+        ? 'A card is at stake.'
         : 'FRIENDLY MATCH';
-  const searchStake = wkind === 'crypto' ? `◎ ${wamount} SOL STAKE` : 'CARD STAKE';
+  const searchStake = wkind === 'crypto' ? `You stake ${wamount} SOL.` : 'You stake a card.';
   const vsOverlay = (
     <>
       {searching && !playing && (
@@ -666,169 +647,44 @@ export default function BattlePage() {
   }
 
   // ---------- BATTLE ----------
+  const foe = foeLabel.current ?? (oppName ? short(oppName) : 'your opponent');
+  const iWon = !!ended?.winner && ended.winner === field.names[myId];
+  const stake = activeWager.type === 'crypto' ? formatCryptoWager(activeWager.amount ?? 0, true) : null;
+  const result = ended && {
+    won: ended.winner ? iWon : null,
+    record: ended.record,
+    lines: [
+      !ended.winner ? 'It’s a draw!' : iWon ? `You defeated ${foe.toUpperCase()}!` : `You have no Pokémon left. ${foe.toUpperCase()} wins!`,
+      ...(activeWager.type === 'none' || !ended.winner ? [] : stake
+        ? [iWon ? `You got ${stake} for winning, minus the fee.` : `You paid out ${stake}.`]
+        : [iWon ? 'The staked card is yours.' : 'The staked card goes to the winner.']),
+    ],
+  };
   return (
     <PageShell>
-    {vsOverlay}
-    <div className="stack">
-      <div className="row between">
-        <div className="row">
-          <h2>Battle</h2>
-          {activeWager.type !== 'none' && (
-            <WagerChip w={activeWager} assets={assets} onChain currency="SOL" />
-          )}
-          {oppName && !ended && <span className="badge">vs {short(oppName)}</span>}
-          {field.turn > 0 && !ended && <span className="badge accent">Turn {field.turn}</span>}
-          {secs != null && !ended && <span className="badge" style={secs <= 10 ? { color: 'var(--danger)', borderColor: 'var(--danger)' } : undefined}><Icon name="clock" size={13} /> {secs}s</span>}
-        </div>
-        {ended && !animating && <button className="btn accent" onClick={leaveBattle}>Back to arena</button>}
+      {vsOverlay}
+      <div className="bs-wrap">
+        <BattleScreen
+          field={field} myId={myId} fx={fx} msg={msg} typing={typing} animating={animating} secs={request ? secs : null}
+          place={placeOf(roomId ?? ended?.roomId ?? null)} foeSprite={trainerSprite(oppKey || oppName)} request={request}
+          waitText={request?.wait || (field.turn > 0 && !request) ? 'Waiting for your opponent…' : status} result={result} log={logLines}
+          onChoose={choose} onLeave={leaveBattle}
+        />
+        <aside className="bs-side">
+          <div className="bs-vs">
+            <strong>{me?.username ?? 'You'}</strong><span>vs</span><strong>{foe}</strong>
+            <dl>
+              {activeWager.type !== 'none' && <div><dt>Stake</dt><dd>{stake ?? 'A card'}</dd></div>}
+              <div><dt>Turn</dt><dd>{field.turn || '-'}</dd></div>
+              <div><dt>Time</dt><dd className={secs != null && secs <= 10 ? 'is-low' : undefined}>{secs == null || ended ? '-' : `${secs} s`}</dd></div>
+            </dl>
+          </div>
+          <div className="bs-history">
+            <h2>Battle log</h2>
+            <div>{[...logLines].reverse().map((l, i) => <p key={logLines.length - i}>{l}</p>)}</div>
+          </div>
+        </aside>
       </div>
-
-      {request?.teamPreview && !ended ? (() => {
-        const myTeam: any[] = request?.side?.pokemon ?? [];
-        const teamSize = myTeam.length;
-        const oppTeam = field.preview[oppId];
-        return (
-          <div className="panel pad-lg stack">
-            <div className="row between">
-              <h3 style={{ margin: 0 }}>Team Preview</h3>
-              <span className="badge accent">Choose your lead</span>
-            </div>
-            <p className="muted" style={{ margin: 0, fontSize: 13 }}>Click a Pokémon to send it out first. The rest follow in order.</p>
-            <div className="tp-section">
-              <div className="tp-label">Your team</div>
-              <div className="tp-row">
-                {myTeam.map((p, i) => {
-                  const sp = speciesOfDetails(p.details);
-                  const lvl = String(p.details ?? '').match(/L(\d+)/)?.[1];
-                  return (
-                    <button key={i} className="tp-mon click" onClick={() => chooseLead(i, teamSize)} title="Lead with this Pokémon"
-                      onMouseEnter={() => playCry(sp.toLowerCase().replace(/[^a-z0-9]/g, ''))}>
-                      {monSprite(sp, false) && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={monSprite(sp, false)} alt={sp} />
-                      )}
-                      <strong style={{ textTransform: 'capitalize' }}>{sp}</strong>
-                      {lvl && <span className="muted" style={{ fontSize: 11 }}>Lv {lvl}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="tp-section">
-              <div className="tp-label">Opponent</div>
-              <div className="tp-row">
-                {oppTeam.length === 0 ? <span className="muted">Revealing…</span> : oppTeam.map((m, i) => (
-                  <div key={i} className="tp-mon">
-                    {monSprite(m.species, false) && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={monSprite(m.species, false)} alt={m.species} />
-                    )}
-                    <strong style={{ textTransform: 'capitalize' }}>{m.species}</strong>
-                    <span className="muted" style={{ fontSize: 11 }}>Lv {m.level}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="row">
-              <button className="btn accent" onClick={() => choose('default')}>Lead with default order</button>
-            </div>
-          </div>
-        );
-      })() : (
-        <div className="battle-wrap">
-          <BattleField
-            field={field}
-            myId={myId}
-            oppId={oppId}
-            fx={fx}
-            msg={msg}
-            typing={typing}
-            animating={animating}
-            ended={ended}
-            turnFlag={turnFlag}
-            mineRevealed={bench.map((p) => speciesOfDetails(p.details))}
-            mineFainted={faintedMine}
-          />
-
-          {/* controls + log */}
-          <div className="battle-side">
-            {ended && !animating ? (
-              (() => {
-                const iWon = !!ended.winner && ended.winner === field.names[myId];
-                const tie = ended.winner === null;
-                return (
-                  <div className={`result-banner ${tie ? 'tie' : iWon ? 'win' : 'lose'}`}>
-                    {tie ? 'Tie' : iWon ? 'Victory' : 'Defeat'}
-                    {!tie && activeWager.type !== 'none' && (
-                      <div style={{ fontSize: 14, marginTop: 8, fontWeight: 600 }}>
-                        {activeWager.type === 'crypto'
-                          ? (iWon ? `You won ${formatCryptoWager(activeWager.amount ?? 0, true)} (minus the fee)` : `You lost ${formatCryptoWager(activeWager.amount ?? 0, true)}`)
-                          : (iWon ? 'The staked card is yours.' : 'The staked card goes to the winner.')}
-                      </div>
-                    )}
-                    {ended.winner && !iWon && (
-                      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Winner: {short(ended.winner)}</div>
-                    )}
-                    {ended.record && (
-                      <div role="status" style={{ fontSize: 13, marginTop: 8, fontWeight: 500 }}>
-                        Every move is saved on Solana.{' '}
-                        <a href={`https://explorer.solana.com/address/${ended.record}/anchor-account?cluster=devnet`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>See the record</a>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()
-            ) : !controlsReady ? (
-              <div className="panel"><span className="spinner" style={{ marginRight: 8 }} />{animating ? 'The action plays out…' : status}</div>
-            ) : waiting ? (
-              <div className="panel"><span className="spinner" /> Waiting for opponent…</div>
-            ) : forceSwitch || showSwitch ? (
-              <div className="panel stack" style={{ gap: 10 }}>
-                <div className="row between">
-                  <strong>{forceSwitch ? 'Choose your next Pokémon' : 'Switch to'}</strong>
-                  {!forceSwitch && <button className="btn ghost sm" onClick={() => setShowSwitch(false)}>Back</button>}
-                </div>
-                <div className="switch-grid">
-                  {bench.map((p, i) => {
-                    const sp = speciesOfDetails(p.details);
-                    const fnt = p?.condition?.includes('fnt');
-                    const isActive = p?.active;
-                    return (
-                      <button key={i} className="switch-btn" disabled={fnt || isActive} onClick={() => choose(`switch ${i + 1}`)}
-                        onMouseEnter={() => playCry(sp.toLowerCase().replace(/[^a-z0-9]/g, ''))}>
-                        {iconSprite(sp) && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={iconSprite(sp)} alt={sp} style={{ height: 40, imageRendering: 'pixelated' }} />
-                        )}
-                        <span style={{ textTransform: 'capitalize', fontSize: 13 }}>{sp}</span>
-                        <span className="muted" style={{ fontSize: 11 }}>{fnt ? 'fainted' : isActive ? 'active' : (p?.condition ?? '')}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : active ? (
-              <MovePanel
-                species={myActive?.species}
-                moves={moves}
-                trapped={!!trapped}
-                onMove={(i) => choose(`move ${i + 1}`)}
-                onSwitch={() => setShowSwitch(true)}
-              />
-            ) : (
-              <div className="panel"><span className="spinner" /> {status}</div>
-            )}
-
-            <div className="panel" style={{ padding: 10 }}>
-              <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Battle log</div>
-              <div className="log" ref={logRef} style={{ height: 240 }}>
-                {logLines.length === 0 ? <span className="muted">The battle will narrate here…</span> : logLines.map((l, i) => <div key={i}>{l}</div>)}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
     </PageShell>
   );
 }

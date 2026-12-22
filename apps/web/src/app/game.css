@@ -1,0 +1,294 @@
+/* ============================================================================
+   THE GAME INTERFACE. Every page is dressed as a handheld game:
+   Tall Grass pixel type (scripts/art/pixelfont.py), framed windows, bevelled menu
+   buttons, a cursor that points at what you are on. Colours come from theme-global.css.
+
+   layout.tsx puts `.game` on every page, and the tokens below change with it, so menus
+   and dialogs portaled to <body> pick the look up too. Tall Grass is drawn on a
+   12-pixel em: 12px type is one CSS pixel per font pixel, 24px two, 36px three.
+   Battles have their own file, components/battle/battle.css.
+   ========================================================================== */
+@font-face { font-family: 'Tall Grass'; font-weight: 400; font-display: swap; src: url('/fonts/tall-grass.woff') format('woff'); }
+@font-face { font-family: 'Tall Grass'; font-weight: 700; font-display: swap; src: url('/fonts/tall-grass-bold.woff') format('woff'); }
+
+html:has(.game) {
+  --font-display: 'Tall Grass', 'DotGothic16', ui-monospace, monospace;
+  --font-ui: 'Tall Grass', 'DotGothic16', ui-monospace, monospace;
+  --font-mono: 'Tall Grass', ui-monospace, monospace;
+  --r-sm: 0px; --r: 0px; --r-lg: 0px; --r-xl: 0px;
+  --e-1: none; --e-2: none; --e-3: 0 10px 0 -2px rgb(var(--shade) / 0.22);
+  --paper: none;
+  /* a chunky pixel outline: four hard shadows, so the corner pixels stay empty */
+  --edge-px: 0 -2px 0 0 var(--c-ink), 0 2px 0 0 var(--c-ink), -2px 0 0 0 var(--c-ink), 2px 0 0 0 var(--c-ink);
+  --edge-soft: 0 -2px 0 0 var(--c-line-2), 0 2px 0 0 var(--c-line-2), -2px 0 0 0 var(--c-line-2), 2px 0 0 0 var(--c-line-2);
+}
+
+/* ---- canvas + type ---- */
+html:has(.game), html:has(.game) body {
+  background: var(--c-bg) var(--canvas) repeat !important; background-size: var(--canvas-size) !important; background-blend-mode: normal !important;
+}
+html:has(.game) body { font-size: 16px; line-height: 1.5; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); -webkit-font-smoothing: auto; }
+html:has(.game) :is(h1, h2, h3, h4) { letter-spacing: 0 !important; line-height: 1.15 !important; }
+html:has(.game) :is(.panel, .game-panel, .market-overview, .login-card-premium, .empty-state, .nv-panel, .bn-sheet, .db-trainer, .db-money, .db-win,
+  .wp-pop, .tour-card, .market-card, .card-tile, .shine-banner, .alert, .stake-reminder, .btn, input, select, textarea, .net-card, .wager-opt) { text-shadow: 0.0834em 0.0834em 0 var(--px-sh); }
+html:has(.game) :is(.btn.accent, .btn.danger, .type-chip, .statusbadge, .nav, .bottom-nav, .panel.dark) { text-shadow: 0.0834em 0.0834em 0 rgb(0 0 0 / 0.38); }
+/* the launchpad draws its own panels: plain text on them, the shadow only under headings on the yellow */
+html:has(.game) :is([class^='ow-'], [class*=' ow-'], [class^='pad-'], [class*=' pad-']):not(.panel) { text-shadow: none; }
+html:has(.game) :is(h1, h2)[class*='ow-'] { text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); }
+html:has(.game) img[src*='/sprites/'] { image-rendering: pixelated; }
+html:has(.game) a:not([class]) { color: var(--c-blue-2); }
+
+/* ---- windows ---- */
+html:has(.game) :is(.panel, .game-panel, .market-overview, .login-card-premium, .empty-state, .nv-panel, .bn-sheet, .db-trainer, .db-money, .db-win, .tour-card) {
+  background: var(--c-surface) !important; background-clip: padding-box !important;
+  border: 12px solid transparent !important; border-image: var(--frame) 24 / 12px stretch !important; border-radius: 0 !important;
+  box-shadow: none !important; image-rendering: pixelated;
+}
+html:has(.game) :is(.panel, .game-panel) { padding: 14px 16px; }
+html:has(.game) :is(.panel, .game-panel).pad-lg { padding: 18px 20px; }
+html:has(.game) .panel.dark { background: var(--c-navy) !important; background-clip: padding-box !important; }
+html:has(.game) :is(.panel, .game-panel) :is(h2, h3) { font-size: 24px !important; font-weight: 700 !important; }
+/* a window inside a window is a plain well */
+html:has(.game) :is(.panel, .game-panel) :is(.panel, .game-panel) { border: 0 !important; border-image: none !important; background: var(--c-subtle) !important; box-shadow: var(--edge-soft) !important; }
+@media (max-width: 700px) {
+  html:has(.game) :is(.panel, .game-panel, .market-overview, .login-card-premium, .empty-state, .bn-sheet, .db-trainer, .db-money, .db-win, .tour-card) { border-width: 8px !important; border-image-width: 8px !important; }
+  html:has(.game) :is(.panel, .game-panel, .panel.pad-lg, .game-panel.pad-lg) { padding: 12px; }
+}
+
+/* ---- buttons: raised, lit from above, and they go down when pressed ---- */
+html:has(.game) .btn {
+  --b: var(--c-surface); --t: var(--c-ink);
+  font: 700 15px/1 var(--font-ui) !important; letter-spacing: 0 !important; min-height: 40px; padding: 10px 16px 13px !important; margin: 2px;
+  color: var(--t) !important; background: var(--b) !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -4px 0 rgb(0 0 0 / 0.2), var(--edge-px) !important;
+  transition: none !important;
+}
+html:has(.game) .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--b) 84%, var(--t)) !important; }
+html:has(.game) :is(.btn.accent, .btn.danger):hover:not(:disabled) { background: var(--accent-bg-2) !important; }
+html:has(.game) .btn:active:not(:disabled) { transform: translateY(2px) !important; box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.22), var(--edge-px) !important; }
+html:has(.game) :is(.btn.accent, .btn.danger) { --b: var(--accent-bg); --t: var(--on-accent); }
+html:has(.game) .btn.dark { --b: var(--c-navy-2); --t: #ffffff; }
+html:has(.game) .btn.gold { --b: var(--c-yellow); }
+html:has(.game) .btn.ghost { --b: transparent; box-shadow: none !important; }
+html:has(.game) .btn.ghost:hover:not(:disabled) { background: rgb(var(--shade) / 0.1) !important; }
+html:has(.game) .btn.sm { min-height: 32px; padding: 7px 12px 10px !important; font-size: 14px !important; }
+html:has(.game) .btn.xl { min-height: 50px; padding: 14px 24px 18px !important; font-size: 18px !important; }
+html:has(.game) .btn.block { width: calc(100% - 4px); }
+html:has(.game) :is(.btn, button, a, input, select):focus-visible { outline: 3px solid var(--c-blue) !important; outline-offset: 3px !important; border-radius: 0; }
+
+/* ---- fields and choices ---- */
+html:has(.game) :is(.input, .select, textarea.input) {
+  font: 400 15px/1.3 var(--font-ui) !important; background: var(--c-surface) !important; border: 0 !important; border-radius: 0 !important; margin: 2px;
+  box-shadow: inset 0 3px 0 rgb(var(--shade) / 0.12), var(--edge-px) !important;
+}
+html:has(.game) :is(.input, .select, textarea.input):focus { outline: 3px solid var(--c-blue) !important; outline-offset: 2px !important; }
+html:has(.game) input[type='checkbox'] {
+  appearance: none; width: 20px; height: 20px; margin: 2px; flex: none; cursor: pointer; background: var(--c-surface); box-shadow: inset 0 2px 0 rgb(var(--shade) / 0.14), var(--edge-px);
+}
+html:has(.game) input[type='checkbox']:checked { /* a pixel tick */
+  background: var(--accent-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M8 2h1v2H8v1H7v1H6v1H5v1H3V7H2V6H1V4h1v1h1v1h1V5h1V4h1V3h1V2z' fill='%23fff'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+/* one of several: the chosen word is lit and has the cursor beside it, as on an Options screen */
+html:has(.game) .segmented { background: none !important; padding: 0 !important; gap: 4px 6px; flex-wrap: wrap; }
+html:has(.game) .segmented button {
+  position: relative; font: 400 15px/1.1 var(--font-ui) !important; color: var(--c-mute) !important; padding: 8px 12px 8px 24px !important; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+}
+html:has(.game) .segmented button.on { font-weight: 700 !important; color: var(--c-red-2) !important; background: none !important; box-shadow: none !important; }
+html:has(.game) .segmented button.on::before, html:has(.game) .segmented button:not(.on):hover::before { content: '\25B6'; position: absolute; left: 8px; font-weight: 400; }
+html:has(.game) .segmented button:not(.on):hover::before { opacity: 0.45; }
+
+/* ---- small tags ---- */
+html:has(.game) :is(.badge, .pill, .net-chip, .db-net, .mo-source, .chip-playable, .lv-pill, .wager-chip) {
+  font: 700 12px/1 var(--font-ui) !important; padding: 4px 7px 5px !important; border-radius: 0 !important; border: 0 !important;
+  color: var(--c-ink) !important; background: var(--c-sunken) !important; box-shadow: none !important; text-shadow: none !important;
+}
+html:has(.game) :is(.badge.accent, .pill.mock) { color: var(--c-red-2) !important; background: var(--c-red-soft) !important; }
+html:has(.game) :is(.badge.good, .pill.mainnet, .mo-source:not(.indicative), .chip-playable) { color: var(--c-green) !important; background: var(--c-green-soft) !important; }
+html:has(.game) :is(.pill.devnet, .db-net) { color: var(--c-blue-2) !important; background: var(--c-blue-soft) !important; }
+html:has(.game) .type-chip { font: 700 12px/1 var(--font-ui) !important; padding: 3px 6px 4px !important; border-radius: 0 !important; color: #fff !important; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3), inset 0 -2px 0 rgb(0 0 0 / 0.22) !important; border: 0 !important; }
+
+/* ---- messages ---- */
+html:has(.game) :is(.alert, .stake-reminder, .shine-banner, .callout) {
+  border: 0 !important; border-radius: 0 !important; background-image: none !important; margin-inline: 2px; box-shadow: var(--edge-px) !important; padding: 10px 14px !important;
+}
+
+/* ---- the top bar ---- */
+html:has(.game) .nav {
+  background: var(--bar) !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.28), 0 4px 0 rgb(var(--shade) / 0.18) !important; padding: 8px 24px 12px;
+}
+html:has(.game) .nav::before, html:has(.game) .nav::after { display: none !important; } /* no glass in the game */
+html:has(.game) .brand .pokeball { width: 28px !important; height: 28px !important; background: url(/art/game/ball.png) center / contain no-repeat !important; image-rendering: pixelated; }
+html:has(.game) .nav .brand { font: 700 18px/1 var(--font-ui) !important; letter-spacing: 0; color: var(--bar-ink) !important; }
+html:has(.game) .nav .navlink { font: 400 15px/1 var(--font-ui) !important; color: var(--bar-mute) !important; padding: 9px 10px !important; border-radius: 0 !important; }
+html:has(.game) .nav .navlink:hover { color: var(--bar-ink) !important; background: rgb(255 255 255 / 0.08) !important; }
+html:has(.game) .nav .navlink.active { font-weight: 700 !important; color: var(--bar-on) !important; background: none !important; }
+html:has(.game) .nav .wallet-bal { background: rgb(255 255 255 / 0.1) !important; border: 0 !important; border-radius: 0 !important; font: 400 15px/1 var(--font-ui) !important; }
+html:has(.game) .nav .wallet-bal, html:has(.game) .nav .wallet-bal-sol { color: var(--bar-ink) !important; }
+html:has(.game) .nav .nv-me .nv-trigger { border: 0 !important; border-radius: 0 !important; background: rgb(255 255 255 / 0.1) !important; color: var(--bar-ink) !important; }
+html:has(.game) .nv-avatar { border-radius: 0; font: 700 15px/1 var(--font-ui); color: var(--on-accent); background: var(--accent-bg); text-shadow: none; }
+
+/* menus open as a window, with the cursor on the line you are over */
+html:has(.game) .nv-panel { gap: 0; padding: 4px; }
+html:has(.game) .nv-item { position: relative; padding: 8px 14px 8px 30px; gap: 1px; border-radius: 0; }
+html:has(.game) .nv-item strong { font: 700 16px/1.25 var(--font-ui); }
+html:has(.game) .nv-item span { font: 400 13px/1.3 var(--font-ui); }
+html:has(.game) .nv-item:is(:hover, :focus-visible) { background: none; outline: none !important; }
+html:has(.game) .nv-item:is(:hover, :focus-visible, .is-on)::before { content: '\25B6'; position: absolute; left: 12px; top: 8px; font: 400 16px/1.25 var(--font-ui); color: var(--c-red-2); }
+html:has(.game) .nv-me-head { padding-left: 30px; }
+
+/* ---- phones: the bar at the bottom ---- */
+html:has(.game) .bottom-nav { background: var(--bar) !important; border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.12), 0 0 0 2px #0008 !important; background-image: none !important; }
+html:has(.game) .bottom-nav-link { font: 400 12px/1.1 var(--font-ui) !important; color: var(--bar-mute) !important; border-radius: 0 !important; }
+html:has(.game) .bottom-nav-link.active { color: var(--bar-on) !important; background: none !important; }
+html:has(.game) .bn-tiles a { border-radius: 0; background: var(--c-subtle); box-shadow: var(--edge-soft); margin: 2px; }
+
+/* ---- the top of a page: a message window with whoever runs the place beside it ---- */
+html:has(.game) .page-hero { border-bottom: 0 !important; padding: 0 !important; margin: 0 0 20px !important; }
+.page-hero-row { display: flex; align-items: flex-end; gap: 4px; }
+.page-hero-host { flex: none; width: 112px; height: 112px; object-fit: contain; object-position: bottom; image-rendering: pixelated; margin-bottom: -2px; }
+.page-hero-box {
+  position: relative; flex: 1; min-width: 0; margin-top: 22px; background: var(--c-surface); background-clip: padding-box;
+  border: 12px solid transparent; border-image: var(--frame) 24 / 12px stretch; image-rendering: pixelated; text-shadow: 0.0834em 0.0834em 0 var(--px-sh);
+}
+/* the name plate sits on the window's top edge */
+html:has(.game) .page-hero-title {
+  position: absolute; left: 10px; top: -34px; margin: 0; padding: 8px 14px 9px; font: 700 24px/1 var(--font-display) !important; white-space: nowrap;
+  color: var(--bar-ink) !important; background: var(--bar); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18), inset 0 -3px 0 rgb(0 0 0 / 0.25), var(--edge-px); text-shadow: 0.0834em 0.0834em 0 rgb(0 0 0 / 0.5);
+}
+.page-hero-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; min-height: 66px; padding: 16px 18px 12px; }
+html:has(.game) .page-hero-sub { flex: 1 1 300px; margin: 0 !important; max-width: none !important; font-size: 18px !important; line-height: 1.35 !important; color: var(--c-ink) !important; }
+html:has(.game) .page-hero-stats { margin: 0 !important; gap: 0 22px !important; }
+html:has(.game) .page-hero-stat { padding: 0 !important; border: 0 !important; display: grid; justify-items: end; }
+html:has(.game) .page-hero-stat b { font: 700 24px/1 var(--font-display) !important; }
+html:has(.game) .page-hero-stat span { font: 400 14px/1.2 var(--font-ui) !important; color: var(--c-mute) !important; margin: 0 !important; }
+.gate { max-width: 760px; margin: 12vh auto 0 !important; }
+html:has(.game) .gate { background: none !important; border: 0 !important; border-image: none !important; padding: 0 !important; }
+@media (max-width: 700px) {
+  .page-hero-host { width: 64px; height: 64px; }
+  .page-hero-row { gap: 2px; }
+  .page-hero-box { border-width: 8px; border-image-width: 8px; }
+  html:has(.game) .page-hero-title { font-size: 20px !important; left: 4px; }
+  .page-hero-body { padding: 14px 10px 10px; gap: 10px 18px; }
+  html:has(.game) .page-hero-sub { flex-basis: 100%; font-size: 16px !important; }
+}
+
+/* ============================================================================
+   THE PLACES. Each page keeps its layout and gets what belongs to it in the games.
+   ========================================================================== */
+/* ruled lines are dotted, like the lines of a trainer card */
+html:has(.game) :is(.pref-row, .friend-row, .mo-stats) { border: 0 !important; border-radius: 0 !important; background: repeating-linear-gradient(90deg, var(--px-sh) 0 4px, transparent 4px 8px) 0 100% / 100% 2px no-repeat !important; box-shadow: none !important; }
+
+/* market: the mart's till, then goods on the shelf with their price on a plate */
+html:has(.game) .market-overview { padding: 12px 18px !important; }
+html:has(.game) .mo-floor-val { font: 700 36px/1 var(--font-display) !important; letter-spacing: 0; }
+html:has(.game) .mo-stats { background-position: 0 0 !important; }
+html:has(.game) .mo-stat-val { font: 700 24px/1.1 var(--font-display) !important; }
+html:has(.game) :is(.mo-kicker, .mo-stat-lbl) { font: 400 15px/1.3 var(--font-ui) !important; }
+html:has(.game) :is(.market-card, .card-tile, .panel.card) {
+  border: 0 !important; border-image: none !important; border-radius: 0 !important; background: var(--c-surface) !important; padding: 10px !important; margin: 2px;
+  box-shadow: inset 0 0 0 4px #f3e6bd, var(--edge-px), 0 6px 0 2px rgb(var(--shade) / 0.2) !important; transform: none !important;
+}
+html:has(.game) :is(.market-card, .panel.card.click):hover { box-shadow: inset 0 0 0 4px var(--c-red), var(--edge-px), 0 6px 0 2px rgb(var(--shade) / 0.2) !important; }
+html:has(.game) .panel.card.selected { outline: 0 !important; box-shadow: inset 0 0 0 4px #4d86d6, var(--edge-px), 0 6px 0 2px rgb(var(--shade) / 0.2) !important; }
+html:has(.game) .card-ribbon { font: 700 13px/1 var(--font-ui) !important; padding: 5px 8px 6px !important; border-radius: 0 !important; background: #4d86d6 !important; color: #fff !important; text-shadow: none; box-shadow: var(--edge-px) !important; }
+html:has(.game) .flip-face { border-radius: 0 !important; }
+html:has(.game) .cardtile-title { font: 700 15px/1.25 var(--font-ui) !important; }
+html:has(.game) .srow :is(.s-l, .s-v) { font: 700 12px/1 var(--font-ui) !important; }
+html:has(.game) .s-bar, html:has(.game) .s-bar span { border-radius: 0 !important; }
+
+/* arena: cards to stake, picked like items */
+html:has(.game) :is(.mini-card, .wager-opt, .net-card) { border: 0 !important; border-radius: 0 !important; margin: 2px; background: var(--c-subtle) !important; box-shadow: var(--edge-soft) !important; font: 400 14px/1.1 var(--font-ui) !important; }
+html:has(.game) :is(.mini-card, .wager-opt, .net-card):hover:not(:disabled) { box-shadow: var(--edge-px) !important; }
+html:has(.game) :is(.mini-card, .wager-opt, .net-card).on { font-weight: 700 !important; color: var(--c-ink) !important; background: #ffe9a0 !important; box-shadow: inset 0 0 0 3px var(--c-red), var(--edge-px) !important; }
+html:has(.game) .bigcredits { font: 700 48px/1 var(--font-display) !important; }
+html:has(.game) .stake-banner { display: flex; align-items: center; gap: 12px; }
+html:has(.game) .vs-panel { background: none !important; border: 0 !important; box-shadow: none !important; }
+
+/* friends: everyone in the list stands there as their own trainer */
+.friend-sprite { width: 72px; height: 64px; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+html:has(.game) .friend-row { padding: 6px 2px 8px !important; }
+html:has(.game) .friend-name { font: 700 18px/1.2 var(--font-ui) !important; }
+html:has(.game) .friend-addr { font: 400 14px/1.3 var(--font-ui) !important; }
+
+/* settings: the options screen */
+html:has(.game) .pref-row { padding: 9px 4px 11px !important; font: 400 17px/1.2 var(--font-ui) !important; color: var(--c-ink); }
+html:has(.game) .pref-row:hover span:first-child::before { content: '\25B6\00A0'; color: var(--c-red); }
+
+/* sign in: someone is waiting to meet you */
+html:has(.game) .login-hero-panel { position: relative; background: var(--c-surface) padding-box !important; border: 12px solid transparent !important; border-image: var(--frame) 24 / 12px stretch !important; border-radius: 0 !important; box-shadow: none !important; padding: 20px 22px !important; margin-top: 150px; image-rendering: pixelated; text-shadow: 0.0834em 0.0834em 0 var(--px-sh); }
+.login-host { position: absolute; right: 12px; bottom: calc(100% + 8px); width: 160px; height: 160px; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+html:has(.game) .login-hero-panel h1 { position: absolute; left: 0; bottom: calc(100% + 26px); margin: 0 !important; font: 700 48px/1 var(--font-display) !important; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); }
+html:has(.game) .login-hero-panel .lede { font: 400 18px/1.4 var(--font-ui) !important; color: var(--c-ink); }
+html:has(.game) .login-feature strong { font: 700 18px/1.2 var(--font-ui) !important; }
+html:has(.game) .login-card-premium { padding: 20px !important; }
+html:has(.game) .login-mark { image-rendering: pixelated; }
+@media (max-width: 860px) { html:has(.game) .login-hero-panel { margin-top: 116px; } .login-host { width: 112px; height: 112px; } html:has(.game) .login-hero-panel h1 { font-size: 30px !important; } }
+
+/* loading cards: blocks that blink, not a sheen */
+html:has(.game) .skeleton { animation: gm-blink 1s steps(2) infinite !important; background-image: none !important; }
+@keyframes gm-blink { 50% { opacity: 0.55; } }
+
+/* pokédex: the red machine itself. Lens and lights up top, the cards turn on its screen */
+html:has(.game) .pdx { padding-bottom: 40px; }
+html:has(.game) .pdx-hero { margin-top: 24px; padding: 20px 22px 26px !important; background: #dd3b2d; box-shadow: inset 0 4px 0 #ff8a75, inset 4px 0 0 #ee5a48, inset 0 -10px 0 #a5251a, inset -4px 0 0 #b52c20, var(--edge-px), 0 10px 0 2px rgb(var(--shade) / 0.2); }
+html:has(.game) .pdx-hero::before { content: ''; position: absolute; left: 24px; top: 22px; width: 124px; height: 56px; background: url(/art/game/lens.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+html:has(.game) .pdx-hero-head { max-width: none; min-height: 60px; margin: 0 0 18px; padding-left: 146px; text-align: left; }
+html:has(.game) .pdx-title { font: 700 48px/1 var(--font-display) !important; letter-spacing: 0 !important; color: #fff !important; text-shadow: 0.0834em 0.0834em 0 #8a1a11 !important; }
+html:has(.game) .pdx-title span { display: inline; }
+html:has(.game) .pdx-lede { max-width: 760px; margin: 8px 0 0; font: 400 16px/1.35 var(--font-ui) !important; color: #fff1d8 !important; text-shadow: 0.0834em 0.0834em 0 #8a1a11; }
+html:has(.game) .pdx-gallery { height: clamp(300px, 34vw, 420px); background: #28384c repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 4px); box-shadow: 0 0 0 4px #2a2019, 0 0 0 14px #f3f1e6, 0 0 0 16px #2a2019; margin: 16px; width: calc(100% - 32px); }
+html:has(.game) .reel-card img { border-radius: 6px !important; box-shadow: none !important; }
+html:has(.game) .reel-card figcaption { color: #fff !important; font: 700 15px/1.2 var(--font-ui) !important; text-shadow: none; }
+html:has(.game) .pdx-hero-rule { display: none; }
+html:has(.game) .pdx-controls { margin-top: 30px; }
+html:has(.game) .pdx-search { border: 0 !important; border-radius: 0 !important; padding: 12px 14px; box-shadow: inset 0 3px 0 rgb(var(--shade) / 0.12), var(--edge-px) !important; }
+html:has(.game) .pdx-search input { font: 400 17px/1.2 var(--font-ui) !important; }
+html:has(.game) .pdx-search-clear { border-radius: 0; }
+html:has(.game) .pdx-pill { font: 400 15px/1 var(--font-ui) !important; padding: 9px 14px 11px; border: 0 !important; border-radius: 0 !important; margin: 0 2px; transform: none !important; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14), var(--edge-px) !important; text-shadow: none; }
+html:has(.game) .pdx-pill.on { font-weight: 700 !important; color: #fff !important; background: #dd3b2d !important; }
+html:has(.game) .pdx-count { font: 400 16px/1.3 var(--font-ui) !important; color: var(--c-ink) !important; }
+html:has(.game) .pdx-card-inner { border-radius: 8px !important; box-shadow: none !important; background: transparent !important; transition: none !important; }
+html:has(.game) .pdx-card:hover .pdx-card-inner { transform: translateY(-4px) !important; box-shadow: 0 0 0 4px var(--c-red) !important; }
+html:has(.game) .pdx-card-zoom { display: none; }
+html:has(.game) .pdx-card-name { font: 700 16px/1.25 var(--font-ui) !important; }
+html:has(.game) .pdx-card-sub { font: 400 14px/1.25 var(--font-ui) !important; color: var(--c-text) !important; }
+html:has(.game) .pdx-btn-load { font: 700 16px/1 var(--font-ui) !important; border: 0 !important; border-radius: 0 !important; padding: 13px 20px 16px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -4px 0 rgb(0 0 0 / 0.2), var(--edge-px) !important; }
+@media (max-width: 700px) {
+  html:has(.game) .pdx-hero { padding: 14px 10px 20px !important; }
+  html:has(.game) .pdx-hero::before { left: 14px; top: 14px; width: 93px; height: 42px; }
+  html:has(.game) .pdx-hero-head { padding-left: 106px; min-height: 44px; }
+  html:has(.game) .pdx-title { font-size: 30px !important; padding-top: 6px; }
+  html:has(.game) .pdx-lede { margin: 16px 0 0 -100px; }
+}
+
+/* docs: a menu on the left, the page in a window */
+html:has(.game) .dx { gap: 24px; padding-top: 20px; }
+html:has(.game) :is(.dx-side, .dx-main) { background: var(--c-surface) padding-box; border: 12px solid transparent; border-image: var(--frame) 24 / 12px stretch; image-rendering: pixelated; text-shadow: 0.0834em 0.0834em 0 var(--px-sh); }
+html:has(.game) .dx-side { padding: 10px 8px; }
+html:has(.game) .dx-main { max-width: 860px; padding: 22px 26px; }
+html:has(.game) .dx-tabs { background: none; padding: 0; margin-bottom: 14px; }
+html:has(.game) .dx-tabs a { font: 400 15px/1.2 var(--font-ui); border-radius: 0; }
+html:has(.game) .dx-tabs a.on { font-weight: 700; color: var(--c-red-2); box-shadow: inset 0 -3px 0 var(--c-red); background: none; }
+html:has(.game) .dx-group { margin-bottom: 14px; }
+html:has(.game) .dx-group p { font: 700 15px/1.3 var(--font-ui); color: var(--c-mute); }
+html:has(.game) .dx-group a { position: relative; margin: 0; padding: 4px 4px 4px 20px; font: 400 16px/1.25 var(--font-ui); border-radius: 0; background: none; color: var(--c-ink); }
+html:has(.game) .dx-group a[aria-current='page'] { font-weight: 700; color: var(--c-red-2); }
+html:has(.game) .dx-group a:is(:hover, [aria-current='page'])::before { content: '\25B6'; position: absolute; left: 3px; font-weight: 400; color: var(--c-red-2); }
+html:has(.game) .dx-prose { font: 400 17px/1.55 var(--font-ui); color: var(--c-ink); }
+html:has(.game) .dx-prose h1 { font: 700 36px/1.1 var(--font-display); }
+html:has(.game) .dx-prose .dx-lead { font-size: 18px; line-height: 1.4; }
+html:has(.game) .dx-prose h2 { font: 700 24px/1.2 var(--font-display); margin-top: 34px; }
+html:has(.game) .dx-prose h3 { font: 700 20px/1.25 var(--font-display); }
+html:has(.game) .dx-prose strong { font-weight: 700; }
+html:has(.game) .dx-prose :not(pre) > code { font: 400 1em/1.3 var(--font-mono); border-radius: 0; }
+html:has(.game) .dx-code { border-radius: 0; margin-inline: 2px; box-shadow: var(--edge-px); text-shadow: none; }
+html:has(.game) .dx-code pre { font: 400 15px/1.45 var(--font-mono); }
+html:has(.game) .dx-table { border: 0; border-radius: 0; margin-inline: 2px; box-shadow: var(--edge-px); }
+html:has(.game) .dx-table table { font-size: 15.5px; line-height: 1.4; }
+html:has(.game) .dx-callout { border: 0; border-radius: 0; margin-inline: 2px; box-shadow: var(--edge-px); }
+html:has(.game) .dx-card { border: 0; border-radius: 0; margin: 2px; box-shadow: var(--edge-px); }
+html:has(.game) .dx-card:hover { box-shadow: inset 0 0 0 3px var(--c-red), var(--edge-px); }
+html:has(.game) .dx-pager a { border: 0; border-radius: 0; margin: 2px; box-shadow: var(--edge-px); }
+html:has(.game) .dx-accordions { border: 0; border-radius: 0; margin: 2px; box-shadow: var(--edge-px); }
+@media (max-width: 900px) { html:has(.game) .dx-main { padding: 14px 12px; border-width: 8px; border-image-width: 8px; } }

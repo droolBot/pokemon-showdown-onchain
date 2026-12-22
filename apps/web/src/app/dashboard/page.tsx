@@ -11,7 +11,7 @@ import { Tour, type TourStep } from '@/components/Tour';
 import { useAppData } from '@/components/AppDataProvider';
 import { Sparkline } from '@/components/Sparkline';
 import { trainerSprite } from '@/components/battle/VsOverlay';
-import { monSprite } from '@/lib/battle';
+import { iconSprite, monSprite } from '@/lib/battle';
 import { apiClient, type Account } from '@/lib/api';
 import type { ActivityEvent, BattleRecord } from '@battler/repositories';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
@@ -73,11 +73,11 @@ const about = (e: ActivityEvent) =>
   : e.kind === 'traded' ? `Wonder Trade for your ${e.name ?? 'card'}`
   : e.lamports ? `Staked ${sol(e.lamports / LAMPORTS_PER_SOL)} SOL each` : e.card ? `${e.card} at stake` : 'No stake';
 
-const EVERYTHING = [
-  { h: 'Play', links: [['/battle', 'Battle for SOL or a card'], ['/battle', 'Wonder Trade a card'], ['/team', 'Edit your team'], ['/friends', 'Friends and challenges']] },
-  { h: 'Cards', links: [['/collection', 'Your collection'], ['/market', 'Buy and sell cards'], ['/pokedex', 'Search the Pokédex'], ['/add-card', 'Preview a card']] },
-  { h: 'Launchpad', links: [['/markets', 'Browse launches'], ['/launch', 'Launch a coin'], ['/portfolio', 'Your coins'], ['/stats', 'Pad stats']] },
-  { h: 'Help', links: [['/docs', 'Docs'], ['/docs/quickstart', 'Quickstart'], ['/docs/safety/what-you-sign', 'What you sign'], ['/settings', 'Settings']] },
+/** the start menu: every place in the app, each with the Pokémon that keeps it */
+const MENU = [
+  ['/battle', 'Battle', 'machamp'], ['/team', 'Team', 'eevee'], ['/collection', 'Cards', 'snorlax'], ['/market', 'Market', 'meowth'],
+  ['/pokedex', 'Pokédex', 'porygon'], ['/friends', 'Friends', 'jigglypuff'], ['/launch', 'Launch a coin', 'charizard'], ['/portfolio', 'Your coins', 'gholdengo'],
+  ['/docs', 'Docs', 'alakazam'], ['/settings', 'Settings', 'rotom'],
 ] as const;
 
 export default function DashboardPage() {
@@ -155,72 +155,79 @@ function Dashboard({ pubkey }: { pubkey: string }) {
     <div className="db">
       <Tour steps={TOUR} open={tour} onClose={endTour} />
       <section className="db-top">
-        {/* the trainer card: who you are and the party you fight with */}
+        {/* the trainer card: who you are, what you have, and the party you fight with */}
         <div className="db-trainer">
-          {trainer && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="db-trainer-sprite" src={trainer} alt="" width={96} height={96} />
-          )}
+          <header className="db-tc-head">
+            <span>Trainer card</span>
+            <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
+              ID {short(pubkey)} {copied ? <Check size={14} aria-label="Copied" /> : <Copy size={14} aria-hidden />}
+            </button>
+          </header>
           <div className="db-trainer-id">
-            <h1>{name}</h1>
-            <div className="db-facts">
-              <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
-                {short(pubkey)} {copied ? <Check size={14} aria-label="Copied" /> : <Copy size={14} aria-hidden />}
-              </button>
-              <span className="db-net">{devnet ? 'Solana devnet' : 'Solana mainnet'}</span>
-              {account?.displayName && profile?.username && <span>@{profile.username}</span>}
-              {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
-              {account?.email && <span title="Battle results and payout receipts go here">{account.email}</span>}
-              <button type="button" className="link-btn" onClick={() => setTour(true)}>Take the tour</button>
-              {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
-            </div>
-            <dl className="db-record">
+            <dl>
+              <div><dt>Name</dt><dd><h1>{name}</h1></dd></div>
+              <div><dt>Money</dt><dd>{sol(balance)} SOL</dd></div>
+              <div><dt>Cards</dt><dd>{assets ? ready.length : '…'}</dd></div>
               <div><dt>Rating</dt><dd>{profile ? profile.rating : '…'}</dd></div>
-              <div><dt>Won</dt><dd>{act ? (act.record?.won ?? '—') : '…'}</dd></div>
-              <div><dt>Lost</dt><dd>{act ? (act.record?.lost ?? '—') : '…'}</dd></div>
-              {!!act?.record?.tied && <div><dt>Tied</dt><dd>{act.record.tied}</dd></div>}
+              <div><dt>Battles</dt><dd>{act ? `${act.record?.won ?? 0} won, ${act.record?.lost ?? 0} lost${act.record?.tied ? `, ${act.record.tied} tied` : ''}` : '…'}</dd></div>
             </dl>
+            {trainer && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="db-trainer-sprite" src={trainer} alt="" width={160} height={160} />
+            )}
           </div>
           <div className="db-party">
-            <p className="db-kicker">Party <span>{party.length}/6</span></p>
             <ol>
               {Array.from({ length: 6 }, (_, i) => {
                 const p = party[i];
-                const src = p ? monSprite(p.species, true) : '';
+                const src = p ? monSprite(p.species, false) : '';
                 return (
                   <li key={i} className={p ? undefined : 'is-empty'} title={p ? `${cap(p.species)} Lv ${p.level}` : 'Empty slot'}>
                     {src && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={src} alt={p!.species} loading="lazy" />
                     )}
+                    <span>{p ? `Lv${p.level}` : ''}</span>
                   </li>
                 );
               })}
             </ol>
-            <Link href="/team" className="db-more">{party.length ? 'Edit team' : 'Build your team'}</Link>
+          </div>
+          <div className="db-facts">
+            <Link href="/team">{party.length ? 'Edit team' : 'Build your team'}</Link>
+            {account?.displayName && profile?.username && <span>@{profile.username}</span>}
+            {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
+            {account?.email && <span title="Battle results and payout receipts go here">{account.email}</span>}
+            <button type="button" className="link-btn" onClick={() => setTour(true)}>Take the tour</button>
+            {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
           </div>
         </div>
 
+        <nav className="db-actions" aria-label="Start menu">
+          {MENU.map(([href, label, icon]) => (
+            <Link key={href} href={href}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={iconSprite(icon)} alt="" />{label}
+            </Link>
+          ))}
+        </nav>
+
         <div className="db-money">
-          <p className="db-kicker">Net worth</p>
+          <h2>Net worth</h2>
           <p className="db-sol"><b>{sol(worth)}</b> SOL</p>
           <div className="db-mix" aria-hidden>
             <i style={{ width: `${parts[0]}%` }} /><i style={{ width: `${parts[1]}%` }} /><i style={{ width: `${parts[2]}%` }} />
           </div>
           <dl>
-            <div><dt><span className="db-dot is-sol" />SOL in your wallet</dt><dd>{sol(balance)} SOL</dd></div>
-            <div><dt><span className="db-dot is-coin" />Coins you hold</dt><dd>{coins ? `${sol(coinValue)} SOL` : '…'}</dd></div>
-            <div><dt><span className="db-dot is-card" />{assets ? ready.length : '…'} cards</dt><dd>{sol(cardsValue)} SOL</dd></div>
-            <div><dt>Listed on the market</dt><dd>{listed ?? '…'}</dd></div>
+            <div><dt><span className="db-dot is-sol" />SOL in your wallet</dt><dd>{sol(balance)}</dd></div>
+            <div><dt><span className="db-dot is-coin" />Coins you hold</dt><dd>{coins ? sol(coinValue) : '…'}</dd></div>
+            <div><dt><span className="db-dot is-card" />{assets ? ready.length : '…'} cards</dt><dd>{sol(cardsValue)}</dd></div>
+            <div><dt>Cards on sale</dt><dd>{listed ?? '…'}</dd></div>
           </dl>
           <p className="db-note">
-            Cards are valued at their house-print price, coins at their current price.
-            {devnet && <> Test SOL: <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">get more</a>.</>}
+            Cards count at their house-print price, coins at their current price.
+            {devnet && <> This is test SOL on Solana devnet, and you can <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">get more free</a>.</>}
           </p>
-          <div className="db-actions">
-            <Link href="/battle" className="btn accent">Battle</Link>
-            <Link href="/market" className="btn secondary">Market</Link>
-          </div>
         </div>
       </section>
 
@@ -306,17 +313,6 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         )}
       </section>
 
-      <section className="db-sec">
-        <header><h2>Everything you can do</h2></header>
-        <div className="db-all">
-          {EVERYTHING.map((g) => (
-            <div key={g.h}>
-              <p className="db-kicker">{g.h}</p>
-              {g.links.map(([href, label]) => <Link key={label} href={href}>{label}</Link>)}
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { apiClient, type FriendItem } from '@/lib/api';
 import { PageShell, PageHero, Panel, Button, SignInGate } from '@/components/ui';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
 import { Icon } from '@/components/Icon';
+import { trainerSprite } from '@/components/battle/VsOverlay';
 
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
@@ -50,7 +51,8 @@ export default function FriendsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Friends" text="Sign in to add trainers by name and challenge them." />
+        <SignInGate title="Friends"
+        host="celio" text="Sign in to add trainers by name and challenge them." />
       </PageShell>
     );
   }
@@ -59,6 +61,7 @@ export default function FriendsPage() {
     <PageShell>
       <PageHero
         title="Friends"
+        host="celio"
         subtitle="Add trainers by username or wallet address, then challenge them from your list."
       />
 
@@ -106,7 +109,8 @@ export default function FriendsPage() {
           <div className="stack" style={{ gap: 10 }}>
             {friends.map((f) => (
               <div className="friend-row" key={f.pubkey}>
-                <span className="friend-av">{(f.username ?? '?').slice(0, 1).toUpperCase()}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="friend-sprite" src={trainerSprite(f.pubkey) ?? ''} alt="" />
                 <span className="friend-meta">
                   <span className="friend-name">{f.username ? `@${f.username}` : 'Unnamed trainer'}</span>
                   <span className="friend-addr">{short(f.pubkey)}, rating {f.rating}</span>

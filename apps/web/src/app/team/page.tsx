@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Sprites } from '@pkmn/img';
 import { useSession } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { apiClient } from '@/lib/api';
@@ -11,15 +10,8 @@ import { CardTile } from '@/components/CardTile';
 import { PageShell, PageHero, EmptyState, Button, Badge, SignInGate } from '@/components/ui';
 import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
 import { Icon } from '@/components/Icon';
-import { clientConfig } from '@/lib/clientConfig';
-
-function miniSprite(speciesId: string): string {
-  try {
-    return Sprites.getPokemon(speciesId, { gen: 'gen5ani' }).url;
-  } catch {
-    return `${clientConfig.spriteHost}/gen5ani/${speciesId}.gif`;
-  }
-}
+import { TYPE_COLORS, monSprite } from '@/lib/battle';
+import './team.css';
 
 export default function TeamPage() {
   const { signedIn } = useSession();
@@ -52,7 +44,8 @@ export default function TeamPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Team" text="Sign in to pick the six cards you battle with." />
+        <SignInGate title="Team"
+        host="acetrainer" text="Sign in to pick the six cards you battle with." />
       </PageShell>
     );
   }
@@ -64,6 +57,7 @@ export default function TeamPage() {
     <PageShell>
       <PageHero
         title="Team"
+        host="acetrainer"
         subtitle="Pick up to six of your cards. Each one fights as its Pokémon."
         stats={[
           { value: `${selected.length}/6`, label: 'Selected' },
@@ -84,18 +78,21 @@ export default function TeamPage() {
         Cards staked in wager battles are locked until the match ends.
       </div>
 
-      <div className="party-bar" aria-label="Your party of six">
+      {/* the party screen: whoever leads is big on the left, the other five beside it */}
+      <div className="pt" aria-label="Your party of six">
         {partySlots.map((assetId, i) => {
           const card = assetId && data ? data.cards.find((c) => c.assetId === assetId) : null;
-          const sprite = card?.speciesId ? miniSprite(card.speciesId) : null;
+          const prof = card ? data!.profiles[card.assetId] : null;
+          if (!card || !prof) return <div key={i} className="pt-slot is-empty"><span>{i === 0 ? 'Pick your lead below' : 'Empty'}</span></div>;
           return (
-            <div key={i} className={`party-slot ${card ? 'filled' : 'empty'}`} title={card?.cardName ?? `Slot ${i + 1}`}>
-              {sprite && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={sprite} alt={card!.speciesId ?? ''} />
-              )}
-              <span className="party-slot-num">{i + 1}</span>
-            </div>
+            <button key={i} type="button" className="pt-slot" title={`Take ${card.cardName} out of the team`} onClick={() => toggle(card.assetId, card.playable)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={monSprite(prof.species, false)} alt="" />
+              <b>{prof.species}</b>
+              <span className="pt-lv">Lv{prof.level}</span>
+              <span className="pt-types">{prof.types?.map((t) => <i key={t} className="type-chip" style={{ background: TYPE_COLORS[t] ?? '#9099a1' }}>{t}</i>)}</span>
+              {prof.stats && <span className="pt-hp">HP {prof.stats.hp}</span>}
+            </button>
           );
         })}
       </div>

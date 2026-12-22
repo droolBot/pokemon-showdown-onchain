@@ -68,7 +68,7 @@ export default function WelcomePage() {
   return (
     <PageShell>
       <div className="welcome-col">
-      <PageHero title="Pick your trainer name" subtitle="It's how other trainers find you and challenge you." />
+      <PageHero host="oak" title="Pick your trainer name" subtitle="It's how other trainers find you and challenge you." />
       <Panel variant="game" pad="lg" className="stack" aria-busy={!loaded}>
         <div className="field">
           <label htmlFor="w-uname">Username</label>

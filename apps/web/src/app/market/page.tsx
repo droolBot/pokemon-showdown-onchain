@@ -192,6 +192,7 @@ export default function MarketPage() {
     <PageShell>
       <PageHero
         title={isMainnet ? 'Your Cards' : 'Market'}
+        host="clerk"
         subtitle={
           isMainnet
             ? 'Cards you own show up here. Buy new ones on Magic Eden or Phygitals.'

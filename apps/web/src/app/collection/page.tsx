@@ -66,7 +66,8 @@ export default function CollectionPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Collection" text="Sign in to see the Pokémon cards in your wallet and which ones can fight." />
+        <SignInGate title="Collection"
+        host="bill" text="Sign in to see the Pokémon cards in your wallet and which ones can fight." />
       </PageShell>
     );
   }
@@ -81,6 +82,7 @@ export default function CollectionPage() {
     <PageShell>
       <PageHero
         title="Collection"
+        host="bill"
         subtitle={syncing && !data ? 'Syncing from chain…' : 'Battle-ready cards and other wallet assets.'}
         stats={data ? [
           { value: String(total), label: 'Wallet assets' },

@@ -4,6 +4,7 @@ import './premium.css';
 import './pokedex/pokedex.css';
 import './overworld.css';
 import './theme-global.css';
+import './game.css';
 import { Providers } from '@/components/Providers';
 import { AppDataProvider } from '@/components/AppDataProvider';
 import { NavBar } from '@/components/NavBar';
@@ -15,7 +16,7 @@ import TargetCursor from '@/components/reactbits/TargetCursor';
 import { AfterMount } from '@/components/AfterMount';
 
 const DESCRIPTION =
-  'Pokémon Showdown onchain — wager SOL or stake cards in 6v6 battles. Your team is the cNFTs in your Solana wallet.';
+  'Battle with the Pokémon cards in your Solana wallet. Stake SOL or a card in a 6v6 battle, and escrow pays the winner.';
 
 export const metadata: Metadata = {
   // Absolute base for the OG/Twitter image URLs (the public front door).
@@ -27,19 +28,14 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#ece6d8' };
+export const viewport: Viewport = { themeColor: '#ffe76a' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Potta One (headings, figures) + Zen Kaku Gothic New (UI) — see theme-global.css */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"
-        />
+        <link rel="preload" href="/fonts/tall-grass.woff" as="font" type="font/woff" crossOrigin="" />
+        <link rel="preload" href="/fonts/tall-grass-bold.woff" as="font" type="font/woff" crossOrigin="" />
       </head>
       <body>
         <PageSprites />
@@ -56,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </AfterMount>
         <Providers>
           <AppDataProvider>
-          <div className="app-shell">
+          <div className="app-shell game">
             <PokeLoader />
             <NavBar />
             <div className="container app-main">

@@ -1,3 +1,5 @@
+import MOVES from './moves.json'; // type -> physical, special and status (z) move ids, from the simulator's own dex
+
 /**
  * DS-style battle playback. Instead of dumping the whole Showdown protocol at
  * once, the page feeds lines through `interpret()` one at a time and plays each
@@ -15,6 +17,9 @@ export interface PlayMon {
   hpPct: number;
   fainted: boolean;
   status: string;
+  /** real HP: the protocol only gives it for your own side (the foe's is a percentage) */
+  hp: number;
+  maxHp: number;
 }
 export interface PreviewMon { species: string; level: number; gender: string }
 
@@ -23,6 +28,8 @@ export interface Field {
   names: { p1: string; p2: string };
   active: { p1?: PlayMon; p2?: PlayMon };
   revealed: { p1: string[]; p2: string[] };
+  /** idents that have fainted, for the ball counters */
+  fainted: { p1: string[]; p2: string[] };
   preview: { p1: PreviewMon[]; p2: PreviewMon[] };
   ended: boolean;
   winner: string | null;
@@ -35,6 +42,7 @@ export function emptyField(): Field {
     names: { p1: 'Player 1', p2: 'Player 2' },
     active: {},
     revealed: { p1: [], p2: [] },
+    fainted: { p1: [], p2: [] },
     preview: { p1: [], p2: [] },
     ended: false,
     winner: null,
@@ -48,6 +56,7 @@ export function cloneField(f: Field): Field {
     names: { ...f.names },
     active: { p1: f.active.p1 ? { ...f.active.p1 } : undefined, p2: f.active.p2 ? { ...f.active.p2 } : undefined },
     revealed: { p1: [...f.revealed.p1], p2: [...f.revealed.p2] },
+    fainted: { p1: [...f.fainted.p1], p2: [...f.fainted.p2] },
     preview: { p1: [...f.preview.p1], p2: [...f.preview.p2] },
     ended: f.ended,
     winner: f.winner,
@@ -55,11 +64,20 @@ export function cloneField(f: Field): Field {
   };
 }
 
-export type Sfx = 'move' | 'hit' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost';
+export type Sfx = 'move' | 'hit' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost' | 'ball' | 'cursor' | 'select' | 'win';
+
+/** What plays on the field: a side attacks (with a move's type and category), is hit, or has a stat change. */
+export interface Fx { side: SideId; kind: 'attack' | 'hit' | 'up' | 'down'; type?: string; cat?: MoveCat }
+export type MoveCat = 'p' | 's' | 'z';
+
+const moveOf = new Map(Object.entries(MOVES as Record<string, Partial<Record<MoveCat, string>>>).flatMap(([type, byCat]) =>
+  Object.entries(byCat).flatMap(([cat, ids]) => (ids ?? '').split(' ').map((id) => [id, { type, cat: cat as MoveCat }] as const))));
+/** A move's type and category by its name, as the protocol prints it. */
+export const moveInfo = (name: string) => moveOf.get(name.toLowerCase().replace(/[^a-z0-9]/g, '')) ?? { type: 'Normal', cat: 'p' as MoveCat };
 
 export interface PlayEvent {
   text?: string;
-  fx?: { side: SideId; kind: 'attack' | 'hit' };
+  fx?: Fx;
   cry?: string;
   /** Sound effect to play for this event (synth, mute-aware). */
   sfx?: Sfx;
@@ -80,15 +98,15 @@ function parseDetails(details: string): { species: string; level: number; gender
   return { species: parts[0] ?? '', level, gender };
 }
 
-function parseCondition(cond: string): { hpPct: number; fainted: boolean; status: string } {
-  if (!cond) return { hpPct: 100, fainted: false, status: '' };
-  if (cond.includes('fnt')) return { hpPct: 0, fainted: true, status: '' };
+function parseCondition(cond: string): { hpPct: number; fainted: boolean; status: string; hp: number; maxHp: number } {
+  if (!cond) return { hpPct: 100, fainted: false, status: '', hp: 100, maxHp: 100 };
+  if (cond.includes('fnt')) return { hpPct: 0, fainted: true, status: '', hp: 0, maxHp: 0 };
   const parts = cond.split(' ');
   const [curS, maxS] = (parts[0] ?? '').split('/');
   const cur = Number(curS ?? 0);
   const max = Number(maxS ?? 0);
   const pct = max ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0;
-  return { hpPct: pct, fainted: false, status: parts[1] ?? '' };
+  return { hpPct: pct, fainted: false, status: parts[1] ?? '', hp: cur, maxHp: max };
 }
 
 const STATUS_VERB: Record<string, string> = {
@@ -100,13 +118,17 @@ const STAT_NAME: Record<string, string> = {
   accuracy: 'accuracy', evasion: 'evasiveness',
 };
 
+/** the protocol names a trainer by wallet address */
+const foeName = (n: string) => (n === 'BOT' ? 'The bot' : n.length > 20 ? `${n.slice(0, 4)}…${n.slice(-4)}` : n);
+
 /** Apply one protocol line to `f` (mutating) and return how to animate it. */
 export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
   if (!line || line[0] !== '|') return { delay: 0 };
   const t = line.split('|');
   const cmd = t[1];
-  const sp = (side: SideId): string => f.active[side]?.species ?? 'Pokémon';
-  const subj = (side: SideId): string => (side === myId ? sp(side) : `The opposing ${sp(side)}`);
+  // names in capitals and "Foe", as the handheld games print them
+  const sp = (side: SideId): string => (f.active[side]?.species ?? 'Pokémon').toUpperCase();
+  const subj = (side: SideId): string => (side === myId ? sp(side) : `Foe ${sp(side)}`);
   const reveal = (side: SideId, species: string) => {
     if (species && !f.revealed[side].includes(species)) f.revealed[side].push(species);
   };
@@ -131,16 +153,16 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const s = sideOf(t[2] ?? '');
       const d = parseDetails(t[3] ?? '');
       const c = parseCondition(t[4] ?? '');
-      f.active[s] = { ident: t[2] ?? '', species: d.species, level: d.level, gender: d.gender, hpPct: c.hpPct, fainted: c.fainted, status: c.status };
+      f.active[s] = { ident: t[2] ?? '', species: d.species, level: d.level, gender: d.gender, ...c };
       reveal(s, d.species);
       if (cmd === 'replace') return { delay: 120 };
-      const text = s === myId ? `Go! ${d.species}!` : `The opposing ${d.species} was sent out!`;
-      return { text, cry: d.species, delay: 850 };
+      const text = s === myId ? `Go! ${sp(s)}!` : `${foeName(f.names[s])} sent out ${sp(s)}!`;
+      return { text, cry: d.species, sfx: 'ball', delay: 850 };
     }
 
     case 'move': {
       const s = sideOf(t[2] ?? '');
-      return { text: `${subj(s)} used ${t[3]}!`, fx: { side: s, kind: 'attack' }, sfx: 'move', delay: 600 };
+      return { text: `${subj(s)} used ${(t[3] ?? '').toUpperCase()}!`, fx: { side: s, kind: 'attack', ...moveInfo(t[3] ?? '') }, sfx: 'move', delay: 600 };
     }
 
     case 'cant': {
@@ -155,7 +177,7 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const c = parseCondition(t[3] ?? '');
       const m = f.active[s];
       const dropped = m ? c.hpPct < m.hpPct : false;
-      if (m) { m.hpPct = c.hpPct; m.fainted = c.fainted; if (c.status) m.status = c.status; }
+      if (m) { m.hpPct = c.hpPct; m.fainted = c.fainted; m.hp = c.hp; if (c.maxHp) m.maxHp = c.maxHp; if (c.status) m.status = c.status; }
       if (cmd === '-sethp') return { delay: 180 };
       if (cmd === '-heal') return { delay: 520 };
       // status-tick damage carries a "[from] xyz" tag → narrate it
@@ -168,7 +190,8 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const s = sideOf(t[2] ?? '');
       const m = f.active[s];
       const species = m?.species;
-      if (m) { m.fainted = true; m.hpPct = 0; }
+      f.fainted[s].push(t[2] ?? '');
+      if (m) { m.fainted = true; m.hpPct = 0; m.hp = 0; }
       return { text: `${subj(s)} fainted!`, cry: species, sfx: 'faint', delay: 950 };
     }
 
@@ -196,7 +219,7 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const s = sideOf(t[2] ?? '');
       const stat = STAT_NAME[t[3] ?? ''] ?? (t[3] ?? 'stats');
       const dir = cmd === '-boost' ? 'rose' : 'fell';
-      return { text: `${subj(s)}'s ${stat} ${dir}!`, sfx: 'boost', delay: 620 };
+      return { text: `${subj(s)}'s ${stat} ${dir}!`, fx: { side: s, kind: cmd === '-boost' ? 'up' : 'down' }, sfx: 'boost', delay: 620 };
     }
 
     case 'turn':

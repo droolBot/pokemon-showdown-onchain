@@ -1,7 +1,8 @@
 'use client';
 
-import { Pokeball } from '@/components/Pokeball';
+import { createPortal } from 'react-dom';
 import { clientConfig } from '@/lib/clientConfig';
+import './battle.css';
 
 /** Deterministic pixel trainer sprite for a wallet (Showdown trainer art). */
 const TRAINERS = ['red', 'blue', 'lance', 'cynthia', 'steven', 'dawn', 'hilbert', 'hilda', 'rosa', 'nate', 'brendan', 'may'];
@@ -13,36 +14,23 @@ export function trainerSprite(pubkey: string | null | undefined): string | null 
 }
 
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+const label = (name: string | null, pubkey: string | null) => name?.toUpperCase() ?? (pubkey ? short(pubkey) : 'TRAINER');
 
-function TrainerCard({ name, pubkey, side, unknown }: {
-  name: string | null;
-  pubkey: string | null;
-  side: 'left' | 'right';
-  unknown?: boolean;
-}) {
-  const sprite = unknown ? null : trainerSprite(pubkey);
-  const label = unknown ? '???' : name ? `@${name}` : pubkey ? short(pubkey) : 'Trainer';
+function Side({ side, sprite, name }: { side: 'me' | 'foe'; sprite: string | null; name: string }) {
   return (
-    <div className={`vsov-card ${side} ${unknown ? 'unknown' : ''}`}>
-      <div className="vsov-portrait">
-        {sprite ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={sprite} alt={label} />
-        ) : (
-          <span className="vsov-silhouette">?</span>
-        )}
-      </div>
-      <span className="vsov-name">{label}</span>
-      <span className="vsov-sub">{unknown ? 'Searching the arena…' : 'Trainer'}</span>
+    <div className={`vsov-side ${side}`}>
+      {sprite ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={sprite} alt="" />
+      ) : <span className="vsov-unknown">?</span>}
+      <b>{name}</b>
     </div>
   );
 }
 
 /**
- * Full-screen VS experience: `searching` shows your trainer vs an unknown
- * silhouette with a spinning Poké Ball radar while matchmaking; `locked` is the
- * clash splash (both trainers slide in, red VS, stake on the line) shown for a
- * few seconds while the battle starts underneath.
+ * The versus screen: `searching` faces you with an unknown trainer while matchmaking looks for one;
+ * `locked` is the challenge, shown for a few seconds while the battle starts underneath.
  */
 export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, onCancel }: {
   mode: 'searching' | 'locked';
@@ -53,38 +41,17 @@ export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, o
   stake: string;
   onCancel?: () => void;
 }) {
-  return (
-    <div className={`vsov ${mode}`} role="dialog" aria-label={mode === 'searching' ? 'Searching for opponent' : 'Battle starting'}>
-      <div className="vsov-split" aria-hidden />
-      <div className="vsov-stage">
-        <TrainerCard name={meName} pubkey={mePubkey} side="left" />
-        <div className="vsov-center">
-          {mode === 'searching' ? (
-            <>
-              <Pokeball size={72} spin className="vsov-ball" />
-              <span className="vsov-vs-label">Searching…</span>
-            </>
-          ) : (
-            <span className="vsov-vs">VS</span>
-          )}
-          <span className="vsov-stake">{stake}</span>
-        </div>
-        <TrainerCard name={oppName} pubkey={oppPubkey} side="right" unknown={mode === 'searching'} />
+  const searching = mode === 'searching';
+  return createPortal(
+    <div className={`vsov ${mode}`} role="dialog" aria-label={searching ? 'Searching for opponent' : 'Battle starting'}>
+      <Side side="me" sprite={trainerSprite(mePubkey)} name={label(meName, mePubkey)} />
+      <Side side="foe" sprite={searching ? null : trainerSprite(oppPubkey)} name={searching ? '???' : label(oppName, oppPubkey)} />
+      {searching ? <span className="vsov-ball" /> : <span className="vsov-vs">VS</span>}
+      <div className="vsov-say">
+        <p>{searching ? 'Looking for a trainer with the same stake…' : `You are challenged by ${label(oppName, oppPubkey)}!`}<br />{stake}</p>
+        {searching && onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel search</button>}
       </div>
-      <div className="vsov-footer">
-        {mode === 'searching' ? (
-          <>
-            <span className="vsov-marquee">Waiting for a trainer with the same stake…</span>
-            {onCancel && (
-              <button type="button" className="btn secondary" onClick={onCancel}>
-                Cancel search
-              </button>
-            )}
-          </>
-        ) : (
-          <span className="vsov-marquee hot">Terms locked. The battle is starting…</span>
-        )}
-      </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

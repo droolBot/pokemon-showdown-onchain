@@ -92,7 +92,7 @@ export default function SettingsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Settings" text="Sign in to change your trainer name and preferences." />
+        <SignInGate title="Settings" host="scientist" text="Sign in to change your trainer name and preferences." />
       </PageShell>
     );
   }
@@ -100,7 +100,7 @@ export default function SettingsPage() {
   if (!settings) {
     return (
       <PageShell>
-        <PageHero title="Settings" subtitle="Loading…" />
+        <PageHero title="Settings" host="scientist" subtitle="Loading…" />
         <Panel className="stack skeleton" style={{ minHeight: 200 }} aria-hidden />
       </PageShell>
     );
@@ -112,7 +112,7 @@ export default function SettingsPage() {
   return (
     <PageShell>
       <PageHero
-        title="Settings"
+        title="Settings" host="scientist"
         subtitle="Your account, trainer name and preferences."
         actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
       />
