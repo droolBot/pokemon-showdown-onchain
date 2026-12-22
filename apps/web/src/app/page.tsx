@@ -37,7 +37,8 @@ export default function HomePage() {
       <footer className="jp-foot">
         <div className="jp-foot-in jp-pad">
           <div className="jp-foot-brand">
-            <p className="jp-foot-logo">Pokémon Showdown Onchain</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="jp-foot-logo" src="/art/game/logo.png" alt="Pokémon Showdown Onchain" width={1104} height={544} loading="lazy" />
             <p className="jp-foot-tag">Bring your cards. Leave with theirs.</p>
             <div className="jp-cta">
               <PlayLink className="btn accent" />

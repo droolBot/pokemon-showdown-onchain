@@ -14,7 +14,8 @@ export function Hero() {
     <header className="hx">
       <div className="hx-main jp-pad">
         <div className="hx-copy">
-          <h1 className="hx-title">Pokémon <span>Showdown</span> Onchain</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <h1 className="hx-title"><img src="/art/game/logo.png" alt="Pokémon Showdown Onchain" width={1104} height={544} fetchPriority="high" /></h1>
           <div className="hx-say">
             <p className="hx-promise">Win the battle. Win the card.</p>
             <p>

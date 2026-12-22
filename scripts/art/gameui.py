@@ -13,7 +13,7 @@ handheld.png       the landing's two-screen handheld (180x176, one pixel here is
 ball-xl.png        the big Poke Ball behind the card stage (64x64).
 bg-<place>.png     a 240x112 battle background in bands, like a handheld battle screen.
 apps.png           the four icons of the console's menu (16x16 each). rays.png: the four frames behind its
-                   cards. burst.png: the light behind the console.
+                   cards. burst.png: the light behind the console. logo.png: the landing's title.
 pad-<place>.png    the ground a Pokemon stands on (128x32), on its own layer so it can slide in.
 """
 import os
@@ -395,6 +395,83 @@ def burst(w=320, h=320, n=14):
     return Image.fromarray(out)
 
 
+def epx(m):
+    """Scale2x: twice the size, with the steps of a drawing smoothed instead of blown up"""
+    p = np.pad(m, 1)
+    c, up, right, left, down = p[1:-1, 1:-1], p[:-2, 1:-1], p[1:-1, 2:], p[1:-1, :-2], p[2:, 1:-1]
+    out = np.zeros((m.shape[0] * 2, m.shape[1] * 2), bool)
+    out[::2, ::2] = np.where((left == up) & (left != down) & (up != right), up, c)
+    out[::2, 1::2] = np.where((up == right) & (up != left) & (right != down), right, c)
+    out[1::2, ::2] = np.where((down == left) & (down != right) & (left != up), left, c)
+    out[1::2, 1::2] = np.where((right == down) & (right != up) & (down != left), down, c)
+    return out
+
+
+def grow(m, r):
+    """a drawing with a round outline of r pixels added"""
+    p, out = np.pad(m, r), np.zeros((m.shape[0] + 2 * r, m.shape[1] + 2 * r), bool)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r + r * .8:
+                out |= np.roll(p, (dy, dx), (0, 1))
+    out |= np.roll(out, 1, 0) & np.roll(out, -1, 0)  # no pinholes where two outlines meet
+    return out[r:-r, r:-r]
+
+
+def word(text, doublings):
+    """a word in the bold face of our own font (pixelfont.py)"""
+    from pixelfont import glyphs
+    font, x, dots = glyphs(True), 1, []
+    for ch in text:
+        px, adv = font[ch]
+        dots += [(x + a, b + 3) for a, b in px]
+        x += adv
+    m = np.zeros((16, x + 1), bool)
+    for a, b in dots:
+        m[b, a] = True
+    for _ in range(doublings):
+        m = epx(m)
+    return m
+
+
+def logo(w=276, h=136):
+    """the name as a game box prints it: two words with a side, and the version on a strip"""
+    im = np.zeros((h, w, 4), np.uint8)
+
+    def put(m, x, y, colour):
+        yy, xx = np.nonzero(m)
+        im[yy + y, xx + x] = (*rgb(colour), 255)
+
+    def letters(m, x, y, bands, rings=(), deep=0, side=None, lit=None):
+        m = np.pad(m, 14)
+        x, y, tall = x - 14, y - 14, m.copy()
+        for d in range(1, deep + 1):
+            tall |= np.roll(m, d, 0)
+        for r, colour in rings:
+            put(grow(tall, r), x, y, colour)
+        if deep:
+            put(tall, x, y, side)
+        rows = np.nonzero(m.any(1))[0]
+        for upto, colour in bands:  # from the whole word down to its top band
+            part = m.copy()
+            part[rows[0] + round(upto * len(rows)):] = False
+            put(part, x, y, colour)
+        if lit:
+            put(m & ~np.roll(m, 1, 0), x, y, lit)
+
+    letters(word('Pokémon', 2), 8, 0, [(1, '#ffeeb0'), (.55, '#ffffff')], [(4, '#2a2019')], 3, '#2a62b4')
+    letters(word('Showdown', 2), 8, 46, [(1, '#c22519'), (.7, '#e2382c'), (.3, '#ff6a55')], [(6, '#2a2019'), (4, '#fffdf4')], 3, '#7d1712', '#ffc3b5')
+    on = word('Onchain', 1)
+    strip = np.ones((27, on.shape[1] + 14), bool)
+    strip[0, [0, -1]] = strip[-1, [0, -1]] = False
+    x, y = w - strip.shape[1] - 6, 103
+    put(grow(np.pad(strip, 4), 2), x - 4, y - 2, '#2a2019')
+    put(strip, x, y + 2, '#17396f')
+    put(strip[:-3], x, y, '#2a62b4')
+    letters(on, x + 7, y - 4, [(1, '#ffffff')])
+    return Image.fromarray(im)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     save('frame', frame(FRAME), 4)
@@ -408,6 +485,7 @@ if __name__ == '__main__':
     save('apps', icons())
     save('rays', rays())
     save('burst', burst())
+    save('logo', logo(), 4)
     save('box-foe', hp_box(110, 28, 'right'))
     save('box-mine', hp_box(114, 38, 'left'))
     for name, c in PLACES.items():

@@ -4,10 +4,13 @@ import * as THREE from 'three';
  * The hero's handheld: a real 3D model, drawn very small and blown up. Every surface picks from five
  * flat tones with a dither between them, every part gets an ink line, and the console throws one hard
  * shadow. The two screens are page elements laid on the model with matrix3d, so their text stays sharp;
- * what stands up out of the top one is drawn on a second canvas in front of it.
+ * what stands up out of the top one is drawn on a second canvas in front of it. Cards are the exception
+ * to the small drawing: their scans go on top at full resolution, so a real card comes out of a pixel machine.
  * Sizes are in the console's own pixels; the page shows one of them as `--u` CSS pixels.
  */
 export type Console3D = {
+  /** the card the cards app opens with, an index into the hand behind the lid */
+  first: number;
   /** plays app `k` from its start, calling `cue(n)` as its n-th cue goes by; resolves at the last one */
   show(k: number, cue: (n: number) => void): Promise<void>;
   /** pushes the pad, or the four buttons, down for a moment */
@@ -17,16 +20,16 @@ export type Console3D = {
 
 /** when things happen in each app, in seconds; the last cue is its end */
 export const CUES = [
-  [1.05, 3.75, 6.25, 8.6], // cards: a card is up
+  [0.6, 3.6, 6.3, 9], // cards: a card is up
   [0.35, 2.1, 4.5, 7.2], // escrow: the stakes, locked, paid out
   [0.6, 1.3, 2, 2.7, 3.4, 6.4], // record: a block lands
   [0.5, 0.9, 1.3, 1.7, 2.1, 2.5, 2.9, 3.3, 3.7, 6.8], // coin: the fees fill up, and buy the card
 ] as const;
-const HOLD = [2.9, 3, 4.6, 5]; // where each one stands still for people who asked for less motion
+const HOLD = [2.4, 5.8, 4.6, 5]; // where each one stands still for people who asked for less motion
 
 /** what .hh measures in landing.css */
-export const SIZE = { w: 372, h: 384 };
-const PAD = 72; // room around it for the shadow and the falling card
+export const SIZE = { w: 372, h: 424 };
+const PAD = 60; // room around it for the shadow and the outer cards of the hand
 const DIST = 900;
 const GRAIN = 2; // console pixels per drawn pixel
 
@@ -65,8 +68,8 @@ const FRAG = /* glsl */ `
   precision highp float;
   layout(location = 0) out vec4 oColor;
   layout(location = 1) out vec4 oPart;
-  in vec3 vN; in vec3 vP; in vec2 vUv; in float vD;
-  uniform vec3 uTone[5]; uniform float uPart; uniform sampler2D uMap; uniform float uPrint;
+  in vec3 vN; in vec3 vP; in float vD;
+  uniform vec3 uTone[5]; uniform float uPart;
   const float BAYER[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
   void main() {
     vec3 N = normalize(vN), L = normalize(vec3(-330., 400., 560.) - vP), V = normalize(vec3(0., 0., ${DIST.toFixed(1)}) - vP);
@@ -74,17 +77,40 @@ const FRAG = /* glsl */ `
     ivec2 p = ivec2(gl_FragCoord.xy) & 3;
     float grain = (BAYER[p.y * 4 + p.x] + 0.5) / 16. - 0.5;
     int k = int(clamp(light * 2.75 + shine * 1.25 + grain * 0.6, 0., 4.99));
-    vec3 print = texture(uMap, vUv).rgb * (light > 0.45 ? 1. : 0.78);
-    oColor = vec4(mix(uTone[k], print, uPrint), 1.);
+    oColor = vec4(uTone[k], 1.);
     oPart = vec4(uPart, vD, 0., 1.);
+  }`;
+
+/** a card's scan, at full resolution: cut away where a pixel part stands in front of it */
+const PRINT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uMap; uniform sampler2D tPart; uniform int uRes; uniform float uPart; uniform float uLoaded;
+  in vec3 vN; in vec3 vP; in vec2 vUv; in float vD;
+  out vec4 o;
+  void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy) / uRes, size = textureSize(tPart, 0);
+    ivec2 near[5] = ivec2[5](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
+    for (int i = 0; i < 5; i++) {
+      vec4 n = texelFetch(tPart, clamp(p + near[i], ivec2(0), size - 1), 0);
+      if (n.a > 0.5 && n.r != uPart && n.g < vD - 1.2) discard;
+    }
+    vec2 q = abs(vUv - 0.5) * vec2(100., 140.) - vec2(45.4, 65.4); // rounded corners, on a card 100 wide
+    float edge = length(max(q, 0.)) - 4.6, aa = fwidth(edge);
+    vec3 N = normalize(vN), V = normalize(vec3(0., 0., ${DIST.toFixed(1)}) - vP);
+    float turn = N.x * 1.9 + N.y * 1.3, across = vUv.x * 0.8 + vUv.y * 0.45;
+    float band = smoothstep(0.17, 0., abs(across - 0.62 - turn)), thin = smoothstep(0.035, 0., abs(across - 0.93 - turn));
+    vec3 foil = 0.5 + 0.5 * cos(6.2832 * (across * 1.6 + turn * 1.4 + vec3(0., 0.33, 0.67)));
+    vec3 col = texture(uMap, vUv, -0.6).rgb * (0.8 + 0.24 * max(dot(N, V), 0.));
+    col += (foil * 0.2 + 0.12) * band + thin * 0.2;
+    o = vec4(col, smoothstep(aa, 0., edge) * uLoaded);
   }`;
 
 const COMPOSE = /* glsl */ `
   precision highp float;
-  uniform sampler2D tColor; uniform sampler2D tPart;
+  uniform sampler2D tColor; uniform sampler2D tPart; uniform int uRes;
   out vec4 o;
   void main() {
-    ivec2 p = ivec2(gl_FragCoord.xy), size = textureSize(tPart, 0);
+    ivec2 p = ivec2(gl_FragCoord.xy) / uRes, size = textureSize(tPart, 0);
     vec4 me = texelFetch(tPart, p, 0);
     bool ink = false;
     ivec2 around[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
@@ -123,17 +149,18 @@ export function mountConsole(
   prints: string[],
   still: boolean,
   onKey: (step: -1 | 1) => void,
+  onCard: (i: number) => void,
 ): Console3D {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
   renderer.setPixelRatio(1);
   renderer.setClearColor(0, 0);
+  const target = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const uRes = { value: 1 }; // canvas pixels per drawn pixel
 
-  const blank = new THREE.DataTexture(new Uint8Array([255, 243, 204, 255]), 1, 1);
-  blank.needsUpdate = true;
   let parts = 0;
   const paint = (tones: number[], id: number) => new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG,
-    uniforms: { uTone: { value: tones.map(rgb) }, uPart: { value: id }, uMap: { value: blank as THREE.Texture }, uPrint: { value: 0 } },
+    uniforms: { uTone: { value: tones.map(rgb) }, uPart: { value: id } },
   });
   /** `id` ties a part to another one, so no ink runs between them */
   const add = (to: THREE.Object3D, geo: THREE.BufferGeometry, tones: number[], x = 0, y = 0, z = 0, id = ++parts) => {
@@ -160,7 +187,7 @@ export function mountConsole(
   const scene = new THREE.Scene(), body = new THREE.Group(), lid = new THREE.Group(), base = new THREE.Group();
   scene.add(body);
   body.add(lid, base);
-  body.scale.setScalar(0.88); // leaves room above it for the falling card
+  body.scale.setScalar(0.83); // leaves room above it for the hand
 
   const shell = add(lid, plate(352, 202, 20, 16, 4), RED, 0, 110, 1);
   const lidId = shell.material.uniforms.uPart!.value as number;
@@ -168,7 +195,6 @@ export function mountConsole(
   const topGlass = add(lid, new THREE.PlaneGeometry(240, 160), flat(0x10161f), 0, 112, 5.4);
   for (const side of [-1, 1]) for (let i = 0; i < 15; i++) add(lid, new THREE.BoxGeometry(3.6, 3.6, 1), flat(0x7d1712), side * 153 + ((i % 3) - 1) * 8, 112 + (Math.floor(i / 3) - 2) * 8, 1.2, lidId);
   const led = add(lid, new THREE.BoxGeometry(9, 5, 3), LED, 153, 188, 2);
-  add(lid, new THREE.BoxGeometry(76, 1, 7), flat(0x2a2019), 0, 211.4, -8, lidId); // the card slot
   // the ball on the lid's back
   const back = group(lid, 0, 110, -19.4);
   back.rotation.y = Math.PI;
@@ -190,22 +216,34 @@ export function mountConsole(
   for (const side of [-1, 1]) add(base, barrel(13, 66), RED, side * 142, 0, 0);
   add(lid, barrel(11, 214), DEEP);
 
-  /* ---- the apps: each one stands up out of the top screen ---- */
-  const photo = prints.map(() => blank as THREE.Texture);
-  prints.forEach((src, i) => new THREE.TextureLoader().load(src, (t) => { photo[i] = t; if (still && !gone) draw(); }));
-  /** a card with a scan on its front and a Poké Ball on its back */
+  /* ---- cards: a pixel plate with a Poké Ball on its back, and the scan laid on its front ---- */
+  const ready = prints.map(() => 0);
+  const photo = prints.map((src, i) => new THREE.TextureLoader().load(src, (t) => {
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    ready[i] = 1;
+    if (still && !gone) draw();
+  }));
   const card = (to: THREE.Object3D, w: number) => {
-    const g = group(to), face = add(g, new THREE.BoxGeometry(w, w * 1.4, 2), CREAM), rear = group(g, 0, 0, -1.4);
-    face.material.uniforms.uPrint!.value = 1;
+    const g = group(to), h = w * 1.4, id = ++parts, rear = group(g, 0, 0, -1.4);
+    add(g, plate(w, h, 2.4, w * 0.055, 0.4), CREAM, 0, 0, 1.2, id);
+    const uniforms = { uMap: { value: photo[0] }, uLoaded: { value: 0 }, uPart: { value: id }, tPart: { value: target.textures[1] }, uRes };
+    const scan = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.2, h - 1.2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: PRINT, transparent: true, uniforms }));
+    scan.position.z = 1.3;
+    scan.userData.scan = true;
+    scan.layers.set(2);
+    g.add(scan);
     rear.rotation.y = Math.PI;
-    add(rear, new THREE.PlaneGeometry(w, w * 1.4), BLUE);
+    add(rear, new THREE.PlaneGeometry(w * 0.93, h * 0.95), BLUE);
     emblem(rear, w * 0.3);
-    return Object.assign(g, { print: (i: number) => { face.material.uniforms.uMap!.value = photo[i]; } });
+    return Object.assign(g, { print: (i: number) => { uniforms.uMap.value = photo[i]; uniforms.uLoaded.value = ready[i]!; } });
   };
-  const slip = card(lid, 62); // the one that drops into the slot
+  /* the hand, fanned out behind the lid. The card in play is down in the console */
+  const hand = prints.map((_, i) => ({ g: card(lid, 104), lean: (i - (prints.length - 1) / 2) * 0.125, down: 1, lift: 0 }));
+
+  /* ---- the apps: each one stands up out of the top screen ---- */
   const stage = group(lid, 13, 112, 6), apps = [group(stage), group(stage), group(stage), group(stage)] as const;
 
-  const shown = card(apps[0], 86);
+  const shown = card(apps[0], 130);
 
   const safe = group(apps[1], 0, -12, 0), door = group(safe, -52, 0, 47);
   add(safe, plate(146, 130, 40, 12, 5), STEEL, 0, 0, 42);
@@ -235,27 +273,27 @@ export function mountConsole(
     add(g, new THREE.BoxGeometry(5, high + 24, 5), tones, 0, mid, 0, id);
     return g;
   });
-  const coin = group(apps[3], 80, 0, 44), bolt = new THREE.Shape(), bought = card(apps[3], 56);
+  const coin = group(apps[3], 80, 0, 44), bolt = new THREE.Shape(), bought = card(apps[3], 92);
   ([[2, 16], [-10, -2], [-2, -2], [-4, -16], [10, 3], [2, 3]] as const).forEach(([x, y], i) => (i ? bolt.lineTo(x, y) : bolt.moveTo(x, y)));
   add(coin, puck(28, 7), GOLD, 0, 0, 3.5);
   for (const face of [0, Math.PI]) { const side = group(coin); side.rotation.y = face; add(side, new THREE.ExtrudeGeometry(bolt, { depth: 1.5, bevelEnabled: false }), RED, 0, 0, 3.5); }
-  stage.traverse((o) => o.layers.set(1));
+  stage.traverse((o) => o.layers.set(o.userData.scan ? 3 : 1));
 
-  /** app `k` as it stands `t` seconds in */
-  const pose = (k: number, t: number) => {
+  let first = Math.floor(prints.length / 2);
+  const nth = (n: number) => (first + n) % prints.length;
+  /** app `k` as it stands `t` seconds in; returns the cards that are missing from the hand */
+  const pose = (k: number, t: number): number[] => {
     apps.forEach((g, i) => { g.visible = i === k; });
-    slip.visible = k === 0 && t < 0.94;
     const up = backOut(ramp(t, 0, 0.45)), grow = Math.max(up, 0.001);
     if (k === 0) {
-      const drop = ramp(t, 0, 0.5) ** 2, push = easeOut(ramp(t, 0.72, 0.96)), out = backOut(ramp(t, 1, 1.6));
-      slip.print(0);
-      slip.position.set(0, 211 + mix(mix(190, 36, drop), -46, push), -8);
-      slip.rotation.set(0, (1 - ramp(t, 0, 0.44)) * 5, (1 - drop) * 0.3);
-      apps[0].visible = t > 1;
-      shown.print(t < 3.75 ? 0 : t < 6.25 ? 1 : 2);
+      const [, second, third] = CUES[0], out = backOut(ramp(t, 0.5, 1.15)), n = t < second ? 0 : t < third ? 1 : 2;
+      const spin = (at: number) => ease(ramp(t, at - 0.36, at + 0.36)); // the next card is on it by the time it comes round
+      apps[0].visible = t > 0.5;
+      shown.print(nth(n));
       shown.scale.setScalar(Math.max(out, 0.001));
-      shown.position.z = mix(-30, 48, out);
-      shown.rotation.set(Math.sin(t * 1.1) * 0.07, (1 - out) * -5 + Math.sin(t * 1.5) * 0.3 + TAU * (ease(ramp(t, 3.4, 4.1)) + ease(ramp(t, 5.9, 6.6))), 0);
+      shown.position.set(-2, mix(-30, 4, out), mix(-30, 62, out));
+      shown.rotation.set(Math.sin(t * 1.1) * 0.05 + look.y * 0.26, (1 - out) * -5 + 0.1 + Math.sin(t * 1.5) * 0.14 + look.x * 0.42 + TAU * (spin(second) + spin(third)), 0);
+      return [nth(n), ...(t > second - 0.5 && n < 1 ? [nth(1)] : t > third - 0.5 && n < 2 ? [nth(2)] : [])];
     } else if (k === 1) {
       const paid = ramp(t, 4.35, 4.95), shut = ease(ramp(t, 1.5, 1.95)) - ease(ramp(t, 4, 4.4)), turn = ease(ramp(t, 1.95, 2.2));
       safe.visible = t < 4.8;
@@ -265,12 +303,13 @@ export function mountConsole(
       lock.material.uniforms.uTone!.value = (t > 2.1 && t < 4 ? GREEN : CREAM).map(rgb);
       for (const [c, side] of [[yours, -1], [theirs, 1]] as const) {
         const fly = ease(ramp(t, 0.5, 1.2)), into = ramp(t, 1.15, 1.4), out = backOut(paid);
-        c.print(side < 0 ? 0 : 3);
+        c.print(nth(side < 0 ? 0 : 4));
         c.visible = t > 0.3 && (t < 1.95 || t > 4);
-        c.position.set(side * mix(mix(140, 18, fly), 39, out), mix(mix(34, 0, fly) + Math.sin(fly * Math.PI) * 26, -14, out) - 11 * (1 - out), mix(mix(84, 45, into), 56, out));
-        c.scale.setScalar(mix(mix(1.5, 0.92, into), 1.9, out));
-        c.rotation.set(0, side * mix(mix(-2.2, 0, fly), -0.22 + Math.sin(t * 1.6) * 0.1, out), side * (1 - fly) * 0.4);
+        c.position.set(side * mix(mix(140, 18, fly), 49, out), mix(mix(34, 0, fly) + Math.sin(fly * Math.PI) * 26, -6, out) - 11 * (1 - out), mix(mix(84, 45, into), 56, out));
+        c.scale.setScalar(mix(mix(1.9, 0.92, into), 2.5, out));
+        c.rotation.set(0, side * mix(mix(-2.2, 0, fly), -0.22 + Math.sin(t * 1.6) * 0.1, out), side * mix((1 - fly) * 0.4, -0.07, out));
       }
+      return t < 6.9 ? [nth(0), nth(4)] : []; // the winner's hand gets both
     } else if (k === 2) {
       blocks.forEach(({ g, cube }, i) => {
         const at = CUES[2][i]!, fallen = ramp(t, at - 0.32, at) ** 2, hop = t > at ? Math.abs(Math.sin(ramp(t, at, at + 0.4) * Math.PI)) * 7 * (1 - ramp(t, at, at + 0.4)) : 0;
@@ -290,21 +329,22 @@ export function mountConsole(
       coin.position.y = 2 + Math.abs(Math.sin(t * 3.9)) * 12;
       coin.rotation.y = t * 4.2 + spent * 6;
       bought.visible = t > 3.7;
-      bought.print(4);
+      bought.print(nth(5));
       bought.scale.setScalar(Math.max(got, 0.001));
-      bought.position.set(80, -6, 56);
-      bought.rotation.set(0, (1 - got) * 5 - 0.2 + Math.sin(t * 1.5) * 0.2, 0);
+      bought.position.set(62, -2, 56);
+      bought.rotation.set(0, (1 - got) * 5 - 0.1 + Math.sin(t * 1.5) * 0.16, 0);
+      return t < 6.5 ? [nth(5)] : []; // not in the hand until the fees have bought it
     }
+    return [];
   };
 
   /* ---- drawing ---- */
   const camera = new THREE.PerspectiveCamera(30, 1, 100, 2000);
   camera.position.z = DIST;
-  const target = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const compose = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: COMPOSE,
-    uniforms: { tColor: { value: target.textures[0] }, tPart: { value: target.textures[1] } },
+    uniforms: { tColor: { value: target.textures[0] }, tPart: { value: target.textures[1] }, uRes },
   }));
   compose.frustumCulled = false;
   compose.layers.enableAll();
@@ -315,12 +355,13 @@ export function mountConsole(
   const fit = () => {
     if (!root.clientWidth) return; // hidden for now: keep the last size, an empty canvas can't be drawn
     u = root.clientWidth / SIZE.w;
-    const dpr = window.devicePixelRatio || 1, px = Math.max(1, Math.round(GRAIN * u * dpr)) / dpr; // whole device pixels, so every drawn pixel is the same size
+    const dpr = window.devicePixelRatio || 1, dots = Math.max(1, Math.round(GRAIN * u * dpr)), px = dots / dpr; // whole device pixels, so every drawn pixel is the same size
+    const res = uRes.value = Math.max(1, Math.round(dots * Math.min(1, 2 / dpr))); // the scans don't need more than two dots per CSS pixel
     const w = Math.ceil(((SIZE.w + PAD * 2) * u) / px), h = Math.ceil(((SIZE.h + PAD * 2) * u) / px), cw = w * px, ch = h * px;
-    renderer.setSize(w, h, false);
+    renderer.setSize(w * res, h * res, false);
     target.setSize(w, h);
     const left = (root.clientWidth - cw) / 2, up = (root.clientHeight - ch) / 2;
-    pop.width = w; pop.height = h;
+    pop.width = w * res; pop.height = h * res;
     for (const c of [canvas, pop]) Object.assign(c.style, { width: `${cw}px`, height: `${ch}px`, left: `${left}px`, top: `${up}px` });
     camera.aspect = w / h;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(ch / u / 2 / DIST));
@@ -338,7 +379,7 @@ export function mountConsole(
     el.style.transform = `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].join()})`;
     return true;
   };
-  /** draws one layer of the scene: 0 is the console, 1 what stands up out of it */
+  /** draws one layer of the scene: 0 is the console and the hand, 1 what stands up out of the screen */
   const shoot = (layer: number) => {
     camera.layers.set(layer);
     renderer.setRenderTarget(target);
@@ -346,25 +387,40 @@ export function mountConsole(
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(compose, camera);
+    camera.layers.set(layer + 2);
+    renderer.autoClear = false;
+    renderer.render(scene, camera); // the scans of its cards
+    renderer.autoClear = true;
   };
 
   /* ---- moving ---- */
   let gone = false;
   let clock = still ? 60 : 0, thud = 0, seen = true, last = performance.now(), raf = 0;
   let act: { k: number; t: number; n: number; cue: (n: number) => void; done: () => void } | null = null;
-  const dip = { pad: 0, buttons: 0 };
+  const dip = { pad: 0, buttons: 0 }, look = { x: 0, y: 0, tx: 0, ty: 0 };
+  let hot = -1, dt = 0;
 
   const draw = () => {
     const open = clamp((clock - 0.5) / 0.75), arrive = easeOut(clamp(clock / 0.95));
     lid.rotation.x = mix(2.36, -0.17, easeOut(open));
     base.rotation.x = -0.52;
     body.rotation.set(0.1, -0.3, 0);
-    body.position.y = -30 + mix(-420, 0, arrive) - thud * 5;
+    body.position.y = -48 + mix(-440, 0, arrive) - thud * 5;
     const on = open >= 1;
     pad.position.z = 1 - dip.pad * 3;
     buttons.forEach((b) => { b.position.z = 9 - dip.buttons * 4; });
-    slip.visible = stage.visible = on && !!act;
-    if (on && act) pose(act.k, act.t);
+    stage.visible = on && !!act;
+    const held = on && act ? pose(act.k, act.t) : [], quick = still ? 1 : 1 - Math.exp(-dt * 11);
+    hand.forEach((c, i) => {
+      const rise = still ? 1 : backOut(ramp(clock, 1.2 + Math.abs(c.lean) * 0.6, 1.75 + Math.abs(c.lean) * 0.6));
+      c.down += ((held.includes(i) ? 1 : 0) - c.down) * quick;
+      c.lift += ((hot === i ? 1 : 0) - c.lift) * quick;
+      const r = 340 - 150 * Math.max(c.down, 1 - rise) + 14 * c.lift;
+      c.g.visible = on;
+      c.g.position.set(Math.sin(c.lean) * r, Math.cos(c.lean) * r - 98, -46 + i * 3);
+      c.g.rotation.z = -c.lean;
+      c.g.print(i);
+    });
     led.material.uniforms.uTone!.value = (thud > 0.05 ? LED_ON : LED).map(rgb);
     scene.updateMatrixWorld();
     root.classList.toggle('is-on', on);
@@ -375,13 +431,15 @@ export function mountConsole(
   };
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min((now - last) / 1000, 0.05);
+    dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!seen || document.hidden) return;
     clock += dt;
     thud *= Math.exp(-dt * 9);
     dip.pad *= Math.exp(-dt * 7);
     dip.buttons *= Math.exp(-dt * 7);
+    look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 6));
+    look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 6));
     if (act && clock > 1.3) {
       act.t += dt;
       const cues = CUES[act.k]!;
@@ -395,12 +453,25 @@ export function mountConsole(
   };
 
   const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
-  const onClick = (e: MouseEvent) => { // the pad and the four buttons of the model work
-    if ((e.target as Element).closest('button')) return;
+  const under = (e: MouseEvent) => {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(spot.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-    const hit = ray.intersectObject(body)[0];
-    if (hit?.object === pad) { dip.pad = 1; onKey(pad.worldToLocal(hit.point).x < 0 ? -1 : 1); }
+    return ray.intersectObject(body)[0];
+  };
+  const inHand = (hit?: THREE.Intersection) => hand.findIndex((c) => c.g === hit?.object.parent);
+  const onMove = (e: PointerEvent) => { // the card on the screen leans to the pointer; the hand answers it. The console stays still
+    if (e.pointerType !== 'mouse' || !seen) return;
+    const r = root.getBoundingClientRect();
+    look.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left - r.width / 2) / innerWidth) * 2));
+    look.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top - r.height / 2) / innerHeight) * 2));
+    hot = root.contains(e.target as Node) ? inHand(under(e)) : -1;
+    root.style.cursor = hot < 0 ? '' : 'pointer';
+  };
+  const onClick = (e: MouseEvent) => { // the cards, the pad and the four buttons of the model work
+    if ((e.target as Element).closest('button')) return;
+    const hit = under(e), picked = inHand(hit);
+    if (picked >= 0) onCard(picked);
+    else if (hit?.object === pad) { dip.pad = 1; onKey(pad.worldToLocal(hit.point).x < 0 ? -1 : 1); }
     else if (hit && buttons.includes(hit.object)) { dip.buttons = 1; onKey(1); }
   };
   const size = new ResizeObserver(() => requestAnimationFrame(() => { if (!gone) { fit(); draw(); } }));
@@ -411,11 +482,14 @@ export function mountConsole(
   root.addEventListener('click', onClick);
   if (still) draw();
   else {
+    window.addEventListener('pointermove', onMove, { passive: true });
     sight.observe(root);
     raf = requestAnimationFrame(frame);
   }
 
   return {
+    get first() { return first; },
+    set first(i) { first = i; },
     show: (k, cue) => new Promise((done) => {
       act = { k, t: still ? HOLD[k]! : 0, n: 0, cue, done };
       if (still) { cue(CUES[k]!.filter((at) => at <= HOLD[k]!).length); draw(); } // and it stays there
@@ -427,6 +501,7 @@ export function mountConsole(
       size.disconnect();
       sight.disconnect();
       root.removeEventListener('click', onClick);
+      window.removeEventListener('pointermove', onMove);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
       photo.forEach((t) => t.dispose());
       compose.geometry.dispose();

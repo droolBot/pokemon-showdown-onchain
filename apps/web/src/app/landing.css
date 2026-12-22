@@ -1,7 +1,7 @@
 /* ============================================================================
    LANDING (app/page.tsx + components/landing/*), in the game's look (game.css).
    1 hero (Hero.tsx, Handheld.tsx): the title screen, a message window and a red 3D
-     handheld that turns cards into Pokemon, with the three guarantees below.
+     handheld with a hand of real cards behind it, and the three guarantees below.
    2 stage (HeroStage.tsx, desktop): one real card turns in front of a big Poke
      Ball, one chapter per feature. 2b lite: the same chapters as a list (phones,
      reduced motion).
@@ -29,8 +29,8 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
   background: var(--c-surface) padding-box; border: 12px solid transparent; border-image: var(--frame) 24 / 12px stretch;
   image-rendering: pixelated; text-shadow: 0.0834em 0.0834em 0 var(--px-sh);
 }
-/* the name, as a game prints it on its title screen: white letters, a thick outline, a red side */
-.hx-title, .jp-l b, .jp-foot-logo {
+/* the big word behind the card, as a game prints its title: white letters, a thick outline, a red side */
+.jp-l b {
   --o: 0.0834em; color: #fffdf4;
   text-shadow: var(--o) 0 0 #2a2019, calc(var(--o) * -1) 0 0 #2a2019, 0 var(--o) 0 #2a2019, 0 calc(var(--o) * -1) 0 #2a2019,
     var(--o) var(--o) 0 #2a2019, calc(var(--o) * -1) var(--o) 0 #2a2019,
@@ -41,22 +41,20 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
 /* ============================================================================
    1 HERO
    ========================================================================== */
-.hx { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: calc(100svh - var(--jp-nav)); --u: clamp(1px, min((100svh - var(--jp-nav) - 140px) / 384, 45vw / 372), 2.15px); }
+.hx { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: calc(100svh - var(--jp-nav)); --u: clamp(1px, min((100svh - var(--jp-nav) - 132px) / 424, 45vw / 372), 2.15px); }
 .hx-main.jp-pad, .hx-proof { padding-inline: max(clamp(20px, 5vw, 72px), calc((100% - 1640px) / 2)); } /* a wider column than the rest: the console needs it */
 .hx-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: clamp(28px, 4vw, 72px); padding-block: clamp(16px, 2.6vh, 40px); }
 .hx-copy { position: relative; z-index: 1; display: grid; gap: clamp(24px, 3.4vh, 44px); min-width: 0; }
-html:has(.game) .hx-title {
-  display: grid; margin: 0; font: 700 round(down, clamp(48px, min(7.6vw, 14.2svh), 144px), 12px)/1.02 var(--font-display) !important; letter-spacing: 0.0834em !important; color: #fffdf4;
-}
-.hx-title span { color: #ffe14d; }
+html:has(.game) .hx-title { margin: 0; line-height: 0 !important; }
+.hx-title img { width: min(100%, clamp(300px, min(41vw, 76svh), 780px)); height: auto; translate: -1.6% 0; } /* the art is four times its own size, so any width stays even */
 .hx-say { max-width: 620px; padding: 12px 16px 14px; }
 .hx-say p { margin: 0 0 10px; font: 400 18px/1.45 var(--font-ui); color: var(--c-ink); text-wrap: pretty; }
 .hx-say .hx-promise { font: 700 24px/1.2 var(--font-ui); color: var(--c-red-2); }
 .hx-cta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; }
 
-/* ---- the handheld: a 3D model on .hh-shell (handheldScene.ts), 372 x 384 game pixels; its two screens
+/* ---- the handheld: a 3D model on .hh-shell (handheldScene.ts), 372 x 424 game pixels; its two screens
    are elements that the scene lays on the model, and .hh-front is what stands up out of the top one ---- */
-.hh { position: relative; z-index: 0; flex: none; width: calc(var(--u) * 372); height: calc(var(--u) * 384); user-select: none; }
+.hh { position: relative; z-index: 0; flex: none; width: calc(var(--u) * 372); height: calc(var(--u) * 424); user-select: none; }
 .hh::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -128) calc(var(--u) * -134); background: url(/art/game/burst.png) 50% 50% / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
 .hh-shell, .hh-front { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .hh-top, .hh-low {
@@ -114,11 +112,11 @@ html:has(.game) .hx-title {
 .hh-low > p { margin: 0; padding: calc(var(--u) * 7) calc(var(--u) * 9) 0; line-height: calc(var(--u) * 15); }
 .hh-low > p b { font-weight: 400; color: #ffe14d; }
 
-/* no WebGL: the same console as a drawing, its screens at (60,16) and (60,220) */
+/* no WebGL: the same console as a drawing, its screens at (60,16) and (60,220) of its own 360 x 352 */
 .hh.is-flat::before { display: none; }
 .hh.is-flat { background: url(/art/game/handheld.png) 50% 50% / calc(var(--u) * 360) calc(var(--u) * 352) no-repeat; image-rendering: pixelated; }
 .is-flat .hh-top > .hh-ico { position: absolute; left: calc(var(--u) * 72); top: calc(var(--u) * 42); display: block; width: calc(var(--u) * 96); height: calc(var(--u) * 96); }
-.is-flat > :is(.hh-top, .hh-low) { visibility: visible; left: calc(var(--u) * 66); top: calc(var(--u) * 32); } .is-flat > .hh-low { top: calc(var(--u) * 236); }
+.is-flat > :is(.hh-top, .hh-low) { visibility: visible; left: calc(var(--u) * 66); top: calc(var(--u) * 52); } .is-flat > .hh-low { top: calc(var(--u) * 256); }
 
 /* ---- three guarantees, on the title screen's bottom bar ---- */
 .hx-proof {
@@ -231,7 +229,7 @@ html:has(.game) .fm-txt h3 { margin: 0; font: 700 clamp(30px, 3.2vw, 48px)/1 var
    ========================================================================== */
 .jp-foot { color: var(--bar-ink); background: var(--bar); box-shadow: inset 0 4px 0 #43342a; text-shadow: 0.0834em 0.0834em 0 rgb(0 0 0 / 0.5); } /* the same dark as the app's top bar */
 .jp-foot-in { display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(28px, 6vw, 90px); padding-block: clamp(48px, 6vw, 84px) 40px; }
-.jp-foot-logo { margin: 0; max-width: 11ch; font: 700 48px/1.05 var(--font-display); letter-spacing: 0.0834em; }
+.jp-foot-logo { display: block; width: min(100%, 368px); height: auto; margin: 0 0 14px -8px; }
 .jp-foot-tag { margin: 26px 0 20px; font: 400 18px/1.4 var(--font-ui); }
 .jp-foot-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; align-content: start; }
 html:has(.game) .jp-foot-nav h4 { margin: 0 0 8px; font: 700 17px/1 var(--font-ui) !important; color: var(--bar-on); }
@@ -246,6 +244,7 @@ html:has(.game) .jp-foot-nav a:hover { color: var(--bar-on); text-decoration: no
   .hx { --u: min(2px, (100vw - 24px) / 372); }
   .hx-main { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 32px; padding-bottom: 44px; }
   .hx-copy { width: 100%; }
+  .hx-title img { width: min(100%, 58vw); }
   .hx-say { max-width: none; }
   .fm-ch, .fm-ch.is-flip { grid-template-columns: minmax(0, 1fr); }
   .fm-ch.is-flip .fm-media { order: 0; }
@@ -255,7 +254,7 @@ html:has(.game) .jp-foot-nav a:hover { color: var(--bar-on); text-decoration: no
 @media (max-width: 760px) {
   .hx { min-height: 0; }
   .hx-main { padding-inline: 12px; }
-  html:has(.game) .hx-title { font-size: round(down, 15.4vw, 6px) !important; padding-left: 4px; }
+  .hx-title img { width: min(100%, 82vw); }
   .hx-say, .jp-ch-in, .fm-media { border-width: 8px; border-image-width: 8px; }
   .hx-proof { grid-template-columns: minmax(0, 1fr); }
   .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }

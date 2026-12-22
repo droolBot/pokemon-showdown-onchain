@@ -11,13 +11,12 @@ import type { Console3D } from './handheldScene';
  */
 const APPS = [
   { id: 'cards', name: 'Your cards', say: 'Each card is an NFT in your own wallet.' },
-  { id: 'escrow', name: 'Escrow', say: 'Both stakes are locked before the first move.' },
+  { id: 'escrow', name: 'Escrow', say: 'Both stakes are locked before the first move.', after: 'The winner takes both.' },
   { id: 'record', name: 'Battle record', say: 'Every move is saved on Solana.' },
   { id: 'coin', name: 'Launchpad', say: 'Half of a coin\u2019s trading fees buy its card.' },
 ] as const;
-/** the scans on the model: three to look at, the other trainer's stake, and the card the fees buy */
-const PRINTS = ['base1-4', 'base1-58', 'base1-10', 'base1-2', 'base1-6'];
-const NAMES = [['CHARIZARD', '4/102'], ['PIKACHU', '58/102'], ['MEWTWO', '10/102']] as const;
+/** the hand behind the lid, left to right; the middle one goes in first */
+const HAND = ['base1-2', 'swsh7-215', 'base1-15', 'base1-4', 'swsh7-218', 'base1-10', 'sv8-238'];
 /** from the record of a battle played on devnet */
 const MOVES = ['P1 Charizard used Air Slash', 'P2 Mewtwo couldn\u2019t move', 'P1 Charizard used Air Slash', 'P2 Mewtwo fainted', 'P2 sent out Dragonite'];
 
@@ -47,7 +46,8 @@ export function Handheld() {
     (async () => {
       const { mountConsole, CUES } = await import('./handheldScene');
       if (gone) return;
-      const play = async (app: number) => {
+      const play = async (app: number, card?: number) => {
+        if (scene && card !== undefined) scene.first = card;
         const me = ++turn, cue = (i: number) => { if (me === turn && !gone) setAt({ k: app, n: i }); };
         now = app;
         cue(0);
@@ -55,14 +55,15 @@ export function Handheld() {
         else for (const [i, at] of CUES[app]!.entries()) { await wait(at - (CUES[app]![i - 1] ?? 0)); cue(i + 1); }
         if (me !== turn || gone) return;
         scene?.press('pad');
-        void play((app + 1) % APPS.length);
+        void play((app + 1) % APPS.length, scene && app === APPS.length - 1 ? (scene.first + 3) % HAND.length : undefined);
       };
       try {
         scene = mountConsole(
           { root: el, canvas: shell.current!, pop: front.current!, top: top.current!, low: low.current! },
-          PRINTS.map((id) => cardImage(id, 360)),
+          HAND.map((id) => cardImage(id, 480)),
           window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           (step) => void play((now + step + APPS.length) % APPS.length),
+          (card) => void play(0, card),
         );
       } catch { el.classList.add('is-flat', 'is-on'); }
       pick.current = (app) => { scene?.press('buttons'); void play(app); };
@@ -71,17 +72,15 @@ export function Handheld() {
     return () => { gone = true; scene?.dispose(); };
   }, []);
 
-  const app = APPS[k]!, card = NAMES[Math.max(n, 1) - 1] ?? NAMES[2];
+  const app = APPS[k]!, line = 'after' in app && n > 2 ? app.after : app.say;
   return (
     <div className="hh" ref={root}>
       <ul className="sr-only">{APPS.map((a) => <li key={a.id}>{a.name}: {a.say}</li>)}</ul>
       <canvas className="hh-shell" ref={shell} aria-hidden />
       <div className={`hh-top is-${app.id}`} ref={top} aria-hidden>
         <i className="hh-ico" style={{ '--i': k } as React.CSSProperties} />
-        {k === 0 && n > 0 && <><b key={card[0]}>{card[0]}</b><span>{card[1]}</span></>}
         {k === 1 && n === 1 && <><b>YOU</b><span>FOE</span></>}
         {k === 1 && n === 2 && <b className="ok" key="ok">LOCKED</b>}
-        {k === 1 && n > 2 && <b key="won">THE WINNER GETS BOTH</b>}
         {k === 2 && <ol>{MOVES.slice(Math.max(0, Math.min(n, 5) - 3), n).map((m, i) => <li key={Math.max(0, Math.min(n, 5) - 3) + i}>{m}</li>)}</ol>}
         {k === 3 && (n < 9 ? <><b>TRADING FEES</b><i className="hh-bar">{Array.from({ length: 8 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i></> : <b className="ok" key="ok">CARD BOUGHT</b>)}
       </div>
@@ -93,7 +92,7 @@ export function Handheld() {
             </button>
           ))}
         </div>
-        <p aria-hidden><b>{app.name}</b><br /><Typed key={k} text={app.say} /></p>
+        <p aria-hidden><b>{app.name}</b><br /><Typed key={line} text={line} /></p>
       </div>
       <canvas className="hh-front" ref={front} aria-hidden />
     </div>
