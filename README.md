@@ -51,11 +51,12 @@ Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP ·
 - **Wonder Trade** — deposit a card into escrow, get paired with a random trainer, and the escrow **swaps both cNFTs in one transaction**
 - **Full-screen VS experience** — matchmaking shows a Poké-Ball radar screen (your trainer vs a blinking `?` silhouette); when a match locks, a trainer-clash splash slams in with pixel trainer sprites, a giant red **VS**, and the stake on the line
 - **Real-time PvP** — Socket.IO battle rooms, turn timers, reconnect window, signed battle logs; every battle-start failure is reported to *both* players (no silent stalls)
+- **Every battle saved on Solana** — each turn is written in plain words to a public account through a [MagicBlock](https://magicblock.gg) Ephemeral Rollup while you play, then moved back to Solana once the escrow has paid out. The payout never waits for it. [How it works](https://pktcg.vercel.app/docs/battles/battle-record)
 - **Usernames & friends** — claim an @handle tied to your wallet; challenge by name, never by base58
 - **Mobile + Seeker ready** — responsive lobby and Solana Mobile Wallet Adapter support out of the box
 - **Secure RPC** — browser wallet talks to `/api/rpc`; Helius API keys never reach the client bundle
 - **Fast media** — NFT card scans resized to 480 px WebP and Redis-cached by the image proxy (1.4 MB → ~15 KB)
-- **16-bit editorial UI** — Next.js 15, Tailwind, Framer Motion, hand-tuned `globals.css`
+- **Retro game UI** — battles drawn as one 240×160 game screen, with our own pixel font, windows and HP bars, on Next.js 15
 
 ---
 
@@ -121,6 +122,7 @@ pokemon-cnft-battler/
 │   ├── repositories/        # Parameterized Postgres access layer
 │   ├── server-kit/          # Env config (zod), pg, redis, JWT, SIWS, metrics
 │   └── settlement/          # Ledger, fees, idempotent settlement
+├── programs/battle-record/   # Solana program that keeps every battle, turn by turn
 ├── db/schema.sql            # Full Postgres schema (idempotent)
 ├── docker-compose.yml       # Postgres + Redis + web + battle-service
 └── docs/                    # Deployment, security, risks, discovery notes
@@ -142,6 +144,7 @@ pokemon-cnft-battler/
 | Realtime | Socket.IO, dedicated `battle-service` process |
 | Battle sim | `@pkmn/sim` (`gen9customgame`) |
 | Chain data | Helius DAS + JSON-RPC (server-side only) |
+| Battle record | Anchor program on Solana devnet, written through a MagicBlock Ephemeral Rollup |
 | Database | PostgreSQL 16 (Neon / Docker / embedded dev) |
 | Cache / queues | Redis 7 (Upstash / Docker / in-memory fallback on Vercel) |
 | Auth | JWT sessions, SIWS signature verification |
