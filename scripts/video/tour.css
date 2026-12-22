@@ -8,7 +8,7 @@ body.tour .app { top: 0; }
 /* today's nav */
 .tn-links { gap: 4px; font-size: 13px; }
 .tn-links a { padding: 7px 10px; }
-.tn-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--shu); color: #fbf3ea; font: 600 14px var(--m); }
+.tn-av { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #6f5338; background: var(--shu); color: #fff; font: 700 16px var(--m); }
 
 /* ---- faucet ---- */
 .tf-sc { display: grid; place-items: start center; padding-top: 70px; }
@@ -66,22 +66,26 @@ body.tour .app { top: 0; }
 .tw-find .b { display: flex; align-items: center; gap: 9px; }
 .tw-find .spin { border-color: rgba(255, 255, 255, 0.35); border-top-color: #fff; }
 .tw-found { font: 400 14px var(--g); color: var(--text); }
-.tw-field { position: absolute; left: 40px; right: 40px; top: 20px; height: 470px; border-radius: 12px; overflow: hidden;
-  background: linear-gradient(180deg, #e9e1cd 0%, #ece6d8 55%, #dfd3b8 100%); border: 1px solid var(--line); }
-.tw-pad { position: absolute; width: 330px; height: 70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(120, 140, 80, 0.45), rgba(120, 140, 80, 0.12) 70%, transparent); }
-.tw-pad.foe { right: 140px; top: 225px; } .tw-pad.me { left: 110px; bottom: 30px; }
-.tw-foe, .tw-me { position: absolute; image-rendering: pixelated; }
-.tw-foe { right: 175px; top: 40px; width: 250px; height: 250px; }
-.tw-me { left: 150px; bottom: 20px; width: 270px; height: 270px; }
-.tw-hp { position: absolute; width: 300px; padding: 12px 16px 14px; border-radius: 10px; background: rgba(248, 244, 236, 0.94); border: 1px solid var(--line2); box-shadow: var(--e2); }
-.tw-hp b { font: 600 18px var(--m); color: var(--ink); } .tw-hp small { float: right; font: 500 13px var(--g); color: var(--mute); margin-top: 4px; }
-.tw-hp .bar-x { margin-top: 8px; } .tw-hp .bar-x i { width: 100%; background: linear-gradient(90deg, #3c6a4a, #5d9a6b); }
-.tw-hp.foe { left: 60px; top: 50px; } .tw-hp.me { right: 70px; bottom: 50px; }
-.tw-win { position: absolute; left: 50%; top: 150px; width: 360px; margin-left: -180px; display: grid; justify-items: center; gap: 6px; padding: 22px 40px; border-radius: 14px; background: var(--sheet); box-shadow: var(--e3); }
-.tw-win b { font: 700 38px var(--m); color: var(--shu); } .tw-win small { font: 500 15px var(--g); color: var(--text); }
-.tw-log { position: absolute; left: 40px; right: 40px; top: 506px; display: grid; font: 500 16px var(--g); color: var(--ink); }
-.tw-log > span { grid-area: 1 / 1; }
-.tw-moves { position: absolute; left: 40px; right: 40px; top: 548px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.mv { display: grid; gap: 4px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line2); background: var(--sheet); font: 600 17px var(--m); color: var(--ink); box-shadow: var(--e2); }
-.mv small { font: 500 12px var(--g); color: var(--mute); }
-.mv.el { border-color: rgba(196, 150, 20, 0.55); background: #fbf3d8; }
+/* the battle, at four screen pixels to a game pixel (battle.css) */
+.tw-screen { --u: 4px; position: absolute; left: 160px; top: 54px; width: 960px; height: 640px; overflow: hidden; font: 400 48px/1 var(--m); color: #3a3038; text-shadow: 4px 4px 0 #d8d0b8;
+  background: url(../../apps/web/public/art/game/bg-meadow.png) 0 0 / 960px 448px no-repeat #2a2019; image-rendering: pixelated; box-shadow: 0 0 0 4px #2a2019, 0 0 0 12px #8a6a4a, 0 0 0 16px #2a2019; }
+.tw-pad { position: absolute; width: 512px; height: 128px; background: url(../../apps/web/public/art/game/pad-meadow.png) 0 0 / 100% 100%; }
+.tw-pad.foe { left: 448px; top: 180px; } .tw-pad.me { left: 0; top: 368px; }
+.tw-foe, .tw-me { position: absolute; width: 288px; height: 288px; object-fit: contain; object-position: 50% 100%; }
+.tw-foe { left: 560px; top: -24px; } .tw-me { left: 50px; top: 106px; width: 420px; height: 420px; }
+.tw-bolt { position: absolute; left: 596px; top: 0; width: 216px; height: 264px; background: #ffe14d; opacity: 0; clip-path: polygon(44% 0, 78% 0, 58% 34%, 88% 34%, 34% 100%, 48% 54%, 16% 54%); filter: drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff); }
+.tw-hp.tw-hp { position: absolute; padding: 0; border: 0; box-shadow: none; background: 0 0 / 100% 100% no-repeat; }
+.tw-hp.foe { left: 32px; top: 56px; width: 440px; height: 124px; background-image: url(../../apps/web/public/art/game/box-foe.png); }
+.tw-hp.me { left: 480px; top: 280px; width: 456px; height: 164px; background-image: url(../../apps/web/public/art/game/box-mine.png); }
+.tw-hp b, .tw-hp small { position: absolute; top: 10px; font: 400 48px/1 var(--m); }
+.tw-hp b { left: 24px; } .tw-hp.me b { left: 48px; } .tw-hp small { right: 44px; } .tw-hp.me small { right: 20px; }
+.tw-bar { position: absolute; right: 44px; top: 64px; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; background: #4a3d33; font: 700 28px/1 var(--m); color: #ffb43c; text-shadow: none; }
+.tw-hp.me .tw-bar { right: 20px; top: 66px; }
+.tw-bar s { display: block; width: 232px; height: 16px; padding: 2px; background: #2a211b; box-shadow: inset 0 0 0 2px #fff; }
+.tw-bar i { display: block; height: 100%; background: linear-gradient(#7cf0a0 50%, #38c868 0); transform-origin: 0 50%; }
+.tw-log, .tw-moves { position: absolute; bottom: 0; height: 192px; border: 24px solid transparent; border-image: url(../../apps/web/public/art/game/frame.png) 24 / 24px stretch; background: #fffdf4 padding-box; }
+.tw-log { left: 0; right: 0; display: grid; padding: 8px 20px; line-height: 64px; } .tw-log > span { grid-area: 1 / 1; }
+.tw-moves { right: 0; width: 560px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 8px 0 8px 12px; }
+.mv.mv { display: block; padding: 0; border: 0; box-shadow: none; background: none; font: 400 36px/1 var(--m); color: #3a3038; text-shadow: 3px 3px 0 #d8d0b8; }
+.tw-win { position: absolute; left: 50%; top: 120px; width: 520px; margin-left: -260px; display: grid; justify-items: center; gap: 10px; padding: 30px 40px 34px; background: var(--sheet); }
+.tw-win b { font: 700 72px/1 var(--m); color: var(--shu); } .tw-win small { font: 400 32px/1.1 var(--g); color: var(--text); text-shadow: none; }

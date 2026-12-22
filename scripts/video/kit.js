@@ -11,9 +11,9 @@ const tcg = (id, hi = true) => { const i = id.indexOf('-'); return `https://imag
 const spr = (name, back = false) => `https://play.pokemonshowdown.com/sprites/gen5${back ? '-back' : ''}/${name}.png`;
 const card = (id, cls = '', hi = true) => `<img class="card ${cls}" src="${tcg(id, hi)}" alt="">`;
 const SEARCH = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-const NAV = ['Launch', 'Launches', 'Pokédex', 'Collection', 'Market', 'Team', 'Battle', 'Friends', 'Add Card', 'Settings'];
+const NAV = { Dashboard: [], Play: ['Battle', 'Team', 'Friends'], Cards: ['Pokédex', 'Market', 'Collection'], Launchpad: ['Launch', 'Launches'], Docs: [] };
 const WHO = '<span class="chip net">Devnet</span><span class="chip">2.41 SOL</span><span class="chip">@ash</span>';
-const nav = (on, who = WHO) => `<header class="nav"><span class="brand"><img src="${ART}mark.webp" alt="">Pokémon Showdown <b>Onchain</b></span><nav class="links">${NAV.map((n) => `<a${n === on ? ' class="on"' : ''}>${n}</a>`).join('')}</nav><span class="who">${who}</span></header>`;
+const nav = (on, who = WHO) => `<header class="nav"><span class="brand"><img src="${ART}game/ball.png" alt="">Pokémon Showdown <b>Onchain</b></span><nav class="links">${Object.entries(NAV).map(([n, pages]) => `<a${pages.includes(on) ? ' class="on"' : ''}>${n}</a>`).join('')}</nav><span class="who">${who}</span></header>`;
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 const CX = 960, CY = 520;                 // where the camera puts its focus on the stage
@@ -81,14 +81,14 @@ function caption(tl, t, text, d = 2.2) {
   tl.fromTo(el, { autoAlpha: 0, y: 14, clipPath: 'inset(0% 100% 0% 0%)' }, { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'power3.out', immediateRender: false }, t)
     .to(el, { autoAlpha: 0, y: -8, duration: 0.3, ease: 'power2.in' }, t + d);
 }
-/** a red brush ring painted round point p (in parent's coordinates) */
+/** a red box drawn round point p (in parent's coordinates) */
 function ring(tl, t, parent, p, size, hold = 1.8) {
-  const r = Object.assign(document.createElement('img'), { className: 'ring', src: `${ART}ring.webp`, alt: '' });
+  const r = Object.assign(document.createElement('i'), { className: 'ring' });
   parent.append(r);
   gsap.set(r, { width: size, height: size, x: p.x - size / 2, y: p.y - size / 2 });
   tl.set(r, { autoAlpha: 1, '--p': -10 }, t).to(r, { '--p': 372, duration: 0.75, ease: 'power2.inOut' }, t).to(r, { autoAlpha: 0, duration: 0.35 }, t + hold);
 }
-/** a hanko seal stamped down */
+/** a label stamped down */
 const stamp = (tl, t, el, rot = -8) => tl.fromTo(el, { autoAlpha: 0, scale: 1.9, rotation: rot - 14 }, { autoAlpha: 1, scale: 1, rotation: rot, duration: 0.3, ease: 'power4.in', immediateRender: false }, t);
 /** switch pages inside the window */
 function go(tl, t, from, to, title) {
@@ -115,9 +115,9 @@ function through(tl, t, p, d = 0.75) {
 }
 
 function intro(tl, sc) {
-  tl.set('.t-enso', { '--p': -10 }, 0).set('.t-k span', { '--r': -25 }, 0).set(['.t-name', '.t-line'], { autoAlpha: 0, y: 18 }, 0)
-    .to('.t-enso', { '--p': 372, duration: 0.95, ease: 'power2.inOut' }, 0.05)
-    .to('.t-k span', { '--r': 130, duration: 0.45, ease: 'power1.inOut', stagger: 0.25 }, 0.2)
+  tl.set('.t-ball', { y: -760, rotation: -200 }, 0).set('.t-mon', { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 90%' }, 0).set(['.t-name', '.t-line'], { autoAlpha: 0, y: 18 }, 0)
+    .to('.t-ball', { y: 0, rotation: 0, duration: 0.55, ease: 'bounce.out' }, 0.05)
+    .to('.t-mon', { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.7)' }, 0.62)
     .to('.t-name', { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 0.45)
     .to('.t-line', { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 0.6)
     .to('.t', { autoAlpha: 0, y: -150, duration: 0.45, ease: 'power2.in' }, 2.0);
@@ -137,16 +137,13 @@ async function boot() {
   const sc = SCENES[key];
   STAGE = $('#stage'); CAM = $('.cam'); WIN = $('.win'); CUR = $('.cur'); TAP = $('.tap'); TTL = $('.ttl');
   if (TOUR) document.body.classList.add('tour');
-  $('.t-k').innerHTML = [...(sc.kanji ?? '')].map((c) => `<span>${c}</span>`).join('');
+  if (sc.mon) $('.t-mon').src = spr(sc.mon);
   $('.t-name').textContent = sc.name ?? '';
   $('.t-line').textContent = sc.line ?? '';
   $('.app').innerHTML = sc.app();
   $('.fx').innerHTML = sc.fx?.() ?? '';
   TTL.textContent = sc.title ?? '';
-  // fonts: Google serves the Japanese faces in unicode-range slices, so ask for every glyph on the stage
-  const text = STAGE.innerText + (sc.kanji ?? '');
-  await Promise.all([document.fonts.load(`400 20px "Potta One"`, text)]
-    .concat(['400', '500', '700'].map((w) => document.fonts.load(`${w} 20px "Zen Kaku Gothic New"`, text))));
+  await Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 24px "Tall Grass"`)));
   await document.fonts.ready;
   const tl = gsap.timeline({ paused: true });
   gsap.set(CAM, { autoAlpha: 0 });
@@ -165,7 +162,6 @@ async function boot() {
     outro(tl, end + 0.05, len);
   }
   await Promise.all($$('img').map(loaded));
-  await Promise.all(['washi', 'ring'].map((f) => { const i = new Image(); i.src = `${ART}${f}.webp`; return i.decode().catch(() => {}); }));
   window.__seek = (t) => { tl.seek(t, false); return new Promise((r) => { requestAnimationFrame(() => r(1)); setTimeout(() => r(1), 80); }); };
   window.__len = len;
   window.__caps = CAPS.sort((x, y) => x.t - y.t);

@@ -15,21 +15,21 @@ import FILMS from './films.json';
  */
 
 /** Bump when scripts/video re-renders the films: the files are cached for a year under this version. */
-const V = 6; // never reuse a number: 3 was the rejected blue renders, cached in some browsers
+const V = 7; // never reuse a number: 3 was the rejected blue renders, cached in some browsers
 
 type Key = keyof typeof FILMS;
-const LIST: { id: Key; kanji: string; name: string; desc: string; href: string; cta: string }[] = [
-  { id: 'friends', kanji: '勝負', name: 'Win their card', href: '/friends', cta: 'Challenge a friend',
+const LIST: { id: Key; name: string; desc: string; href: string; cta: string }[] = [
+  { id: 'friends', name: 'Win their card', href: '/friends', cta: 'Challenge a friend',
     desc: 'Challenge a friend and put a real card on the line.' },
-  { id: 'wonder', kanji: '交換', name: 'Wonder Trade', href: '/battle', cta: 'Try Wonder Trade',
+  { id: 'wonder', name: 'Wonder Trade', href: '/battle', cta: 'Try Wonder Trade',
     desc: 'Send one of your cards in and get another trainer’s card back.' },
-  { id: 'launches', kanji: '銘柄', name: 'Coins that buy cards', href: '/markets', cta: 'See the coins',
+  { id: 'launches', name: 'Coins that buy cards', href: '/markets', cta: 'See the coins',
     desc: 'Launch a Pokémon coin. Anyone can check its card reserve.' },
-  { id: 'lab', kanji: '実験', name: 'Launch lab', href: '/launch-lab', cta: 'Open the lab',
+  { id: 'lab', name: 'Launch lab', href: '/launch-lab', cta: 'Open the lab',
     desc: 'From reserves and collateral to gacha pulls and raffles.' },
-  { id: 'team', kanji: '編成', name: 'Your cards fight', href: '/team', cta: 'Build your team',
+  { id: 'team', name: 'Your cards fight', href: '/team', cta: 'Build your team',
     desc: 'Every card in your wallet is a fighter.' },
-  { id: 'pokedex', kanji: '図鑑', name: 'Pokédex', href: '/pokedex', cta: 'Open the Pokédex',
+  { id: 'pokedex', name: 'Pokédex', href: '/pokedex', cta: 'Open the Pokédex',
     desc: 'Every official card since 1999, over 20,000 of them. Look one up before you buy, battle or bet it.' },
 ];
 
@@ -41,7 +41,7 @@ export function FeatureFilms() {
   );
 }
 
-function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[number] & { flip: boolean }) {
+function Film({ id: k, name, desc, href, cta, flip }: (typeof LIST)[number] & { flip: boolean }) {
   const { len, steps } = FILMS[k];
   const video = useRef<HTMLVideoElement>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -105,17 +105,19 @@ function Film({ id: k, kanji, name, desc, href, cta, flip }: (typeof LIST)[numbe
         <button type="button" className="fm-toggle" onClick={toggle} aria-label={`${paused ? 'Play' : 'Pause'} the ${name} film`} />
       </div>
       <div className="fm-txt">
-        <div className="fm-title">
-          <span className="fm-seal" lang="ja" aria-hidden>{kanji}</span>
-          <h3>{name}</h3>
-        </div>
+        <h3>{name}</h3>
         <p className="fm-lede">{desc}</p>
         <ol ref={list} className="fm-steps" aria-label={`What the ${name} film shows`}>
           {steps.map((s) => (
             <li key={s.t}><button type="button" onClick={() => jump(s.t)}>{s.text}</button></li>
           ))}
         </ol>
-        <Link href={href} className="jp-btn">{cta}</Link>
+        {k === 'pokedex' && (
+          <form className="fm-search" action="/pokedex#search" role="search">
+            <input className="input" name="q" type="search" placeholder="Search 20,000+ cards" aria-label="Search 20,000+ Pokémon cards" maxLength={60} />
+          </form>
+        )}
+        <Link href={href} className="btn">{cta}</Link>
       </div>
     </article>
   );

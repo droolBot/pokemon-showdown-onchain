@@ -1,5 +1,5 @@
 /* The six feature films for the landing's "Also inside" section. Each scene has:
-   kanji / name / line for the title card, title for the window tab, app() = the recreated screens
+   mon / name / line for the title card, title for the window tab, app() = the recreated screens
    (1280×800, mirroring the real pages), fx() = the full-frame shot of what happens underneath,
    and build(tl), which lays out the cursor flow and returns the time its last shot ends.
    Card art is the real scan from pokemontcg.io; sprites are Showdown's gen 5 set, as in the app. */
@@ -18,7 +18,7 @@ function walk(seed, n, w, h, up = 0.62) {
   return `M${out.join(' L')}`;
 }
 
-/* ============================== 図鑑 Pokédex ============================== */
+/* ============================== Pokédex ============================== */
 const DX_REEL = ['base1-15', 'base1-10', 'base1-16', 'base1-1', 'base1-6', 'base1-14', 'base1-2', 'base1-4', 'base1-12'];
 const DX_GRID = [
   ['base1-4', 'Charizard', 'Base', 'Rare Holo'], ['base4-4', 'Charizard', 'Base Set 2', 'Rare Holo'], ['base5-4', 'Dark Charizard', 'Team Rocket', 'Rare Holo'],
@@ -34,7 +34,7 @@ const DX_WALL = (() => {
 
 SCENES.pokedex = {
   poster: 12.2,
-  kanji: '図鑑', name: 'Pokédex', title: 'Pokédex', line: 'Every official card, searchable, with the real scan.',
+  mon: 'porygon', name: 'Pokédex', title: 'Pokédex', line: 'Every official card, searchable, with the real scan.',
   app: () => `${nav('Pokédex')}
 <section class="pg p1"><div class="sc">
   <div class="dx-hero"><h1 class="dx-title">POKÉDEX</h1>
@@ -98,7 +98,7 @@ SCENES.pokedex = {
   },
 };
 
-/* ============================== 編成 Team ============================== */
+/* ============================== Team ============================== */
 const TM = [
   ['base1-1', 'Alakazam', 'alakazam', 'Psychic'], ['base1-2', 'Blastoise', 'blastoise', 'Water'], ['base1-3', 'Chansey', 'chansey', 'Normal'],
   ['base1-4', 'Charizard', 'charizard', 'Fire'], ['base1-5', 'Clefairy', 'clefairy', 'Fairy'], ['base1-6', 'Gyarados', 'gyarados', 'Water'],
@@ -109,7 +109,7 @@ const TM_PICK = [3, 1, 5, 8, 10, 11]; // Charizard, Blastoise, Gyarados, Mewtwo,
 
 SCENES.team = {
   poster: 12.6,
-  kanji: '編成', name: 'Your cards fight', title: 'Team', line: 'Every card you own fights as its Pokémon.',
+  mon: 'charizard', name: 'Your cards fight', title: 'Team', line: 'Every card you own fights as its Pokémon.',
   app: () => `${nav('Team')}
 <section class="pg p1"><div class="sc">
   <div class="tm-head"><div><h1 class="h">Team</h1><p class="lede">Pick up to six of your cards. Each one fights as its Pokémon.</p>
@@ -119,7 +119,7 @@ SCENES.team = {
   <div class="party">${TM_PICK.map((k, i) => `<div class="slot"><span class="slot-f"></span><span class="n">${i + 1}</span><img src="${spr(TM[k][2])}" alt=""></div>`).join('')}</div>
   <div class="tm-grid">${TM.map(([id, n, , ty]) => `<div class="tile">${card(id)}<b>${n}</b><small>Lv 50 · ${ty}</small><span class="tile-sel"></span><span class="ribbon">In team</span></div>`).join('')}</div>
 </div></section>`,
-  fx: () => `<img class="cf-sun" src="${ART}sun.webp" alt=""><div class="cf-card">${card('base1-4')}</div><img class="cf-spr" src="${spr('charizard')}" alt="">
+  fx: () => `<img class="cf-sun" src="${ART}game/burst.png" alt=""><div class="cf-card">${card('base1-4')}</div><img class="cf-spr" src="${spr('charizard')}" alt="">
 <div class="cf-sheet"><h3>Charizard</h3><small>Lv 50 · Fire / Flying</small><ul><li>Flamethrower</li><li>Air Slash</li><li>Dragon Pulse</li><li>Roost</li></ul></div>
 <div class="cf-party">${TM_PICK.map((k) => `<span><img src="${spr(TM[k][2])}" alt=""></span>`).join('')}</div>`,
   build(tl) {
@@ -169,12 +169,12 @@ SCENES.team = {
   },
 };
 
-/* ============================== 仲間 Friends ============================== */
+/* ============================== Friends ============================== */
 const FR = [['G', '@gary', '7xKX…9fQ2', 1312, '#2c4f86'], ['M', '@misty', '4mQe…tV1a', 1240, '#3c6a4a'], ['B', '@brock', '9pLd…Ze7c', 1180, '#8a5a2b']];
 
 SCENES.friends = {
   poster: 13.2,
-  kanji: '勝負', name: 'Win their card', title: 'Friends', line: 'Put a card on the line. The winner keeps both.',
+  mon: 'machamp', name: 'Win their card', title: 'Friends', line: 'Put a card on the line. The winner keeps both.',
   app: () => `${nav('Friends')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Friends</h1><p class="lede">Add trainers by username or wallet address and challenge them in a tap. Each friend is shown by their username.</p>
@@ -201,10 +201,10 @@ SCENES.friends = {
       <p class="ch-wait"><span class="spin"></span>Waiting for @gary to accept…</p></div>
   </div>
 </div></section>`,
-  fx: () => `<img class="es-enso" src="${ART}enso.webp" alt=""><span class="es-lbl">Escrow</span>
+  fx: () => `<img class="es-ball" src="${ART}game/ball-xl.png" alt=""><span class="es-lbl">Escrow</span>
 <div class="es-c l">${card('base1-4')}</div><div class="es-c r">${card('base1-2')}</div>
 <b class="es-n l">@ash</b><b class="es-n r">@gary</b>
-<img class="es-slash" src="${ART}slash.webp" alt=""><span class="seal es-seal">預</span><span class="seal es-win">勝</span>`,
+<i class="es-slash"></i><span class="seal es-seal">Locked</span><span class="seal es-win">Won</span>`,
   build(tl) {
     const inp = $('.fr-in'), q = $('.fr-in .q'), ph = $('.fr-in .ph'), caret = $('.fr-in .caret');
     const nrow = $('.fr-row.new'), chal = pt(nrow.querySelector('.btn.shu')); // measured before the row collapses
@@ -245,7 +245,7 @@ SCENES.friends = {
       .to('.spin', { rotation: 720, duration: 1.6, ease: 'none' }, tc + 0.25);
     // through the staked card: escrow, the match, the payout
     const G = through(tl, tc + 1.0, P.c0) + 0.1;
-    place('.es-enso', 960, 470); place('.es-lbl', 960, 745); place('.es-c.l', 560, 470, { rotation: -3 }); place('.es-c.r', 1360, 470, { rotation: 3 });
+    place('.es-ball', 960, 470); place('.es-lbl', 960, 745); place('.es-c.l', 560, 470, { rotation: -3 }); place('.es-c.r', 1360, 470, { rotation: 3 });
     place('.es-n.l', 560, 722); place('.es-n.r', 1360, 722); place('.es-slash', 960, 470); place('.es-seal', 1150, 285); place('.es-win', 750, 262);
     tl.fromTo('.es-c.l', { autoAlpha: 0, x: 420 }, { autoAlpha: 1, x: 560, duration: 0.6, ease: 'power3.out' }, G - 0.3)
       .fromTo('.es-c.r', { autoAlpha: 0, x: 1500 }, { autoAlpha: 1, x: 1360, duration: 0.6, ease: 'power3.out' }, G - 0.3)
@@ -254,7 +254,7 @@ SCENES.friends = {
     const V = G + 0.8;
     tl.to('.es-c.l', { x: 905, y: 470, scale: 0.52, rotation: -7, duration: 0.7, ease: 'power3.inOut' }, V)
       .to('.es-c.r', { x: 1015, y: 470, scale: 0.52, rotation: 7, duration: 0.7, ease: 'power3.inOut' }, V)
-      .set('.es-enso', { autoAlpha: 1, '--p': -10 }, V + 0.35).to('.es-enso', { '--p': 372, duration: 0.8, ease: 'power2.inOut' }, V + 0.35)
+      .fromTo('.es-ball', { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, V + 0.35)
       .to('.es-lbl', { autoAlpha: 1, duration: 0.4 }, V + 0.9);
     stamp(tl, V + 1.05, '.es-seal', 8);
     const M = V + 1.75;
@@ -264,7 +264,7 @@ SCENES.friends = {
     stamp(tl, M + 0.6, '.es-win', -8);
     tl.to('.es-c.l', { x: 520, y: 460, scale: 1, rotation: -5, duration: 0.7, ease: 'power3.inOut' }, M + 0.9)
       .to('.es-c.r', { x: 600, y: 485, scale: 1, rotation: 6, duration: 0.7, ease: 'power3.inOut' }, M + 0.96)
-      .to(['.es-enso', '.es-lbl', '.es-seal'], { autoAlpha: 0, duration: 0.4 }, M + 0.9)
+      .to(['.es-ball', '.es-lbl', '.es-seal'], { autoAlpha: 0, duration: 0.4 }, M + 0.9)
       .to('.es-n.r', { autoAlpha: 0.3, duration: 0.4 }, M + 0.9);
     caption(tl, M + 0.45, 'The winner takes both.', 1.9);
     tl.to('.fx', { autoAlpha: 0, duration: 0.45 }, M + 2.45);
@@ -272,12 +272,12 @@ SCENES.friends = {
   },
 };
 
-/* ============================== 交換 Wonder Trade ============================== */
+/* ============================== Wonder Trade ============================== */
 const WT_MINE = ['base1-6', 'base1-58', 'base3-5', 'base1-15'];
 
 SCENES.wonder = {
   poster: 11.6,
-  kanji: '交換', name: 'Wonder Trade', title: 'Battle', line: 'Send in a card. Get another trainer’s card back.',
+  mon: 'gengar', name: 'Wonder Trade', title: 'Battle', line: 'Send in a card. Get another trainer’s card back.',
   app: () => `${nav('Battle')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Arena</h1><p class="lede">Stake SOL or a card. Play a random trainer, or challenge one you pick.</p>
@@ -289,9 +289,9 @@ SCENES.wonder = {
     <p class="ch-wait wt-wait"><span class="spin"></span>Waiting for another trainer to join…</p>
   </div>
 </div></section>`,
-  fx: () => `<img class="es-enso" src="${ART}enso.webp" alt=""><span class="es-lbl">Escrow</span>
+  fx: () => `<img class="es-ball" src="${ART}game/ball-xl.png" alt=""><span class="es-lbl">Escrow</span>
 <div class="es-c wt-mine">${card('base1-6')}</div>
-<div class="es-c wt-theirs"><div class="wt-flip">${card('base1-2')}<div class="wt-back"><img src="${ART}mark.webp" alt=""></div><span class="glare"></span></div></div>
+<div class="es-c wt-theirs"><div class="wt-flip">${card('base1-2')}<div class="wt-back"><img src="${ART}game/ball.png" alt=""></div><span class="glare"></span></div></div>
 <b class="es-n wt-n1">@ash</b><b class="es-n wt-n2">@misty</b>`,
   build(tl) {
     const pick = $$('.wt-cards .ch-c');
@@ -309,7 +309,7 @@ SCENES.wonder = {
     caption(tl, tc + 0.3, 'It waits in escrow for another trainer.', 1.9);
     // through the card: the blind swap
     const G = through(tl, tc + 1.3, pt(pick[0])) + 0.1;
-    place('.es-enso', 960, 470); place('.es-lbl', 960, 745);
+    place('.es-ball', 960, 470); place('.es-lbl', 960, 745);
     place('.wt-mine', 560, 470, { rotation: -3 }); place('.wt-theirs', 1360, 470, { rotation: 3 });
     place('.wt-n1', 560, 722); place('.wt-n2', 1360, 722);
     tl.fromTo('.wt-mine', { autoAlpha: 0, x: 420 }, { autoAlpha: 1, x: 560, duration: 0.6, ease: 'power3.out' }, G - 0.3)
@@ -319,13 +319,13 @@ SCENES.wonder = {
     const V = G + 0.8;
     tl.to('.wt-mine', { x: 905, y: 470, scale: 0.52, rotation: -7, duration: 0.7, ease: 'power3.inOut' }, V)
       .to('.wt-theirs', { x: 1015, y: 470, scale: 0.52, rotation: 7, duration: 0.7, ease: 'power3.inOut' }, V)
-      .set('.es-enso', { autoAlpha: 1, '--p': -10 }, V + 0.35).to('.es-enso', { '--p': 372, duration: 0.8, ease: 'power2.inOut' }, V + 0.35)
+      .fromTo('.es-ball', { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, V + 0.35)
       .to('.es-lbl', { autoAlpha: 1, duration: 0.4 }, V + 0.9);
     // the swap: yours goes to them, theirs comes to you and turns over
     const M = V + 1.6;
     tl.to('.wt-mine', { x: 1360, y: 470, scale: 1, rotation: 4, duration: 0.8, ease: 'power3.inOut' }, M)
       .to('.wt-theirs', { x: 560, y: 470, scale: 1, rotation: -3, duration: 0.8, ease: 'power3.inOut' }, M)
-      .to(['.es-enso', '.es-lbl'], { autoAlpha: 0, duration: 0.4 }, M + 0.2)
+      .to(['.es-ball', '.es-lbl'], { autoAlpha: 0, duration: 0.4 }, M + 0.2)
       .to('.wt-mine', { autoAlpha: 0.35, duration: 0.5 }, M + 0.8)
       .to('.wt-flip', { scaleX: 0, duration: 0.22, ease: 'power2.in' }, M + 1.0)
       .set('.wt-back', { autoAlpha: 0 }, M + 1.22)
@@ -338,7 +338,7 @@ SCENES.wonder = {
   },
 };
 
-/* ============================== 銘柄 Launches ============================== */
+/* ============================== Launches ============================== */
 const COINS = [
   ['base1-4', 'Charizard Coin', 'CHAR', '0.0000521', '52.1 SOL', '18.6 SOL', 0.64], ['swsh7-215', 'Umbreon Night', 'UMBR', '0.0000466', '46.6 SOL', '15.8 SOL', 0.58],
   ['base1-58', 'Pika Pika', 'PIKA', '0.0000314', '31.4 SOL', '9.2 SOL', 0.41], ['base1-10', 'Mewtwo Strikes', 'MEWT', '0.0000287', '28.7 SOL', '6.1 SOL', 0.37],
@@ -353,7 +353,7 @@ const FF_Y = [384, 472, 560, 648];
 
 SCENES.launches = {
   poster: 10.3,
-  kanji: '銘柄', name: 'Coins that buy cards', title: 'Markets', line: 'Half of every trading fee buys the coin’s real card.',
+  mon: 'meowth', name: 'Coins that buy cards', title: 'Markets', line: 'Half of every trading fee buys the coin’s real card.',
   app: () => `${nav('Launches')}
 <section class="pg p1"><div class="sc">
   <div class="padtabs">${['Markets', 'Quote', 'Launch', 'Rewards', 'Portfolio', 'Stats', 'Docs', 'Security'].map((n, i) => `<a${i ? '' : ' class="on"'}>${n}</a>`).join('')}</div>
@@ -383,11 +383,11 @@ SCENES.launches = {
 </div></section>`,
   fx: () => `<svg class="ff-guides" viewBox="0 0 1920 1080">${'<path pathLength="1"/>'.repeat(6)}</svg><b class="ff-head">Trades on $CHAR</b>
 ${FF.map(([s, n]) => `<div class="ff-chip"><b class="${s}">${s === 'buy' ? 'Buy' : 'Sell'}</b><span>${n} $CHAR</span><em>fee</em></div>`).join('')}
-<div class="ff-node"><img src="${ART}enso.webp" alt="">Fee</div>
+<div class="ff-node">Fee</div>
 <div class="ff-box ff-plat"><b>Platform</b><small>the other half</small></div>
 <div class="ff-jar"><div class="tube"><i></i></div><b>Card reserve</b><small>half of every fee</small></div>
 <div class="ff-shelf"><div class="ff-row">${card('sv3pt5-6', '', false)}${card('sv3pt5-199', '', false)}<span class="ff-slot"></span></div><small><b class="ff-held">2</b> cards held by the reserve</small></div>
-<b class="ff-lbl">Charizard ex · 0.30 SOL</b><div class="ff-card">${card('sv3pt5-199')}<span class="seal">買</span></div>
+<b class="ff-lbl">Charizard ex · 0.30 SOL</b><div class="ff-card">${card('sv3pt5-199')}<span class="seal">Bought</span></div>
 ${range(0, 11).map(() => '<span class="gold"></span>').join('')}`,
   build(tl) {
     const rows = $$('.p1 .tr:not(.th)'), sparks = $$('.spark path'), curves = $$('.curve s');
@@ -446,7 +446,7 @@ ${range(0, 11).map(() => '<span class="gold"></span>').join('')}`,
         .to(c, { keyframes: [{ x: tubeX, y: tube.top - 30, duration: 0.3, ease: 'power2.out' }, { y: lvl, duration: 0.25, ease: 'power2.in' }] }, t + 0.66)
         .set(c, { autoAlpha: 0 }, t + 1.22)
         .to(liq, { scaleY: fill[k + 1], duration: 0.3, ease: 'power2.out' }, t + 1.2)
-        .fromTo('.ff-node img', { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, t + 0.62);
+        .fromTo('.ff-node', { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, t + 0.62);
     }
     caption(tl, G + 0.1, 'Every trade pays a fee.', 1.5);
     caption(tl, G + 1.75, 'Half of it fills the card reserve.', 1.35);
@@ -463,7 +463,7 @@ ${range(0, 11).map(() => '<span class="gold"></span>').join('')}`,
   },
 };
 
-/* ============================== 実験 Launch lab ============================== */
+/* ============================== Launch lab ============================== */
 const LAB = [
   ['Launch ↔ card', [
     ['Card reserve (fees auto-buy a card)', 'A normal token themed on a Pokémon. 50% of its trading fees auto-buy that Pokémon’s card into a locked reserve.'],
@@ -485,11 +485,11 @@ const LAB = [
   ['Paired', [['NFT-paired memecoin', 'A real card backs the token. Holders can win it at graduation or earn a fee share.']]],
   ['Raffle', [['Card-raid raffle', 'Every buy is a raffle ticket. Each draw awards a real card bought with fees.']]],
 ];
-const BALL = `<div class="face"><img src="${ART}wash.webp" alt=""><img src="${ART}band-l.webp" alt=""><img src="${ART}band-r.webp" alt=""><img src="${ART}button.webp" alt=""></div><img src="${ART}enso.webp" alt="">`;
+const BALL = `<img src="${ART}game/ball-xl.png" alt="">`;
 
 SCENES.lab = {
   poster: 12.9,
-  kanji: '実験', name: 'Launch lab', title: 'Launch lab', line: '17 ways a coin can work with real cards, each with a working demo.',
+  mon: 'voltorb', name: 'Launch lab', title: 'Launch lab', line: '17 ways a coin can work with real cards, each with a working demo.',
   app: () => `${nav('Launch')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Launch lab</h1><p class="lede">Every way a coin can be tied to real Pokémon cards, one page each: card reserves, collateral, gacha, raffles and graduation prizes.</p>
@@ -508,8 +508,8 @@ SCENES.lab = {
     <div class="panel mach"><div class="mball">${BALL}</div></div>
   </div>
 </div></section>`,
-  fx: () => `<img class="gc-burst" src="${ART}sun.webp" alt="">
-<div class="gc-ball"><div class="gc-win"><img src="${ART}sun.webp" alt=""><span class="gc-glow"></span></div><div class="gc-face"><div class="gc-lid"><img src="${ART}wash.webp" alt=""></div><div class="gc-seam"><img src="${ART}band-l.webp" alt=""><img src="${ART}band-r.webp" alt=""><img src="${ART}button.webp" alt=""></div></div><img src="${ART}enso.webp" alt=""></div>
+  fx: () => `<img class="gc-burst" src="${ART}game/burst.png" alt="">
+<div class="gc-ball"><div class="gc-win"><img src="${ART}game/burst.png" alt=""><span class="gc-glow"></span></div><div class="gc-lid">${BALL}</div><div class="gc-seam">${BALL}</div></div>
 <div class="gc-card"><div class="gc-flip">${card('swsh7-215')}<span class="glare"></span></div></div>
 <p class="gc-name">Umbreon VMAX<small>Evolving Skies, alternate art</small></p>`,
   build(tl) {
@@ -556,10 +556,10 @@ SCENES.lab = {
   },
 };
 
-/* ============================== 稽古 Practice on devnet ============================== */
+/* ============================== Practice on devnet ============================== */
 SCENES.devnet = {
   poster: 12.4,
-  kanji: '稽古', name: 'Play free first', title: 'Settings', line: 'Try everything with free test SOL before you play for real.',
+  mon: 'eevee', name: 'Play free first', title: 'Settings', line: 'Try everything with free test SOL before you play for real.',
   app: () => `${nav('Settings', '<span class="chip net"><span class="a">Mainnet</span><span class="b">Devnet</span></span><span class="chip bal"><span><span class="bv">0.00</span> SOL</span></span><span class="chip">@ash</span>')}
 <section class="pg p1"><div class="sc">
   <h1 class="h">Settings</h1><p class="lede">Choose the network you play on. Preferences are saved on this device only.</p>
@@ -578,7 +578,7 @@ SCENES.devnet = {
   fx: () => `<div class="dv-sw"><i class="knob"></i><span class="a">Mainnet</span><span class="b">Devnet</span></div>
 <div class="dv-wallet"><b class="dv-bal">0.00</b><small>test SOL in your wallet</small></div>
 ${range(0, 8).map(() => '<span class="gold"></span>').join('')}
-<div class="dv-uses">${[['対戦', 'Battle', 'Stake test SOL or cards'], ['市場', 'Market', 'Buy and sell cards'], ['発行', 'Launch', 'Launch a Pokémon coin']].map(([k, n, d]) => `<div class="dv-u"><span class="hanko">${k}</span><b>${n}</b><small>${d}</small></div>`).join('')}</div>`,
+<div class="dv-uses">${[['charizard', 'Battle', 'Stake test SOL or cards'], ['meowth', 'Market', 'Buy and sell cards'], ['pikachu', 'Launch', 'Launch a Pokémon coin']].map(([k, n, d]) => `<div class="dv-u"><img class="dv-i" src="${spr(k)}" alt=""><b>${n}</b><small>${d}</small></div>`).join('')}</div>`,
   build(tl) {
     const dev = $('.o-dev'), main = $('.o-main'), bal = $('.chip.bal'), pop = $('.pop');
     const b = pt(bal);
@@ -622,7 +622,7 @@ ${range(0, 8).map(() => '<span class="gold"></span>').join('')}
     tl.to('.dv-sw', { autoAlpha: 0, duration: 0.35 }, U)
       .to('.dv-wallet', { y: 362, scale: 0.8, duration: 0.6, ease: 'power3.inOut' }, U)
       .fromTo('.dv-u', { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.14, ease: 'back.out(1.4)', immediateRender: false }, U + 0.3);
-    $$('.dv-u .hanko').forEach((h, i) => stamp(tl, U + 0.5 + i * 0.14, h, [-6, 4, -3][i]));
+    $$('.dv-i').forEach((h, i) => stamp(tl, U + 0.5 + i * 0.14, h, 0));
     caption(tl, U + 0.35, 'Battle, trade and launch, all for free.', 2.0);
     tl.to('.fx', { autoAlpha: 0, duration: 0.45 }, U + 2.45);
     return U + 2.9;

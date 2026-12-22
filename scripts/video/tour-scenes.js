@@ -7,7 +7,7 @@
 
 const NOW = ['Dashboard', 'Play', 'Cards', 'Launchpad', 'Docs'];
 /** today's nav: brand, five menus, network chip and the account letter */
-const navNow = (on) => `<header class="nav"><span class="brand"><img src="${ART}mark.webp" alt="">Pokémon Showdown <b>Onchain</b></span><nav class="links tn-links">${NOW.map((n) => `<a${n === on ? ' class="on"' : ''}>${n}</a>`).join('')}</nav><span class="who"><span class="chip net">Devnet</span><span class="tn-av">A</span></span></header>`;
+const navNow = (on) => `<header class="nav"><span class="brand"><img src="${ART}game/ball.png" alt="">Pokémon Showdown <b>Onchain</b></span><nav class="links tn-links">${NOW.map((n) => `<a${n === on ? ' class="on"' : ''}>${n}</a>`).join('')}</nav><span class="who"><span class="chip net">Devnet</span><span class="tn-av">A</span></span></header>`;
 /** frame the camera at t = 0 (no move) */
 const shot = (tl, p, s) => tl.set(window.CAM ?? $('.cam'), camAt(p, s), 0);
 
@@ -158,16 +158,17 @@ SCENES['tour-battle'] = {
     <p class="tw-found">Matched with <b>@misty</b>. Both stakes are in escrow.</p>
   </div>
 </div></section>
-<section class="pg p2"><div class="tw-field">
+<section class="pg p2"><div class="tw-screen">
   <i class="tw-pad foe"></i><i class="tw-pad me"></i>
-  <div class="tw-hp foe"><b>Gyarados</b><small>Lv 50</small><div class="bar-x"><i class="foe-hp"></i></div></div>
   <img class="tw-foe" src="${spr('gyarados')}" alt="">
   <img class="tw-me" src="${spr('pikachu', true)}" alt="">
-  <div class="tw-hp me"><b>Pikachu</b><small>Lv 50</small><div class="bar-x"><i></i></div></div>
-  <div class="tw-win"><b>You won</b><small>0.10 SOL paid to your wallet</small></div>
+  <i class="tw-bolt"></i>
+  <div class="tw-hp foe"><b>Gyarados</b><small>Lv50</small><span class="tw-bar">HP<s><i class="foe-hp"></i></s></span></div>
+  <div class="tw-hp me"><b>Pikachu</b><small>Lv50</small><span class="tw-bar">HP<s><i></i></s></span></div>
+  <div class="tw-win"><b>You won</b><small>0.0975 SOL paid to your wallet</small></div>
+  <div class="tw-log"><span class="l1">What will<br>PIKACHU do?</span><span class="l2">PIKACHU used Thunderbolt!<br>It’s super effective!</span><span class="l3">The foe’s GYARADOS fainted!</span></div>
+  <div class="tw-moves"><span class="mv">Thunderbolt</span><span class="mv">Quick Attack</span><span class="mv">Iron Tail</span><span class="mv">Volt Tackle</span></div>
 </div>
-<div class="tw-log"><span class="l1">What will Pikachu do?</span><span class="l2">Pikachu used Thunderbolt! It’s super effective.</span><span class="l3">Gyarados fainted.</span></div>
-<div class="tw-moves"><span class="mv el">Thunderbolt<small>Electric</small></span><span class="mv">Quick Attack<small>Normal</small></span><span class="mv">Iron Tail<small>Steel</small></span><span class="mv el">Volt Tackle<small>Electric</small></span></div>
 </section>`,
   build(tl) {
     const P1 = $('.p1'), P2 = $('.p2');
@@ -180,19 +181,20 @@ SCENES['tour-battle'] = {
       .fromTo('.tw-found', { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, t1 + 1.1);
     const T = t1 + 1.75;
     go(tl, T, P1, P2, '');
-    cam(tl, T, { x: 640, y: 420 }, 1.42, 0.8);
+    cam(tl, T, { x: 640, y: 426 }, 1.24, 0.8);
     tl.fromTo('.tw-foe', { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'power3.out', immediateRender: false }, T + 0.25)
       .fromTo('.tw-me', { autoAlpha: 0, x: -60 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'power3.out', immediateRender: false }, T + 0.3)
       .fromTo('.tw-hp', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, stagger: 0.08, immediateRender: false }, T + 0.5);
     const t2 = hit(tl, T + 0.9, $('.tw-moves .mv'), 0, 0.55);
-    tl.to('.tw-log .l1', { autoAlpha: 0, duration: 0.12 }, t2 + 0.15).to('.tw-log .l2', { autoAlpha: 1, duration: 0.2 }, t2 + 0.2)
+    tl.set(['.tw-log .l1', '.tw-moves'], { autoAlpha: 0 }, t2 + 0.15).set('.tw-log .l2', { autoAlpha: 1 }, t2 + 0.2)
+      .set('.tw-bolt', { autoAlpha: 1 }, t2 + 0.42).set('.tw-bolt', { autoAlpha: 0 }, t2 + 0.5).set('.tw-bolt', { autoAlpha: 1, scaleX: -1 }, t2 + 0.56).set('.tw-bolt', { autoAlpha: 0 }, t2 + 0.68)
       .to('.tw-me', { x: 22, y: -10, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' }, t2 + 0.15)
       .to('.tw-foe', { filter: 'brightness(2.4) saturate(0)', duration: 0.07, yoyo: true, repeat: 3, ease: 'none' }, t2 + 0.45)
       .to('.foe-hp', { scaleX: 0, duration: 0.9, ease: 'power2.inOut' }, t2 + 0.7)
-      .to('.tw-foe', { y: 46, autoAlpha: 0, duration: 0.5, ease: 'power2.in' }, t2 + 1.75)
+      .to('.tw-foe', { yPercent: 100, clipPath: 'inset(0 0 100% 0)', duration: 0.4, ease: 'steps(10)' }, t2 + 1.75)
       .to('.tw-log .l2', { autoAlpha: 0, duration: 0.12 }, t2 + 1.85).to('.tw-log .l3', { autoAlpha: 1, duration: 0.2 }, t2 + 1.9)
       .fromTo('.tw-win', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out', immediateRender: false }, t2 + 2.25);
-    cam(tl, t2 + 2.2, { x: 640, y: 330 }, 1.55, 0.8);
+    cam(tl, t2 + 2.2, { x: 640, y: 380 }, 1.4, 0.8);
     return t2 + 3.8;
   },
 };
