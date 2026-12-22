@@ -54,7 +54,7 @@ export interface ServerToClientEvents {
     challengerAccepted: boolean;
     challengeeAccepted: boolean;
   }) => void;
-  'negotiation:locked': (p: { challengeId: string; roomId: string; wager: WagerTerms; startsAt: number }) => void;
+  'negotiation:locked': (p: { challengeId: string; roomId: string; wager: WagerTerms; startsAt: number; opponent?: string }) => void;
   /** Server → client: an on-chain wager needs each player to stake to escrow first. */
   'wager:awaiting-deposit': (p: {
     roomId: string; escrow: string; lamports: number; cluster: string;

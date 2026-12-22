@@ -281,8 +281,8 @@ export async function createServer() {
   function emitStart(challengeId: string, roomId: string, wager: WagerTerms) {
     const startsAt = Date.now() + 3_000;
     const room = rooms.get(roomId);
-    for (const who of [room?.p1Pubkey, room?.p2Pubkey]) {
-      if (who) io.to(`user:${who}`).emit('negotiation:locked', { challengeId, roomId, wager, startsAt });
+    for (const [who, opponent] of [[room?.p1Pubkey, room?.p2Pubkey], [room?.p2Pubkey, room?.p1Pubkey]]) {
+      if (who) io.to(`user:${who}`).emit('negotiation:locked', { challengeId, roomId, wager, startsAt, opponent });
     }
   }
 
