@@ -1,6 +1,6 @@
 /* ============================================================================
    THE GAME INTERFACE. Every page is dressed as a handheld game:
-   Tall Grass pixel type (scripts/art/pixelfont.py), framed windows, bevelled menu
+   Tall Grass pixel type (tall-grass.css), framed windows, bevelled menu
    buttons, a cursor that points at what you are on. Colours come from theme-global.css.
 
    layout.tsx puts `.game` on every page, and the tokens below change with it, so menus
@@ -8,8 +8,6 @@
    12-pixel em: 12px type is one CSS pixel per font pixel, 24px two, 36px three.
    Battles have their own file, components/battle/battle.css.
    ========================================================================== */
-@font-face { font-family: 'Tall Grass'; font-weight: 400; font-display: swap; src: url('/fonts/tall-grass.woff') format('woff'); }
-@font-face { font-family: 'Tall Grass'; font-weight: 700; font-display: swap; src: url('/fonts/tall-grass-bold.woff') format('woff'); }
 
 html:has(.game) {
   --font-display: 'Tall Grass', 'DotGothic16', ui-monospace, monospace;
@@ -27,7 +25,7 @@ html:has(.game) {
 html:has(.game), html:has(.game) body {
   background: var(--c-bg) var(--canvas) repeat !important; background-size: var(--canvas-size) !important; background-blend-mode: normal !important;
 }
-html:has(.game) body { font-size: 16px; line-height: 1.5; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); -webkit-font-smoothing: auto; }
+html:has(.game) body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); font-size: 16px; line-height: 1.5; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); -webkit-font-smoothing: auto; }
 html:has(.game) :is(h1, h2, h3, h4) { letter-spacing: 0 !important; line-height: 1.15 !important; }
 html:has(.game) :is(.panel, .game-panel, .market-overview, .login-card-premium, .empty-state, .nv-panel, .bn-sheet, .db-trainer, .db-money, .db-win,
   .wp-pop, .tour-card, .market-card, .card-tile, .shine-banner, .alert, .stake-reminder, .btn, input, select, textarea, .net-card, .wager-opt) { text-shadow: 0.0834em 0.0834em 0 var(--px-sh); }
@@ -137,11 +135,26 @@ html:has(.game) .nv-item:is(:hover, :focus-visible) { background: none; outline:
 html:has(.game) .nv-item:is(:hover, :focus-visible, .is-on)::before { content: '\25B6'; position: absolute; left: 12px; top: 8px; font: 400 16px/1.25 var(--font-ui); color: var(--c-red-2); }
 html:has(.game) .nv-me-head { padding-left: 30px; }
 
-/* ---- phones: the bar at the bottom ---- */
-html:has(.game) .bottom-nav { background: var(--bar) !important; border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.12), 0 0 0 2px #0008 !important; background-image: none !important; }
-html:has(.game) .bottom-nav-link { font: 400 12px/1.1 var(--font-ui) !important; color: var(--bar-mute) !important; border-radius: 0 !important; }
-html:has(.game) .bottom-nav-link.active { color: var(--bar-on) !important; background: none !important; }
-html:has(.game) .bn-tiles a { border-radius: 0; background: var(--c-subtle); box-shadow: var(--edge-soft); margin: 2px; }
+/* ---- phones: the bar at the bottom, with Battle as the big button in the middle ---- */
+html:has(.game) .bottom-nav {
+  left: 0; right: 0; bottom: 0; gap: 0; padding: 0 max(2px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(2px, env(safe-area-inset-left)); overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--bar) !important; border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 4px 0 #43342a, 0 -2px 0 #17120e !important;
+}
+html:has(.game) .bottom-nav-link {
+  flex: 1 1 0; min-width: 0; height: 64px; padding: 0 0 8px; gap: 3px; justify-content: flex-end; transition: none;
+  font: 400 12px/1.1 var(--font-ui) !important; color: var(--bar-mute) !important; border-radius: 0 !important;
+}
+html:has(.game) .bottom-nav-link:hover { background: none !important; }
+html:has(.game) .bottom-nav-link:active { translate: 0 2px; }
+html:has(.game) .bottom-nav-link.active { font-weight: 700 !important; color: var(--bar-on) !important; background: none !important; }
+.bn-icon { width: 32px; height: 32px; background: url(/art/game/nav.png) calc(var(--n) * -32px) 0 / 128px 32px; image-rendering: pixelated; filter: grayscale(1) brightness(0.72); }
+.bottom-nav-link.active .bn-icon { filter: none; }
+.bn-ball { width: 56px; height: 56px; background: url(/art/game/ball.png) 0 0 / 100%; image-rendering: pixelated; }
+.bottom-nav-link.active .bn-ball { animation: bn-ball 0.9s steps(1); }
+@keyframes bn-ball { 30% { rotate: -24deg; } 55% { rotate: 24deg; } 80% { rotate: none; } }
+.bn-sheet { left: 0 !important; right: 0 !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+html:has(.game) .bn-tiles a { gap: 0; padding: 4px 2px 9px; margin: 2px; border-radius: 0; background: var(--c-subtle); box-shadow: var(--edge-soft); }
+.bn-tiles img { width: 64px; height: 64px; margin: -6px 0 -2px; }
 
 /* ---- the top of a page: a message window with whoever runs the place beside it ---- */
 html:has(.game) .page-hero { border-bottom: 0 !important; padding: 0 !important; margin: 0 0 20px !important; }
@@ -172,8 +185,14 @@ html:has(.game) .gate { background: none !important; border: 0 !important; borde
   .page-hero-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0; background: none; border: 0; }
   html:has(.game) .page-hero-title { position: static; padding: 0; white-space: normal; font-size: 36px !important; color: var(--c-ink) !important; background: none; box-shadow: none; text-shadow: 0.0834em 0.0834em 0 var(--px-sh-canvas); }
   .page-hero-body { min-height: 0; padding: 0; }
-  html:has(.game) :is(.page-hero-sub:not(.gate *), .page-hero-stats, .fine, .stake-reminder, .market-overview, .pdx-lede, .login-features, .login-steps, .cm-sales .cm-row:nth-of-type(n + 4)) { display: none !important; }
+  html:has(.game) :is(.page-hero-sub:not(.gate *), .page-hero-stats, .fine, .stake-reminder, .market-overview, .pdx-lede, .login-features, .login-steps, .cm-sales, .market-sub .chip-playable) { display: none !important; }
   .pdx-filters { width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 3px; } .pdx-filters > * { flex: none; }
+  /* the full name beside what you hold, down to 360px wide */
+  html:has(.game) .nav { padding-inline: 14px; } html:has(.game) .nav .brand { font-size: 16px !important; margin-right: 8px; } .nav .wallet-bal-usdc { display: none; }
+  /* what you came for goes first: the match form before the wallet, your friends before the ways to add one */
+  .wallet-card { order: 1; }
+  .fr > :first-child { display: contents !important; } .fr > :first-child > :first-child { order: 1; } .fr > :last-child { order: -1; }
+  .market-grid.is-cut > :nth-child(n + 13) { display: none; }
   .coll-sort { flex-wrap: nowrap; } .coll-sort label { flex: 1; min-width: 0; } .coll-sort select { width: 100%; min-width: 0; }
 }
 
@@ -201,6 +220,10 @@ html:has(.game) .cardtile-title { font: 700 15px/1.25 var(--font-ui) !important;
 html:has(.game) .srow :is(.s-l, .s-v) { font: 700 12px/1 var(--font-ui) !important; }
 html:has(.game) .s-bar, html:has(.game) .s-bar span { border-radius: 0 !important; }
 
+/* arena: a stake in one tap (phones) */
+.stake-quick { display: none; }
+@media (max-width: 700px) { .stake-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .stake-quick .btn { padding-inline: 4px !important; } }
+@media (min-width: 701px) { .market-more { display: none !important; } }
 /* arena: cards to stake, picked like items */
 html:has(.game) :is(.mini-card, .wager-opt, .net-card) { border: 0 !important; border-radius: 0 !important; margin: 2px; background: var(--c-subtle) !important; box-shadow: var(--edge-soft) !important; font: 400 14px/1.1 var(--font-ui) !important; }
 html:has(.game) :is(.mini-card, .wager-opt, .net-card):hover:not(:disabled) { box-shadow: var(--edge-px) !important; }

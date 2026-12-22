@@ -51,7 +51,7 @@
 /* ---- phones and tablets (≤960px): the bottom bar is the only menu ---- */
 .nv-mobile-me, .nv-mobile-signin { display: none !important; }
 @media (max-width: 960px) {
-  .nv-account { display: none; }
+  .nv-account > :not(.wallet-bal) { display: none; } /* what you hold stays in sight */
   .nv-mobile-me { display: grid !important; place-items: center; text-decoration: none; }
   .nv-mobile-me .nv-avatar { width: 34px; height: 34px; font-size: 14px; }
   .nv-mobile-signin { display: inline-flex !important; flex: none; white-space: nowrap; padding: 8px 14px !important; font-size: 14px !important; }
@@ -78,7 +78,6 @@ button.bottom-nav-link { background: none; border: 0; cursor: pointer; font: inh
   display: grid; justify-items: center; gap: 6px; padding: 10px 2px 9px; border-radius: var(--r-lg);
   font: 500 12px/1.2 var(--font-ui); color: var(--c-ink); text-align: center; text-decoration: none; background: var(--c-subtle);
 }
-.bn-tiles a svg { color: var(--c-red); }
 .bn-tiles a.is-on { background: var(--c-red-soft); color: var(--c-red-2); }
 .bn-account {
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; cursor: pointer;

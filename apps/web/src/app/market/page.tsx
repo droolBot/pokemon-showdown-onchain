@@ -102,6 +102,7 @@ export default function MarketPage() {
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'good' | 'bad'; text: string } | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [all, setAll] = useState(false); // phones start with the first dozen
   const closeReceipt = useCallback(() => setReceipt(null), []);
 
   const isDevnet = net?.mode === 'devnet' || marketMode === 'devnet';
@@ -252,7 +253,8 @@ export default function MarketPage() {
           }
         />
       ) : (
-        <StaggerChildren className="market-grid" immediate>
+        <>
+        <StaggerChildren className={`market-grid${all ? '' : ' is-cut'}`} immediate>
           {cards.map((c, i) => (
             <StaggerItem key={c.mint}>
               <HoverLift as="article">
@@ -315,6 +317,10 @@ export default function MarketPage() {
             </StaggerItem>
           ))}
         </StaggerChildren>
+        {!all && cards.length > 12 && (
+          <button type="button" className="btn block market-more" style={{ marginTop: 14 }} onClick={() => setAll(true)}>Show all {cards.length} cards</button>
+        )}
+        </>
       )}
     </PageShell>
   );

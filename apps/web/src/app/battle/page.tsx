@@ -8,12 +8,7 @@ import type { ClientToServerEvents, ServerToClientEvents, Negotiation, WagerTerm
 import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
 import { useSession } from '@/components/Providers';
-import { playCry } from '@/lib/cry';
-import { playSfx } from '@/lib/sfx';
-import { getPrefs } from '@/lib/prefs';
-import {
-  interpret, emptyField, cloneField, type Field, type Fx, type SideId,
-} from '@/lib/battlePlayer';
+import { useBattlePlayer } from '@/lib/useBattlePlayer';
 import { BattleLobby } from '@/components/battle/BattleLobby';
 import { VsOverlay, trainerSprite } from '@/components/battle/VsOverlay';
 import { BattleScreen, placeOf } from '@/components/battle/BattleScreen';
@@ -37,14 +32,12 @@ export default function BattlePage() {
   connRef.current = connection;
 
   // ---- battle playback ----
-  const [field, setField] = useState<Field>(emptyField());
-  const [msg, setMsg] = useState('');
-  const [typing, setTyping] = useState(false);
-  const [animating, setAnimating] = useState(false);
-  const [logLines, setLogLines] = useState<string[]>([]);
+  // messages name the other trainer the way the games do: BLUE sent out MEWTWO!
+  const foeLabel = useRef<string | null>(null);
+  const { feed, side, reset, ...playback } = useBattlePlayer((text, f, me) =>
+    foeLabel.current ? text.replace(short(f.names[me === 'p1' ? 'p2' : 'p1']), foeLabel.current.toUpperCase()) : text);
+  const { field, myId, log: logLines } = playback;
   const [request, setRequest] = useState<any | null>(null);
-  const [myId, setMyId] = useState<SideId>('p1');
-  const [fx, setFx] = useState<Fx | null>(null);
 
   const [status, setStatus] = useState('Ready');
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -106,8 +99,6 @@ export default function BattlePage() {
     return () => { alive = false; };
   }, [oppKey]);
 
-  // messages name the other trainer the way the games do: BLUE sent out MEWTWO!
-  const foeLabel = useRef<string | null>(null);
   foeLabel.current = oppUser?.username ?? oppDisplayName;
 
   // Resolve battle-service URL at runtime (server env BATTLE_WS_PUBLIC_URL — no rebuild needed).
@@ -152,12 +143,6 @@ export default function BattlePage() {
   const challengeIdRef = useRef<string | null>(null);
   challengeIdRef.current = challengeId;
   const iAmChallenger = useRef(false);
-  const incoming = useRef<string[]>([]);
-  const fieldRef = useRef<Field>(emptyField());
-  const myIdRef = useRef<SideId>('p1');
-  const pumping = useRef(false);
-  const runId = useRef(0);
-  const fxTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const refreshBalance = useCallback(() => {
     window.dispatchEvent(new Event('balance-refresh'));
@@ -197,66 +182,10 @@ export default function BattlePage() {
     }
   }, [applyNegotiation]);
 
-  const triggerFx = useCallback((ev: Fx) => {
-    setFx(ev);
-    clearTimeout(fxTimer.current);
-    fxTimer.current = setTimeout(() => setFx(null), ev.kind === 'hit' ? 480 : 820);
-  }, []);
-
-  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-  const typeText = useCallback((text: string, myRun: number) => new Promise<void>((resolve) => {
-    setLogLines((l) => [...l.slice(-50), text]);
-    let i = 0;
-    setTyping(true);
-    setMsg('');
-    const step = () => {
-      if (myRun !== runId.current) { setTyping(false); resolve(); return; }
-      i++;
-      setMsg(text.slice(0, i));
-      if (i >= text.length) {
-        setTyping(false);
-        setTimeout(resolve, Math.min(1100, 360 + text.length * 15));
-      } else {
-        setTimeout(step, 22);
-      }
-    };
-    step();
-  }), []);
-
-  const pump = useCallback(async () => {
-    if (pumping.current) return;
-    pumping.current = true;
-    setAnimating(true);
-    const myRun = runId.current;
-    // Battle text speed preference scales every pause (slow ↔ fast).
-    const speed = getPrefs().battleSpeed;
-    const factor = speed === 'fast' ? 0.55 : speed === 'slow' ? 1.4 : 1;
-    while (incoming.current.length && myRun === runId.current) {
-      const line = incoming.current.shift()!;
-      const ev = interpret(line, fieldRef.current, myIdRef.current);
-      setField(cloneField(fieldRef.current));
-      if (ev.fx) triggerFx({ ...ev.fx });
-      if (ev.sfx) playSfx(ev.sfx);
-      if (ev.cry) playCry(ev.cry, 0.4);
-      const foePub = fieldRef.current.names[myIdRef.current === 'p1' ? 'p2' : 'p1'];
-      if (ev.text) await typeText(foeLabel.current ? ev.text.replace(short(foePub), foeLabel.current.toUpperCase()) : ev.text, myRun);
-      if (ev.delay) await sleep(ev.delay * factor);
-    }
-    pumping.current = false;
-    if (myRun === runId.current && incoming.current.length === 0) setAnimating(false);
-  }, [triggerFx, typeText]);
-
   const resetBattleState = useCallback(() => {
-    runId.current++;
-    incoming.current = [];
-    pumping.current = false;
-    fieldRef.current = emptyField();
-    setField(emptyField());
-    setMsg(''); setTyping(false); setAnimating(false);
-    setLogLines([]);
-    setRequest(null); setEnded(null); setFx(null);
-  }, []);
+    reset();
+    setRequest(null); setEnded(null);
+  }, [reset]);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { setWamount(0.05); }, []);
@@ -366,10 +295,10 @@ export default function BattlePage() {
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
     });
-    socket.on('battle:protocol', (p) => { incoming.current.push(...p.lines); void pump(); });
+    socket.on('battle:protocol', (p) => feed(p.lines));
     socket.on('battle:request', (p) => {
       const req = p.request as any;
-      if (req?.side?.id === 'p1' || req?.side?.id === 'p2') { setMyId(req.side.id); myIdRef.current = req.side.id; }
+      if (req?.side?.id === 'p1' || req?.side?.id === 'p2') side(req.side.id);
       setRequest(req);
     });
     socket.on('battle:turn', (p) => { setStatus(`Turn ${p.turn}`); setDeadline(p.deadline); });
@@ -527,7 +456,6 @@ export default function BattlePage() {
   }
 
   function leaveBattle() {
-    runId.current++;
     setPlaying(false); setEnded(null); setRoomId(null);
     resetBattleState();
     setStatus('Ready'); setActiveWager({ type: 'crypto', amount: Math.round(wamount * 1_000_000_000) }); setOppName(null);
@@ -665,9 +593,9 @@ export default function BattlePage() {
       {vsOverlay}
       <div className="bs-wrap">
         <BattleScreen
-          field={field} myId={myId} fx={fx} msg={msg} typing={typing} animating={animating} secs={request ? secs : null}
+          {...playback} secs={request ? secs : null}
           place={placeOf(roomId ?? ended?.roomId ?? null)} foeSprite={trainerSprite(oppKey || oppName)} request={request}
-          waitText={request?.wait || (field.turn > 0 && !request) ? 'Waiting for your opponent…' : status} result={result} log={logLines}
+          waitText={request?.wait || (field.turn > 0 && !request) ? 'Waiting for your opponent…' : status} result={result}
           onChoose={choose} onLeave={leaveBattle}
         />
         <aside className="bs-side">

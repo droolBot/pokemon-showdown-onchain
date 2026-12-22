@@ -65,7 +65,7 @@ export default function FriendsPage() {
         subtitle="Add trainers by username or wallet address, then challenge them from your list."
       />
 
-      <div className="page-cols">
+      <div className="page-cols fr">
       <div className="stack">
       <UsernamePanel />
 
@@ -82,7 +82,7 @@ export default function FriendsPage() {
             <input
               id="addfriend"
               className="input"
-              placeholder="Their Solana address (base58) or @username"
+              placeholder="@username or address"
               value={addr}
               onChange={(e) => setAddr(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void add()}

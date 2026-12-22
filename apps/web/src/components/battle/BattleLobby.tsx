@@ -331,6 +331,11 @@ export function BattleLobby({
                 value={wamount}
                 onChange={(e) => onWamount(Number(e.target.value))}
               />
+              <div className="stake-quick">
+                {[0.01, 0.05, 0.1, 0.5].map((n) => (
+                  <button key={n} type="button" className={`btn${wamount === n ? ' accent' : ''}`} aria-pressed={wamount === n} onClick={() => onWamount(n)}>{n}</button>
+                ))}
+              </div>
               <span className="muted" style={{ fontSize: 12 }}>
                 Both players stake {wamount} SOL to escrow before the battle. Winner takes the pot minus 2.5%.
                 {wmode === 'random' && ' To stake a card, challenge a trainer.'}

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "base1-4",
+    "name": "Charizard",
+    "species": "Charizard",
+    "level": 75,
+    "trainer": "erika",
+    "foe": "Venusaur",
+    "place": "meadow"
+  },
+  {
+    "id": "sv8-238",
+    "name": "Pikachu ex",
+    "species": "Pikachu",
+    "level": 89,
+    "trainer": "misty",
+    "foe": "Starmie",
+    "place": "sea"
+  },
+  {
+    "id": "base1-10",
+    "name": "Mewtwo",
+    "species": "Mewtwo",
+    "level": 75,
+    "trainer": "giovanni",
+    "foe": "Nidoking",
+    "place": "cave"
+  },
+  {
+    "id": "swsh7-215",
+    "name": "Umbreon VMAX",
+    "species": "Umbreon",
+    "level": 89,
+    "trainer": "blue",
+    "foe": "Exeggutor",
+    "place": "snow"
+  },
+  {
+    "id": "base1-2",
+    "name": "Blastoise",
+    "species": "Blastoise",
+    "level": 75,
+    "trainer": "blaine",
+    "foe": "Arcanine",
+    "place": "desert"
+  },
+  {
+    "id": "swsh7-218",
+    "name": "Rayquaza VMAX",
+    "species": "Rayquaza",
+    "level": 89,
+    "trainer": "lance",
+    "foe": "Dragonite",
+    "place": "stadium"
+  }
+]

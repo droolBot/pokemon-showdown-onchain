@@ -5,12 +5,14 @@ import './landing.css';
 import { useNetwork } from '@/components/Providers';
 import { HeroStage } from '@/components/landing/HeroStage';
 import { Hero } from '@/components/landing/Hero';
+import { TryBattle } from '@/components/landing/TryBattle';
 import { FeatureFilms } from '@/components/landing/FeatureFilms';
 import { PlayLink } from '@/components/landing/PlayLink';
 
 /**
  * Landing: the title screen with its handheld, the pinned 3D card stage (the five core features),
- * a short film of each other feature, then the footer. Phones skip the stage.
+ * a short film of each other feature, then the footer. Phones get a battle to play instead of the stage
+ * and a menu instead of the films.
  */
 
 const LINKS = [
@@ -28,6 +30,7 @@ export default function HomePage() {
     <div className="ow jp">
       <Hero />
       <HeroStage net={net} />
+      <TryBattle />
 
       <section className="fm jp-pad" aria-labelledby="fm-h">
         <h2 id="fm-h" className="sr-only">Features</h2>

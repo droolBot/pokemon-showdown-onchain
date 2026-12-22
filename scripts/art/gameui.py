@@ -12,6 +12,7 @@ handheld.png       the landing's two-screen handheld (180x176, one pixel here is
                    page lays its screens over the two dark windows (components/landing/Handheld.tsx).
 ball-xl.png        the big Poke Ball behind the card stage (64x64).
 bg-<place>.png     a 240x112 battle background in bands, like a handheld battle screen.
+nav.png            home, cards, market and more, for the bar on phones (16x16 each).
 apps.png           the four icons of the console's menu (16x16 each). rays.png: the four frames behind its
                    cards. burst.png: the light behind the console. logo.png: the landing's title.
 pad-<place>.png    the ground a Pokemon stands on (128x32), on its own layer so it can slide in.
@@ -360,10 +361,76 @@ krrdk.kyk.kyyyk.
 ..k.......kyook.
 ...........kkk..''']
 
+NAV = ['''
+................
+.......kk.......
+......krrk......
+.....krrrrk.....
+....krrrrrrk....
+...krrrrrrrrk...
+..krrrrrrrrddk..
+.krrrrrrrrrrddk.
+.kkkkkkkkkkkkkk.
+..kwwwwwwwwwgk..
+..kwbbkwkkkwgk..
+..kwbbkwkokwgk..
+..kwkkkwkokwgk..
+..kwwwwwkokwgk..
+..kkkkkkkkkkkk..
+................''', '''
+................
+....kkkkkkkkk...
+....kbbbbbbbk...
+..kkkkkkkkkbk...
+..kyyyyyyykbk...
+..kykkkkkykbk...
+..kykbbbkykbk...
+..kykbrbkykbk...
+..kykrrrkykbk...
+..kykkkkkykbk...
+..kywwwwwykbk...
+..kykkkkwykkk...
+..kywwwwwyk.....
+..kyyyyyyyk.....
+..kkkkkkkkk.....
+................''', '''
+................
+.kkkkkkkkkkkkkk.
+.kbbwwbbwwbbwwk.
+.kbbwwbbwwbbwwk.
+.kbbwwbbwwbbwwk.
+.kkbkkwkkbkkwkk.
+..kyyyyyyyyyok..
+..kywwwwykkkok..
+..kywwwwykokok..
+..kywwwwykokok..
+..kyyyyyykokok..
+..kyyyyyykkkok..
+..kyyyyyyyyyok..
+..kkkkkkkkkkkk..
+................
+................''', '''
+................
+.kkkkkk..kkkkkk.
+.krrrdk..kyyyok.
+.krrrdk..kyyyok.
+.krrrdk..kyyyok.
+.kddddk..kooook.
+.kkkkkk..kkkkkk.
+................
+................
+.kkkkkk..kkkkkk.
+.knnnmk..kbbbbk.
+.knnnmk..kbbbbk.
+.knnnmk..kbbbbk.
+.kmmmmk..kbbbbk.
+.kkkkkk..kkkkkk.
+................''']
 
-def icons():
-    im = Image.new('RGBA', (16 * len(APPS), 16))
-    for i, art in enumerate(APPS):
+
+def icons(arts):
+    im = Image.new('RGBA', (16 * len(arts), 16))
+    for i, art in enumerate(arts):
         for y, row in enumerate(art.strip('\n').split('\n')):
             for x, ch in enumerate(row):
                 if ch != '.':
@@ -482,7 +549,8 @@ if __name__ == '__main__':
     save('lens', lens(), 2)
     save('handheld', handheld(), 4)
     save('ball-xl', ball_xl(), 4)
-    save('apps', icons())
+    save('apps', icons(APPS))
+    save('nav', icons(NAV))
     save('rays', rays())
     save('burst', burst())
     save('logo', logo(), 4)

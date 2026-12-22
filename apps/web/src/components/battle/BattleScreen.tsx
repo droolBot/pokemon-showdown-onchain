@@ -96,10 +96,10 @@ function Item({ children, onPick, first, ...rest }: { children: React.ReactNode;
 
 export interface BattleResult { won: boolean | null; lines: string[]; record?: string }
 
-export function BattleScreen({ field, myId, fx, msg, typing, animating, secs, place, foeSprite, request, waitText, result, log, onChoose, onLeave }: {
+export function BattleScreen({ field, myId, fx, msg, typing, animating, secs, place, foeSprite, request, waitText, result, log, onChoose, onLeave, leaveText = 'BACK TO ARENA' }: {
   field: Field; myId: SideId; fx: Fx | null; msg: string; typing: boolean; animating: boolean; secs: number | null;
   place: string; foeSprite: string | null; request: any | null; waitText: string; result: BattleResult | null; log: string[];
-  onChoose: (choice: string) => void; onLeave: () => void;
+  onChoose: (choice: string) => void; onLeave: () => void; leaveText?: string;
 }) {
   const foeId: SideId = myId === 'p1' ? 'p2' : 'p1';
   const me = field.active[myId], foe = field.active[foeId];
@@ -142,6 +142,8 @@ export function BattleScreen({ field, myId, fx, msg, typing, animating, secs, pl
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!root.current || (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+      const seen = root.current.getBoundingClientRect(); // on a page that scrolls, the keys go back to the page once the battle is out of sight
+      if (seen.bottom < 0 || seen.top > window.innerHeight) return;
       if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { root.current.querySelector<HTMLButtonElement>('[data-back]')?.click(); return; }
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
       if (!dir) return;
@@ -228,7 +230,7 @@ export function BattleScreen({ field, myId, fx, msg, typing, animating, secs, pl
       {result && !animating && (
         <div className="bs-menu bs-end">
           {result.record && <a href={`https://explorer.solana.com/address/${result.record}/anchor-account?cluster=devnet`} target="_blank" rel="noopener noreferrer" onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>SEE THE RECORD</a>}
-          <Item first onPick={onLeave}>BACK TO ARENA</Item>
+          <Item first onPick={onLeave}>{leaveText}</Item>
         </div>
       )}
     </div>

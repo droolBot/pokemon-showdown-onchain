@@ -146,7 +146,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
         <input
           className="input cm-search"
           type="search"
-          placeholder="Search a Pokémon: Charizard, Pikachu, Mewtwo…"
+          placeholder="Search a card: Charizard, Mew…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="Search cards"

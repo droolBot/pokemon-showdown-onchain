@@ -3,24 +3,23 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import {
-  BarChart3, BookOpen, CirclePlus, Coins, FileText, Grid3x3, Home, LayoutGrid, LogIn, LogOut, Rocket,
-  Settings, Shield, ShoppingBag, Users, UserPlus, Wallet, type LucideIcon,
-} from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
-import { Pokeball } from '@/components/Pokeball';
+import { clientConfig } from '@/lib/clientConfig';
 import './nav.css';
 
 /**
- * Phones and tablets navigate from here only: four places people go most, and More for
- * everything else (a sheet of tiles, grouped like the desktop menus). No second menu up top.
+ * Phones and tablets navigate from here only: the four places people go most, with Battle in the
+ * middle under the thumb, and More for everything else (a sheet of tiles, each with its Pokémon, the
+ * same one the dashboard gives it). No second menu up top.
  */
-const MORE: { h: string; items: [href: string, label: string, Icon: LucideIcon][] }[] = [
-  { h: 'Play', items: [['/team', 'Team', Users], ['/friends', 'Friends', UserPlus], ['/pokedex', 'Pokédex', BookOpen], ['/add-card', 'Add a card', CirclePlus]] },
-  { h: 'Launchpad', items: [['/markets', 'Launches', Coins], ['/launch', 'Launch a coin', Rocket], ['/portfolio', 'Your coins', Wallet], ['/stats', 'Stats', BarChart3], ['/quote', 'Quote', Grid3x3], ['/rewards', 'Trading fees', FileText]] },
-  { h: 'Help', items: [['/docs', 'Docs', BookOpen], ['/security', 'Security', Shield], ['/settings', 'Settings', Settings]] },
+const MORE: { h: string; items: [href: string, label: string, pokemon: string][] }[] = [
+  { h: 'Play', items: [['/team', 'Team', 'eevee'], ['/friends', 'Friends', 'jigglypuff'], ['/pokedex', 'Pokédex', 'porygon'], ['/add-card', 'Add a card', 'smeargle']] },
+  { h: 'Launchpad', items: [['/markets', 'Launches', 'gimmighoul'], ['/launch', 'Launch a coin', 'charizard'], ['/portfolio', 'Your coins', 'gholdengo'], ['/stats', 'Stats', 'metagross'], ['/quote', 'Quote', 'chatot'], ['/rewards', 'Trading fees', 'persian']] },
+  { h: 'Help', items: [['/docs', 'Docs', 'alakazam'], ['/security', 'Security', 'aegislash'], ['/settings', 'Settings', 'rotom']] },
 ];
+/** which drawing in /art/game/nav.png */
+const pic = (n: number) => ({ ['--n' as string]: n }) as React.CSSProperties;
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -39,10 +38,10 @@ export function BottomNav() {
   const inMore = MORE.some((g) => g.items.some(([href]) => pathname === href || pathname.startsWith(`${href}/`)));
 
   const tabs = [
-    { href: home, label: 'Home', icon: Home },
-    { href: '/collection', label: 'Cards', icon: LayoutGrid },
+    { href: home, label: 'Home', icon: 0 },
+    { href: '/collection', label: 'Cards', icon: 1 },
     { href: '/battle', label: 'Battle', icon: null },
-    { href: '/market', label: 'Market', icon: ShoppingBag },
+    { href: '/market', label: 'Market', icon: 2 },
   ];
 
   return (
@@ -55,9 +54,10 @@ export function BottomNav() {
               <section key={g.h}>
                 <p>{g.h}</p>
                 <div className="bn-tiles">
-                  {g.items.map(([href, label, Icon]) => (
+                  {g.items.map(([href, label, pokemon]) => (
                     <Link key={href} href={href} className={pathname === href ? 'is-on' : undefined}>
-                      <Icon size={20} aria-hidden />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`${clientConfig.spriteHost}/gen5/${pokemon}.png`} alt="" width={96} height={96} />
                       <span>{label}</span>
                     </Link>
                   ))}
@@ -65,9 +65,9 @@ export function BottomNav() {
               </section>
             ))}
             {mounted && (signedIn ? (
-              <button type="button" className="bn-account" onClick={() => { setMore(false); signOut(); }}><LogOut size={18} aria-hidden /> Sign out</button>
+              <button type="button" className="bn-account" onClick={() => { setMore(false); signOut(); }}>Sign out</button>
             ) : (
-              <Link href="/login" className="bn-account"><LogIn size={18} aria-hidden /> Sign in</Link>
+              <Link href="/login" className="bn-account">Sign in</Link>
             ))}
           </div>
         </>
@@ -75,7 +75,6 @@ export function BottomNav() {
       <nav className="bottom-nav" aria-label="Main navigation">
         {tabs.map((item) => {
           const active = pathname === item.href;
-          const Icon = item.icon;
           return (
             <Link
               key={item.label}
@@ -83,10 +82,10 @@ export function BottomNav() {
               prefetch
               onMouseEnter={() => prefetchRouteData(item.href, signedIn)}
               onFocus={() => prefetchRouteData(item.href, signedIn)}
-              className={`bottom-nav-link ${active ? 'active' : ''} ${Icon ? '' : 'highlight'}`}
+              className={`bottom-nav-link ${active ? 'active' : ''}`}
               aria-current={active ? 'page' : undefined}
             >
-              {Icon ? <Icon size={20} strokeWidth={2.2} aria-hidden /> : <Pokeball size={22} spin={active} />}
+              {item.icon === null ? <i className="bn-ball" aria-hidden /> : <i className="bn-icon" style={pic(item.icon)} aria-hidden />}
               <span>{item.label}</span>
             </Link>
           );
@@ -97,7 +96,7 @@ export function BottomNav() {
           aria-expanded={more}
           onClick={() => setMore((m) => !m)}
         >
-          <Grid3x3 size={20} strokeWidth={2.2} aria-hidden />
+          <i className="bn-icon" style={pic(3)} aria-hidden />
           <span>More</span>
         </button>
       </nav>
