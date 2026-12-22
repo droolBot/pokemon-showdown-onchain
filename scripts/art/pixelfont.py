@@ -1,6 +1,7 @@
 """Tall Grass, the app's own pixel font (drawn here, no ripped game files).
 
-  python scripts/art/pixelfont.py     -> apps/web/public/fonts/tall-grass.woff, tall-grass-bold.woff
+  python scripts/art/pixelfont.py     -> apps/web/public/fonts/tall-grass.woff, tall-grass-bold.woff (for scripts/video)
+                                         and apps/web/src/app/tall-grass.css (for the site)
 
 Every glyph is a little bitmap: caps are 5 wide and 10 tall, lowercase 7 tall, one pixel strokes, the
 proportions of a handheld game's menu text. The em is 12 pixels, so font-size 12px draws one CSS pixel
@@ -8,6 +9,7 @@ per font pixel, 24px draws two, and a line is 16 pixels tall. Bold is the same d
 insides would fill in (M, W, N...) drawn again by hand. Rows are top to bottom; `top` is the row the
 drawing starts on (0 = cap height, 3 = x-height, 10 = below the baseline).
 """
+import base64
 import os
 import sys
 from fontTools.fontBuilder import FontBuilder
@@ -279,7 +281,13 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for ch, (_, rows) in {**G, **BOLD}.items():  # a row one pixel short would skew the letter without a word
         assert len({len(r) for r in rows.split()}) == 1, f'uneven rows in {ch!r}: {rows}'
+    css = '/* Tall Grass, written by scripts/art/pixelfont.py. The font travels inside the stylesheet, so a page never shows another one first. */\n'
     for b in (False, True):
         p, n = build(b)
         print(f'{os.path.basename(p)}: {n} glyphs, {os.path.getsize(p) / 1024:.1f} KB')
+        with open(p, 'rb') as f:
+            data = base64.b64encode(f.read()).decode()
+        css += f"@font-face {{ font-family: 'Tall Grass'; font-weight: {700 if b else 400}; src: url(data:font/woff;base64,{data}) format('woff'); }}\n"
+    with open(os.path.join(OUT, '..', '..', 'src', 'app', 'tall-grass.css'), 'w', newline='\n') as f:
+        f.write(css)
     sys.exit(0)

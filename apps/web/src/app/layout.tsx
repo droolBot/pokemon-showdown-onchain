@@ -4,6 +4,7 @@ import './premium.css';
 import './pokedex/pokedex.css';
 import './overworld.css';
 import './theme-global.css';
+import './tall-grass.css';
 import './game.css';
 import { Providers } from '@/components/Providers';
 import { AppDataProvider } from '@/components/AppDataProvider';
@@ -28,15 +29,12 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#ffe76a' };
+// cover: the bar at the bottom reaches the edge of the screen and pads itself above the home indicator
+export const viewport: Viewport = { themeColor: '#ffe76a', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preload" href="/fonts/tall-grass.woff" as="font" type="font/woff" crossOrigin="" />
-        <link rel="preload" href="/fonts/tall-grass-bold.woff" as="font" type="font/woff" crossOrigin="" />
-      </head>
       <body>
         <PageSprites />
         {/* mounted after hydration: it renders nothing on touch devices, which the server can't know */}

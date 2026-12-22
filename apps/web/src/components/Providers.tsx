@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Suspense,
   createContext,
@@ -100,6 +100,8 @@ function walletMessage(e: unknown): string {
 function SessionProvider({ children }: { children: ReactNode }) {
   const { publicKey, signMessage, disconnect, select, connect, wallet, connected } = useWallet();
   const router = useRouter();
+  const pathname = usePathname();
+  const [leaving, setLeaving] = useState(false);
   // Null on the server and the first client render (localStorage is browser-only).
   const [token, setTok] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -179,13 +181,27 @@ function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     void import('@/lib/clientCache').then(({ clientCache }) => clientCache.clearAll());
     clearToken();
-    setTok(null);
     // a Privy session lives in Privy's own storage: Privy ends it when it sees this
     window.localStorage.setItem(PRIVY_LOGOUT_KEY, '1');
     window.localStorage.removeItem(PRIVY_SESSION_KEY);
+    setLeaving(true);
+    router.push('/');
+  }, [router]);
+
+  // Signing out goes to the landing first and drops the session there, so the page you leave never
+  // turns into its "Sign in" gate. The landing is fetched ahead of time; if the app's own navigation
+  // still gets stuck, load it the ordinary way.
+  useEffect(() => { if (token) router.prefetch('/'); }, [token, router]);
+  useEffect(() => {
+    if (!leaving) return;
+    if (pathname !== '/') {
+      const stuck = window.setTimeout(() => { void disconnect(); window.location.assign('/'); }, 1500);
+      return () => window.clearTimeout(stuck);
+    }
+    setLeaving(false);
+    setTok(null);
     void disconnect();
-    router.push('/'); // back to the landing page
-  }, [disconnect, router]);
+  }, [leaving, pathname, disconnect]);
 
   const adopt = useCallback(
     (pk: string, jwt: string) => {
