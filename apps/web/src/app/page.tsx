@@ -10,7 +10,7 @@ import { PlayLink } from '@/components/landing/PlayLink';
 
 /**
  * Landing: the title screen with its handheld, the pinned 3D card stage (the five core features),
- * a short film of each other feature, then the footer. Phones get the stage as a plain list.
+ * a short film of each other feature, then the footer. Phones skip the stage.
  */
 
 const LINKS = [

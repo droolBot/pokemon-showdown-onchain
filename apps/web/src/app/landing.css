@@ -3,8 +3,8 @@
    1 hero (Hero.tsx, Handheld.tsx): the title screen, a message window and a red 3D
      handheld with a hand of real cards behind it, and the three guarantees below.
    2 stage (HeroStage.tsx, desktop): one real card turns in front of a big Poke
-     Ball, one chapter per feature. 2b lite: the same chapters as a list (phones,
-     reduced motion).
+     Ball, one chapter per feature. 2b lite: the same chapters as a list (reduced motion).
+     A phone goes from the hero straight to the films.
    3 a short film per feature (FeatureFilms.tsx), then the footer.
    Colours and type come from theme-global.css and game.css; the art from
    scripts/art/gameui.py.
@@ -42,6 +42,17 @@ body:has(.ow.jp) :is(.announcement-stack, .app-main > .shine-banner) { display: 
    1 HERO
    ========================================================================== */
 .hx { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: calc(100svh - var(--jp-nav)); --u: clamp(1px, min((100svh - var(--jp-nav) - 132px) / 424, 45vw / 372), 2.15px); }
+/* scrolling on, on a desktop: the hero stays put while the console folds shut and grows over it (handheldScene.ts).
+   For the last 40vh the stage is already in place underneath, and its ball takes over from the one on the lid */
+.hx-track { position: relative; z-index: 1; }
+@media (min-width: 1001px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .hx-track:not(:has(.is-flat)) { height: calc(100svh - var(--jp-nav) + 130vh); pointer-events: none; }
+  .hx-track:not(:has(.is-flat)) + .jp-hero { height: 460vh; margin-top: calc(var(--jp-nav) - 100svh - 40vh); }
+  .hx { position: sticky; top: var(--jp-nav); height: calc(100svh - var(--jp-nav)); overflow: hidden; pointer-events: auto; background: var(--c-bg) var(--canvas) 0 0 / var(--canvas-size); }
+  .hx.is-full { background: none; }
+  .hx-copy, .hx-proof, .hh::before { opacity: calc(1 - var(--fold, 0) * 6); }
+  .hx-copy { translate: calc(var(--fold, 0) * -40vw) 0; } .hx-proof { translate: 0 calc(var(--fold, 0) * 60vh); }
+}
 .hx-main.jp-pad, .hx-proof { padding-inline: max(clamp(20px, 5vw, 72px), calc((100% - 1640px) / 2)); } /* a wider column than the rest: the console needs it */
 .hx-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: clamp(28px, 4vw, 72px); padding-block: clamp(16px, 2.6vh, 40px); }
 .hx-copy { position: relative; z-index: 1; display: grid; gap: clamp(24px, 3.4vh, 44px); min-width: 0; }
@@ -54,7 +65,7 @@ html:has(.game) .hx-title { margin: 0; line-height: 0 !important; }
 
 /* ---- the handheld: a 3D model on .hh-shell (handheldScene.ts), 372 x 424 game pixels; its two screens
    are elements that the scene lays on the model, and .hh-front is what stands up out of the top one ---- */
-.hh { position: relative; z-index: 0; flex: none; width: calc(var(--u) * 372); height: calc(var(--u) * 424); user-select: none; }
+.hh { position: relative; z-index: 0; flex: none; transform-origin: 0 0; width: calc(var(--u) * 372); height: calc(var(--u) * 424); user-select: none; }
 .hh::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -128) calc(var(--u) * -134); background: url(/art/game/burst.png) 50% 50% / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
 .hh-shell, .hh-front { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .hh-top, .hh-low {
@@ -186,7 +197,7 @@ html:has(.game) .jp-ch-go:hover { color: var(--c-red-2); text-decoration: none; 
 .jp-hint::after { content: ' \25BC'; color: var(--c-red); animation: gm-blink 1s steps(2) infinite; }
 
 /* ============================================================================
-   2b LITE: phones and reduced motion: no stage, the chapters as a list
+   2b LITE: reduced motion: no stage, the chapters as a list
    ========================================================================== */
 .jp-lite { display: none; padding: 44px 20px 56px; }
 html:has(.game) .jp-lite-h { margin: 0 auto 18px; max-width: 560px; font: 700 36px/1.1 var(--font-display) !important; }
@@ -197,10 +208,11 @@ html:has(.game) .jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 24px !important
   .jp-hero { display: none; }
   .jp-lite { display: block; }
 }
+@media (max-width: 760px) { .jp-lite { display: none; } }
 
 /* ============================================================================
    3 FEATURES: a short film per feature (FeatureFilms.tsx; scripts/video
-   renders them) beside its story; the steps fill as the film plays
+   renders them) beside its name
    ========================================================================== */
 .fm { padding-block: clamp(24px, 4vw, 56px) clamp(40px, 5vw, 72px); } /* no section heading: each feature's own title leads */
 .fm-ch { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 72px); padding-block: clamp(32px, 4.6vw, 64px); }
@@ -216,12 +228,8 @@ html:has(.game) .jp-lite-list .jp-ch-in :is(h2, h3) { font-size: 24px !important
 }
 .fm-media.is-paused .fm-toggle::after { opacity: 1; }
 html:has(.game) .fm-txt h3 { margin: 0; font: 700 clamp(30px, 3.2vw, 48px)/1 var(--font-display) !important; }
-.fm-lede { margin: 12px 0 0; max-width: 46ch; font: 400 18px/1.45 var(--font-ui); color: var(--c-ink); }
-.fm-steps { list-style: none; margin: 16px 0 20px; padding: 0; }
-.fm-steps button { position: relative; display: block; width: 100%; padding: 7px 0 7px 22px; text-align: left; cursor: pointer; font: 400 17px/1.3 var(--font-ui) !important; color: var(--c-mute); background: none; border: 0; }
-.fm-steps button::before, .fm-steps button::after { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; background: rgb(var(--shade) / 0.22); }
-.fm-steps button::after { background: var(--c-red); transform-origin: 50% 0; transform: scaleY(var(--fp, 0)); }
-.fm-steps li.is-on button, .fm-steps button:hover { color: var(--c-ink); }
+html:has(.game) .fm-txt h3 a { color: inherit; text-decoration: none; }
+.fm-txt p { margin: 14px 0 22px; max-width: 40ch; font: 400 20px/1.4 var(--font-ui); color: var(--c-ink); }
 .fm-search { margin: 0 0 14px; } .fm-search .input { width: min(340px, 100%); }
 
 /* ============================================================================
@@ -248,15 +256,32 @@ html:has(.game) .jp-foot-nav a:hover { color: var(--bar-on); text-decoration: no
   .hx-say { max-width: none; }
   .fm-ch, .fm-ch.is-flip { grid-template-columns: minmax(0, 1fr); }
   .fm-ch.is-flip .fm-media { order: 0; }
-  .fm-lede { max-width: 60ch; }
   .jp-foot-in { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .hx { min-height: 0; }
-  .hx-main { padding-inline: 12px; }
-  .hx-title img { width: min(100%, 82vw); }
-  .hx-say, .jp-ch-in, .fm-media { border-width: 8px; border-image-width: 8px; }
-  .hx-proof { grid-template-columns: minmax(0, 1fr); }
-  .jp-foot-nav { grid-template-columns: repeat(2, 1fr); }
+  /* a phone gets the name, the console, the promise and one button; then a film per feature; then help */
+  .hx { min-height: 0; --u: clamp(0.62px, (100svh - 448px) / 424, min(1.8px, 88vw / 372)); }
+  .hx-main.jp-pad { padding: 16px 16px 40px; row-gap: 0; }
+  .hx-copy { display: contents; }
+  .hx-title, .hx-say { position: relative; z-index: 1; } .hx-title { order: -2; } .hx-title img { width: 78vw; max-width: 400px; margin-inline: auto; translate: none; }
+  .hh { order: -1; }
+  .hx-say { width: 100%; max-width: 420px; padding: 0; background: none; border: 0; text-align: center; text-shadow: none; }
+  .hx-say p:not(.hx-promise), .hx-cta .btn:not(.accent), .hx-proof { display: none; }
+  .hx-say .hx-promise { margin-top: 16px; font-size: 22px; }
+  .hx-cta { margin-top: 0; } .hx-cta .btn, .jp-cta .btn { width: 100%; min-height: 56px; font-size: 20px; }
+  .fm-toggle::after { scale: 0.7; }
+  .fm { padding-block: 0 40px; }
+  .fm.jp-pad { padding-inline: 12px; }
+  .fm-ch, .fm-ch.is-flip { gap: 12px; padding-block: 0 36px; }
+  .fm-media { border-width: 8px; border-image-width: 8px; }
+  .fm-txt > :not(h3) { display: none; }
+  html:has(.game) .fm-txt h3 a { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 28px; }
+  html:has(.game) .fm-txt h3 a::after { content: '\25B6'; font-weight: 400; color: var(--c-red); }
+  .jp-foot-in { gap: 28px; padding-block: 40px 28px; }
+  .jp-foot-logo { width: 240px; margin: 0 auto; } .jp-foot-tag { margin: 18px 0; text-align: center; }
+  .jp-cta .btn:not(.accent), .jp-foot-nav > :not(:last-child), .jp-foot-nav h4 { display: none; }
+  .jp-foot-nav { display: block; } .jp-foot-nav > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+  html:has(.game) .jp-foot-nav a { padding: 10px 0; }
+  .jp-foot-base { justify-content: center; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .hh *, .jp-hint::after { animation: none !important; } }

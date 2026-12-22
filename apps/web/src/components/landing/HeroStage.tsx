@@ -20,7 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
  *     back: the card settles whole under a SHOWDOWN masthead (still behind it), with the
  *     brand lockup above and the pitch + buttons along the bottom.
  *     Stage time runs 0..100; the chapters use 0..80, the finale the rest.
- *  2. Lite (phones, reduced motion): no stage; the same chapters as a plain list.
+ *  2. Lite (reduced motion): no stage; the same chapters as a plain list. Phones get neither (landing.css).
  */
 
 const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
@@ -208,6 +208,8 @@ export function HeroStage({ net }: { net: string }) {
       const L = q('.jp-l');
       const giant = q('.jp-giant');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
+      // on a desktop the hero stays over the pinned stage for a last stretch, while its console melts away
+      const under = () => { const h = el.previousElementSibling as HTMLElement; return Math.max(0, h.offsetTop + h.offsetHeight - el.offsetTop - vh()); };
       const lockY = () => vh() * 0.36; // the letters wait below the chapter windows; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
       // x is relative to the letter's slot in the final (compact) SHOWDOWN layout
@@ -232,7 +234,7 @@ export function HeroStage({ net }: { net: string }) {
         .fromTo(q('.jp-in'), { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.08 }, 1.3);
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 65%',
+        start: () => (under() ? `top ${navH() - under() * 0.35}px` : 'top 65%'),
         once: true,
         onEnter: () => {
           seen = true;
@@ -246,7 +248,7 @@ export function HeroStage({ net }: { net: string }) {
       const T = gsap.timeline({
         defaults: { ease: 'none' },
         onUpdate: () => paint(T.time()),
-        scrollTrigger: { trigger: el, start: () => `top ${navH()}px`, end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: el, start: () => `top ${navH() - under()}px`, end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
       });
       tl = T;
 
@@ -269,7 +271,7 @@ export function HeroStage({ net }: { net: string }) {
         .fromTo(giant, { '--fill': 0 }, { '--fill': 1, duration: 3 }, 87);
 
       // the ball rolls a little with the card
-      T.fromTo(q('.jp-ball'), { rotation: -14 }, { rotation: 14, duration: FINALE }, 0)
+      T.fromTo(q('.jp-ball'), { rotation: 0 }, { rotation: 24, duration: FINALE }, 0)
         .to(q('.jp-ball'), { rotation: 0, duration: 13, ease: 'power2.inOut' }, FINALE);
 
       // chapters
@@ -391,7 +393,7 @@ export function HeroStage({ net }: { net: string }) {
         </div>
       </section>
 
-      {/* ---- 2. lite (phones, reduced motion) ---- */}
+      {/* ---- 2. lite (reduced motion) ---- */}
       <section className="jp-lite" aria-labelledby="jp-lite-h">
         <h2 id="jp-lite-h" className="jp-lite-h">What you can do</h2>
         <ol className="jp-lite-list">

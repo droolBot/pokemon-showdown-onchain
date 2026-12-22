@@ -11,6 +11,7 @@ const PROOF = [
 
 export function Hero() {
   return (
+    <div className="hx-track">
     <header className="hx">
       <div className="hx-main jp-pad">
         <div className="hx-copy">
@@ -40,5 +41,6 @@ export function Hero() {
         ))}
       </ul>
     </header>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import * as THREE from 'three';
  * shadow. The two screens are page elements laid on the model with matrix3d, so their text stays sharp;
  * what stands up out of the top one is drawn on a second canvas in front of it. Cards are the exception
  * to the small drawing: their scans go on top at full resolution, so a real card comes out of a pixel machine.
+ * On a desktop it folds shut as the page scrolls on, and its lid grows until it fills the hero.
  * Sizes are in the console's own pixels; the page shows one of them as `--u` CSS pixels.
  */
 export type Console3D = {
@@ -64,13 +65,15 @@ const VERT = /* glsl */ `
     gl_Position = projectionMatrix * v;
   }`;
 
+const BAYER = 'const float BAYER[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);';
+
 const FRAG = /* glsl */ `
   precision highp float;
   layout(location = 0) out vec4 oColor;
   layout(location = 1) out vec4 oPart;
   in vec3 vN; in vec3 vP; in float vD;
   uniform vec3 uTone[5]; uniform float uPart;
-  const float BAYER[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
+  ${BAYER}
   void main() {
     vec3 N = normalize(vN), L = normalize(vec3(-330., 400., 560.) - vP), V = normalize(vec3(0., 0., ${DIST.toFixed(1)}) - vP);
     float light = max(dot(N, L), 0.), shine = pow(max(dot(N, normalize(L + V)), 0.), 26.);
@@ -107,11 +110,15 @@ const PRINT = /* glsl */ `
 
 const COMPOSE = /* glsl */ `
   precision highp float;
-  uniform sampler2D tColor; uniform sampler2D tPart; uniform int uRes;
+  uniform sampler2D tColor; uniform sampler2D tPart; uniform int uRes; uniform float uMelt; uniform vec2 uBall;
   out vec4 o;
+  ${BAYER}
   void main() {
     ivec2 p = ivec2(gl_FragCoord.xy) / uRes, size = textureSize(tPart, 0);
     vec4 me = texelFetch(tPart, p, 0);
+    // the shell comes away pixel by pixel, and the ball on it goes last
+    bool ball = me.r >= uBall.x && me.r <= uBall.y;
+    if (BAYER[(p.y & 3) * 4 + (p.x & 3)] + 0.5 < (ball ? uMelt * 3. - 2. : uMelt * 1.6) * 16.) { o = vec4(0.); return; }
     bool ink = false;
     ivec2 around[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
     for (int i = 0; i < 4; i++) {
@@ -195,10 +202,11 @@ export function mountConsole(
   const topGlass = add(lid, new THREE.PlaneGeometry(240, 160), flat(0x10161f), 0, 112, 5.4);
   for (const side of [-1, 1]) for (let i = 0; i < 15; i++) add(lid, new THREE.BoxGeometry(3.6, 3.6, 1), flat(0x7d1712), side * 153 + ((i % 3) - 1) * 8, 112 + (Math.floor(i / 3) - 2) * 8, 1.2, lidId);
   const led = add(lid, new THREE.BoxGeometry(9, 5, 3), LED, 153, 188, 2);
-  // the ball on the lid's back
-  const back = group(lid, 0, 110, -19.4);
-  back.rotation.y = Math.PI;
+  // the ball on the lid's back, the right way up once the lid is shut
+  const back = group(lid, 0, 110, -19.4), ball = new THREE.Vector2(parts + 1);
+  back.rotation.set(0, Math.PI, Math.PI);
   emblem(back, 52);
+  ball.y = parts;
 
   add(base, plate(352, 174, 14, 16, 3), RED, 0, -96, 1);
   add(base, plate(346, 168, 5, 14, 0.5), DARK, 0, -96, -12);
@@ -344,7 +352,7 @@ export function mountConsole(
   const compose = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: COMPOSE,
-    uniforms: { tColor: { value: target.textures[0] }, tPart: { value: target.textures[1] }, uRes },
+    uniforms: { tColor: { value: target.textures[0] }, tPart: { value: target.textures[1] }, uRes, uMelt: { value: 0 }, uBall: { value: ball } },
   }));
   compose.frustumCulled = false;
   compose.layers.enableAll();
@@ -400,22 +408,45 @@ export function mountConsole(
   const dip = { pad: 0, buttons: 0 }, look = { x: 0, y: 0, tx: 0, ty: 0 };
   let hot = -1, dt = 0;
 
+  /* ---- scrolling on (desktop): the hero stays put while the console folds shut and its lid grows over it.
+     The stage below is in place by then, and its own ball takes over from the one on the lid ---- */
+  const track = root.closest<HTMLElement>('.hx-track')!, hero = track.firstElementChild as HTMLElement, spotted = new THREE.Vector3();
+  let fold = 0, melt = 0;
+  const follow = () => {
+    const at = hero.getBoundingClientRect().top - track.getBoundingClientRect().top, shuts = (track.nextElementSibling as HTMLElement).offsetTop - track.offsetTop;
+    const was = fold;
+    fold = at > 0 ? clamp(at / shuts) : 0;
+    melt = at > shuts ? clamp((at - shuts) / (track.offsetHeight - hero.offsetHeight - shuts)) : 0;
+    if (fold !== was) hero.style.setProperty('--fold', fold.toFixed(3));
+    hero.classList.toggle('is-full', fold >= 1);
+    hero.style.visibility = melt < 1 ? '' : 'hidden';
+  };
+  const grow = () => {
+    if (!fold) { root.style.transform = ''; return; }
+    const w = hero.clientWidth, h = hero.clientHeight, x = root.offsetLeft, y = root.offsetTop;
+    const full = Math.max(w / (292 * u) * 1.06, h / (168 * u) * 1.06, Math.min(Math.min(innerWidth, innerHeight) * 0.74, 720) / (88 * u)); // the lid covers the hero, and its ball is as big as the stage's
+    const k = full ** ease(ramp(fold, 0.3, 1)), to = ease(ramp(fold, 0.12, 0.85)), c = spotted.setFromMatrixPosition(back.matrixWorld).project(camera).applyMatrix4(view);
+    root.style.transform = `translate(${mix(x + c.x, w / 2, to) - x - k * c.x}px, ${mix(y + c.y, h / 2, to) - y - k * c.y}px) scale(${k})`;
+  };
+
   const draw = () => {
-    const open = clamp((clock - 0.5) / 0.75), arrive = easeOut(clamp(clock / 0.95));
-    lid.rotation.x = mix(2.36, -0.17, easeOut(open));
-    base.rotation.x = -0.52;
-    body.rotation.set(0.1, -0.3, 0);
+    const open = clamp((clock - 0.5) / 0.75), arrive = easeOut(clamp(clock / 0.95)), tuck = ramp(fold, 0, 0.1), shut = ease(ramp(fold, 0.1, 0.6));
+    lid.rotation.x = mix(mix(2.36, -0.17, easeOut(open)), Math.PI, shut);
+    base.rotation.x = mix(-0.52, 0, shut);
+    body.rotation.set(mix(0.1, 0, shut), mix(-0.3, 0, shut), 0);
     body.position.y = -48 + mix(-440, 0, arrive) - thud * 5;
-    const on = open >= 1;
+    compose.material.uniforms.uMelt!.value = melt;
+    const on = open >= 1 && tuck < 1;
     pad.position.z = 1 - dip.pad * 3;
     buttons.forEach((b) => { b.position.z = 9 - dip.buttons * 4; });
     stage.visible = on && !!act;
+    stage.scale.setScalar(Math.max(1 - tuck, 0.001));
     const held = on && act ? pose(act.k, act.t) : [], quick = still ? 1 : 1 - Math.exp(-dt * 11);
     hand.forEach((c, i) => {
       const rise = still ? 1 : backOut(ramp(clock, 1.2 + Math.abs(c.lean) * 0.6, 1.75 + Math.abs(c.lean) * 0.6));
       c.down += ((held.includes(i) ? 1 : 0) - c.down) * quick;
       c.lift += ((hot === i ? 1 : 0) - c.lift) * quick;
-      const r = 340 - 150 * Math.max(c.down, 1 - rise) + 14 * c.lift;
+      const r = 340 - 150 * Math.max(c.down, 1 - rise, tuck) + 14 * c.lift;
       c.g.visible = on;
       c.g.position.set(Math.sin(c.lean) * r, Math.cos(c.lean) * r - 98, -46 + i * 3);
       c.g.rotation.z = -c.lean;
@@ -424,6 +455,7 @@ export function mountConsole(
     led.material.uniforms.uTone!.value = (thud > 0.05 ? LED_ON : LED).map(rgb);
     scene.updateMatrixWorld();
     root.classList.toggle('is-on', on);
+    grow();
     lay(low, lowGlass, 240, 116, on);
     front.clearRect(0, 0, pop.width, pop.height);
     if (lay(top, topGlass, 240, 160, on)) { shoot(1); front.drawImage(canvas, 0, 0); }
@@ -434,13 +466,15 @@ export function mountConsole(
     dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!seen || document.hidden) return;
+    follow();
+    if (melt >= 1) return;
     clock += dt;
     thud *= Math.exp(-dt * 9);
     dip.pad *= Math.exp(-dt * 7);
     dip.buttons *= Math.exp(-dt * 7);
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 6));
     look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 6));
-    if (act && clock > 1.3) {
+    if (act && clock > 1.3 && !fold) {
       act.t += dt;
       const cues = CUES[act.k]!;
       while (act && act.n < cues.length && act.t >= cues[act.n]!) {
