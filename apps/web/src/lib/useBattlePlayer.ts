@@ -11,7 +11,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /**
  * Plays battle protocol for BattleScreen, one line at a time: the field changes, its effect and sound
  * play, the message types itself out, then a pause. `feed` it lines as they arrive, `reset` it for a
- * new battle. `side` says which side is yours, `say` may reword a message (a wallet into a name).
+ * new battle, or with the lines of one under way to be where it is at once. `side` says which side is
+ * yours, `say` may reword a message (a wallet into a name).
  */
 export function useBattlePlayer(say: (text: string, field: Field, me: SideId) => string = (text) => text) {
   const [field, setField] = useState<Field>(emptyField);
@@ -78,14 +79,18 @@ export function useBattlePlayer(say: (text: string, field: Field, me: SideId) =>
 
   const feed = useCallback((lines: string[]) => { incoming.current.push(...lines); void pump(); }, [pump]);
   const side = useCallback((id: SideId) => { myIdRef.current = id; setMyId(id); }, []);
-  const reset = useCallback(() => {
+  const reset = useCallback((past: string[] = []) => {
     runId.current++;
     incoming.current = [];
     pumping.current = false;
     fieldRef.current = emptyField();
-    setField(emptyField());
+    const said = past.flatMap((line) => {
+      const { text } = interpret(line, fieldRef.current, myIdRef.current);
+      return text ? [sayRef.current(text, fieldRef.current, myIdRef.current)] : [];
+    });
+    setField(cloneField(fieldRef.current));
     setMsg(''); setTyping(false); setAnimating(false);
-    setLog([]); setFx(null);
+    setLog(said.slice(-51)); setFx(null);
   }, []);
   useEffect(() => () => { runId.current++; }, []); // leaving the page stops the playback
 

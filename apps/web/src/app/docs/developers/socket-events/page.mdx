@@ -42,9 +42,9 @@ type BattleChoice = string;
 | `negotiation:accept` | `{ challengeId }` | Accept the current terms. |
 | `negotiation:reject` | `{ challengeId }` | Reject the challenge. |
 | `wager:deposit` | `{ roomId, signature }` | Report your confirmed deposit transaction. |
-| `battle:join` | `{ roomId }` | Join a started battle room. |
+| `battle:join` | `{ roomId }` | Join a started battle room. The service answers with every `battle:protocol` line so far, your current `battle:request` and the `battle:turn`. |
 | `battle:choice` | `{ roomId, choice }` | Your move or switch for this turn. |
-| `battle:reconnect` | `{ roomId }` | Rejoin a battle after a dropped connection. |
+| `battle:reconnect` | `{ roomId }` | Rejoin a battle after a dropped connection. Answered like `battle:join`, plus `battle:end` if the battle is over. |
 | `wonder:intent` | `{ assetId }` | Ask for an unsigned transaction that moves this card to escrow. |
 | `wonder:join` | `{ assetId, signature }` | Report the confirmed deposit and enter the Wonder Trade queue. |
 | `wonder:leave` | none | Leave the queue. The escrow returns your card. |
@@ -62,7 +62,7 @@ type BattleChoice = string;
 | `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Terms are locked and the battle room exists. Send `battle:join`. |
 | `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Deposit now. For a card wager, `cardTx` is the unsigned card deposit and goes only to the card's owner. |
 | `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message? }` | Deposit progress, or why a deposit was refused. |
-| `battle:matched` | `{ roomId, opponent, wager }` | You were paired. |
+| `battle:matched` | `{ roomId, opponent, wager }` | You connected while a battle of yours is running. Send `battle:join` to get back into it. |
 | `battle:protocol` | `{ roomId, lines }` | Raw Pokémon Showdown protocol lines for your side. |
 | `battle:request` | `{ roomId, request }` | The simulator's choice request. Answer with `battle:choice`. |
 | `battle:turn` | `{ roomId, turn, deadline }` | A new turn and the time it must be answered by. |

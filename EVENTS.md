@@ -14,8 +14,8 @@ state. Every choice is validated against the sim's current `|request|`.
 |-------|---------|-----------------|
 | `queue:join` | `{ teamAssetIds: string[] }` | Enter matchmaking. Team is stashed in Redis; pubkey added to the `matchmaking_queue` sorted set (score = join time). |
 | `queue:leave` | — | Remove from the queue. |
-| `battle:join` | `{ roomId }` | Join a matched room; server replays your side's protocol + current request (reconnect-safe). |
-| `battle:reconnect` | `{ roomId }` | Re-attach a dropped socket within the 30s window and resume. |
+| `battle:join` | `{ roomId }` | Join a matched room; server replays your side's protocol + current request (`wait: true` if you already answered it) + turn (reconnect-safe). Several sockets of one player can join. |
+| `battle:reconnect` | `{ roomId }` | Re-attach a dropped socket within the 30s window and resume; the same replay, plus `battle:end` if the battle is over. |
 | `battle:choice` | `{ roomId, choice }` | `choice ∈ {move 1..4, switch 1..6, pass, default}`. Validated vs current request; one accepted choice per turn. |
 | `negotiation:propose` | `{ challengeId, wager }` | Counter-offer; resets both acceptances → `COUNTERED`. |
 | `negotiation:accept` | `{ challengeId }` | Accept current terms; when both accept → `ACCEPTED` → battle locks. |
@@ -28,7 +28,7 @@ state. Every choice is validated against the sim's current `|request|`.
 | Event | Payload | When |
 |-------|---------|------|
 | `queue:waiting` | `{ since }` | Acknowledged into the queue. |
-| `battle:matched` | `{ roomId, opponent, wager }` | Paired (PvP or bot after 5s). Client should emit `battle:join`. |
+| `battle:matched` | `{ roomId, opponent, wager }` | Paired (PvP or bot after 5s), or connected while a battle of yours is running. Client should emit `battle:join`. |
 | `battle:protocol` | `{ roomId, lines: string[] }` | Raw Showdown protocol for *your* side (public + your private lines). |
 | `battle:request` | `{ roomId, request }` | The sim asks you to choose (move/switch); render buttons from this. |
 | `battle:turn` | `{ roomId, turn, deadline }` | New turn + 60s deadline (epoch ms). |
@@ -42,7 +42,7 @@ state. Every choice is validated against the sim's current `|request|`.
 - **Choice validation** — only moves/switches present in the current `|request|` are accepted.
 - **One choice per turn** — a 2nd submission is ignored with a warning; the 3rd flags `double_move`.
 - **Per-turn timer** (60s) — the slow side auto-forfeits; both-idle → tie.
-- **Reconnect window** (30s) — room held open; otherwise the dropped side forfeits (`disconnect_forfeit_pattern`).
+- **Reconnect window** (30s) — starts when the last socket a side joined with drops; room held open; otherwise the dropped side forfeits (`disconnect_forfeit_pattern`).
 - **Ownership re-verify** — every team card is re-checked via DAS `getAsset` at match start.
 - 3+ flags of one type in 24h → `users.suspended = true`.
 

@@ -159,7 +159,12 @@ export async function createServer() {
     const pubkey = socket.data.pubkey;
     void socket.join(`user:${pubkey}`);
     logger.info({ pubkey, id: socket.id }, 'socket connected');
-    void emitPendingChallenges(pubkey);
+    // back in the middle of a battle (a reload, another tab, a return to the page): say which, so the page rejoins it
+    const room = rooms.get(rooms.roomIdForPubkey(pubkey) ?? '');
+    if (room?.running) {
+      const opponent = room.p1Pubkey === pubkey ? room.p2Pubkey : room.p1Pubkey;
+      socket.emit('battle:matched', { roomId: room.id, opponent, wager: room.wager });
+    } else void emitPendingChallenges(pubkey);
 
     // Per-socket flood guard: a hostile client can otherwise spam events (queue
     // churn, negotiation/choice floods). Drop events past ~40/sec for this socket.

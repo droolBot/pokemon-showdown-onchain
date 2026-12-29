@@ -142,6 +142,8 @@ export default function BattlePage() {
   const socketRef = useRef<BattleSocket | null>(null);
   const challengeIdRef = useRef<string | null>(null);
   challengeIdRef.current = challengeId;
+  const battleRef = useRef<string | null>(null); // the room of the battle on screen
+  battleRef.current = playing ? roomId : null;
   const iAmChallenger = useRef(false);
 
   const refreshBalance = useCallback(() => {
@@ -171,7 +173,7 @@ export default function BattlePage() {
     try {
       const { challenges: list } = await apiClient.pendingChallenges();
       const active = list[0];
-      if (!active) return;
+      if (!active || battleRef.current) return;
       const isNew = challengeIdRef.current !== active.challengeId;
       applyNegotiation(active, myPubkey);
       if (isNew) {
@@ -265,13 +267,15 @@ export default function BattlePage() {
       // carry a WebSocket upgrade; engine.io stays on long-polling behind it
       // and still upgrades to a real WebSocket when connected directly.
       transports: ['polling', 'websocket'],
-      reconnection: true,
-      reconnectionAttempts: 8,
+      // never give up, and look often: a dropped player has 30 seconds to be back
+      reconnectionDelayMax: 2_000,
     });
     socketRef.current = socket;
 
     socket.on('connect', () => {
       setStatus('Connected to battle server');
+      // the connection dropped mid-battle: take the seat back, or hear how it ended
+      if (battleRef.current) socket.emit('battle:reconnect', { roomId: battleRef.current });
       if (pubkey) void pollPendingChallenges(pubkey);
     });
 
@@ -283,7 +287,9 @@ export default function BattlePage() {
       setStatus("Can't reach the battle server. Try again in a minute.");
     });
     socket.on('queue:waiting', () => setStatus('Searching for an opponent…'));
+    // sent on connecting while a battle of yours is running
     socket.on('battle:matched', (p) => {
+      if (p.roomId === battleRef.current) return;
       setSearching(false);
       setActiveWager(p.wager);
       setOppName(p.opponent);
@@ -291,11 +297,15 @@ export default function BattlePage() {
       setRoomId(p.roomId);
       resetBattleState();
       setStatus(`Matched vs ${short(p.opponent)}`);
-      flashVs();
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
     });
-    socket.on('battle:protocol', (p) => feed(p.lines));
+    socket.on('battle:protocol', (p) => {
+      if (!p.lines.some((l) => l.startsWith('|gametype|'))) { feed(p.lines); return; }
+      // joining replays the battle from its first line: be where it is at once, and play only what comes after
+      side(p.lines.some((l) => l.startsWith(`|player|p2|${pubkey}`)) ? 'p2' : 'p1');
+      reset(p.lines);
+    });
     socket.on('battle:request', (p) => {
       const req = p.request as any;
       if (req?.side?.id === 'p1' || req?.side?.id === 'p2') side(req.side.id);
@@ -303,6 +313,7 @@ export default function BattlePage() {
     });
     socket.on('battle:turn', (p) => { setStatus(`Turn ${p.turn}`); setDeadline(p.deadline); });
     socket.on('battle:end', (p) => {
+      if (p.roomId !== battleRef.current) return; // the end of an older battle, while another one is on
       setEnded({ roomId: p.roomId, winner: p.winner, reason: p.reason });
       setRequest(null); setDeadline(null); setPlaying(false);
       setStatus(p.winner ? `Winner: ${short(p.winner)}` : 'The battle ended in a tie');
