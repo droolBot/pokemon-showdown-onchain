@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Transaction, type Connection } from '@solana/web3.js';
 import { apiClient, type MarketSale, type Offer, type PlayerListing } from '@/lib/api';
+import { LAMPORTS, MARKET_FEE_BPS, MAX_LIST_LAMPORTS, MIN_LIST_LAMPORTS, printPriceLamports, splitSale } from '@/lib/market/devnetOffers';
 import { Panel } from '@/components/ui';
 import type { Receipt } from '@/components/market/PurchaseReceipt';
 
@@ -231,15 +232,25 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
 }
 
 /** "Sell" under a collection card: pick a price, move the card into the vault, the listing goes live. */
-export function SellButton({ assetId, onListed }: { assetId: string; onListed: (msg: string) => void }) {
+export function SellButton({ assetId, rarity, onListed, onBusy }: {
+  assetId: string;
+  rarity: string | null;
+  onListed: (msg: string) => void;
+  onBusy: (busy: boolean) => void;
+}) {
   const { connection } = useConnection();
-  const { sendTransaction } = useWallet();
-  const [open, setOpen] = useState(false);
-  const [price, setPrice] = useState('0.05');
+  const { publicKey, sendTransaction } = useWallet();
+  const [open, setOpen] = useState<boolean>(); // false once it has been closed: the keyboard goes back to Sell
+  const [price, setPrice] = useState(String(printPriceLamports(rarity) / LAMPORTS)); // what the market asks for a new print of a card this rare
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false); // gone mid-sale: don't leave the page waiting for it
+  }, [busy, onBusy]);
 
   const list = async () => {
+    if (!publicKey) return setErr('Connect your wallet first.');
     setErr(null);
     setBusy(true);
     try {
@@ -258,15 +269,21 @@ export function SellButton({ assetId, onListed }: { assetId: string; onListed: (
     }
   };
 
-  if (!open) {
-    return <button type="button" className="btn secondary sm block" onClick={() => setOpen(true)}>Sell</button>;
-  }
+  if (!open) return <button type="button" className="btn accent" autoFocus={open === false} onClick={() => setOpen(true)}>Sell</button>;
+  const lamports = Math.round(Number(price) * LAMPORTS);
+  const allowed = lamports >= MIN_LIST_LAMPORTS && lamports <= MAX_LIST_LAMPORTS;
   return (
-    <div className="cm-sell">
-      <input className="input sm" type="number" min="0.001" max="100" step="0.001" value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Price in SOL" />
-      <button type="button" className="btn accent sm" disabled={busy} onClick={() => void list()}>{busy ? '…' : 'List'}</button>
-      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => setOpen(false)}>✕</button>
-      {err && <span className="cm-sell-err">{err}</span>}
-    </div>
+    <form className="cm-sell" onSubmit={(e) => { e.preventDefault(); void list(); }} onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setOpen(false); }}>
+      <label>
+        <span className="sr-only">Price in SOL</span>
+        <input className="input" type="number" min={MIN_LIST_LAMPORTS / LAMPORTS} max={MAX_LIST_LAMPORTS / LAMPORTS} step="0.001" required autoFocus value={price} onChange={(e) => setPrice(e.target.value)} />
+        <span aria-hidden>SOL</span>
+      </label>
+      <button className="btn accent" disabled={busy}>{busy ? 'Listing…' : 'List it'}</button>
+      <button type="button" className="btn ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
+      {err ? <p className="cm-sell-err" role="alert">{err}</p>
+        : <p>{allowed ? `You get ${Number((splitSale(lamports).seller / LAMPORTS).toFixed(5))} SOL after the ${MARKET_FEE_BPS / 100}% market fee`
+          : `Pick a price from ${MIN_LIST_LAMPORTS / LAMPORTS} to ${MAX_LIST_LAMPORTS / LAMPORTS} SOL`}</p>}
+    </form>
   );
 }

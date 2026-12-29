@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Mona_Sans } from 'next/font/google';
 import './globals.css';
 import './premium.css';
 import './pokedex/pokedex.css';
@@ -6,8 +7,10 @@ import './overworld.css';
 import './theme-global.css';
 import './tall-grass.css';
 import './game.css';
+import './loupe.css';
 import { Providers } from '@/components/Providers';
 import { AppDataProvider } from '@/components/AppDataProvider';
+import { AppShell } from '@/components/AppShell';
 import { NavBar } from '@/components/NavBar';
 import { PokeLoader } from '@/components/PokeLoader';
 import { BackendBanner } from '@/components/BackendBanner';
@@ -15,6 +18,9 @@ import { PageSprites } from '@/components/PageSprites';
 import { BottomNav } from '@/components/BottomNav';
 import TargetCursor from '@/components/reactbits/TargetCursor';
 import { AfterMount } from '@/components/AfterMount';
+
+// the new look's one typeface; only pages in that look download it
+const mona = Mona_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--font-mona', preload: false });
 
 const DESCRIPTION =
   'Battle with the Pokémon cards in your Solana wallet. Stake SOL or a card in a 6v6 battle, and escrow pays the winner.';
@@ -34,7 +40,7 @@ export const viewport: Viewport = { themeColor: '#ffe76a', viewportFit: 'cover' 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={mona.variable}>
       <body>
         <PageSprites />
         {/* mounted after hydration: it renders nothing on touch devices, which the server can't know */}
@@ -50,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </AfterMount>
         <Providers>
           <AppDataProvider>
-          <div className="app-shell game">
+          <AppShell>
             <PokeLoader />
             <NavBar />
             <div className="container app-main">
@@ -58,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <main id="main-content">{children}</main>
             </div>
             <BottomNav />
-          </div>
+          </AppShell>
           </AppDataProvider>
         </Providers>
       </body>

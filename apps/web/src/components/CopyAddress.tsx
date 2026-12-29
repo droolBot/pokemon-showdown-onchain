@@ -15,7 +15,7 @@ export function CopyAddress({ address, className = '' }: { address: string; clas
     );
   };
   return (
-    <button type="button" className={`copy-addr ${className}`} onClick={copy} title={address} aria-label={copied ? 'Address copied' : `Copy wallet address ${address}`}>
+    <button type="button" className={`copy-addr ${className}`} onClick={copy} title={address} aria-label={copied ? 'Address copied' : `Copy address ${address}`}>
       {address.slice(0, 4)}…{address.slice(-4)}
       {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
       {copied && <span className="copy-addr-done">Copied</span>}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { getRedis } from '@battler/server-kit';
+import { fighterArt } from '@/lib/server/fighterArt';
 import { isAllowedCardImage } from '@/lib/server/tcg';
 import { sniffRasterImage } from '@/lib/server/imageSniff';
 
@@ -22,14 +23,17 @@ const cacheKey = (u: string, raw: boolean, w: number) => `imgbody:${raw ? 'raw:'
  * TCG card scans. The WebGL hero (CircularGallery) uploads these as textures;
  * serving them same-origin guarantees they're never CORS-tainted (which renders
  * a black card). Only official TCG image CDNs are allowed; cached aggressively.
+ *
+ * GET /api/cardimg?fighter=<species id>: the picture of the Pokémon a card turns into.
  */
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams;
-  const raw = sp.get('u');
+  const fighter = sp.get('fighter');
+  const raw = fighter ? fighterArt(fighter) : sp.get('u');
   const wantRaw = sp.get('raw') === '1';
   const askedW = Number(sp.get('w'));
   const width = WIDTHS.has(askedW) ? askedW : RESIZE_WIDTH;
-  if (!raw || !isAllowedCardImage(raw)) {
+  if (!raw || (!fighter && !isAllowedCardImage(raw))) {
     return NextResponse.json({ error: 'invalid image url' }, { status: 400 });
   }
   const imgHeaders = (contentType: string, hit: 'HIT' | 'MISS') => ({
@@ -73,7 +77,8 @@ export async function GET(req: NextRequest) {
     let contentType: string = sniffed;
     if (!wantRaw && sniffed !== 'image/gif') {
       try {
-        body = await sharp(body).resize({ width, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+        const art = fighter ? sharp(body).trim() : sharp(body); // fighters come with wide empty margins
+        body = await art.resize({ width, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
         contentType = 'image/webp';
       } catch {
         /* undecodable — serve the original bytes */

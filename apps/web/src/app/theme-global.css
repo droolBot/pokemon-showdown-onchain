@@ -434,7 +434,7 @@ html .wallet-adapter-button {
 html .wallet-adapter-button:not([disabled]):hover { background: var(--c-ink-2) !important; box-shadow: none !important; transform: none !important; }
 
 /* small labels read in sentence case, not tracked caps (type chips keep Pokémon's caps) */
-html :is(.kicker, .card-ribbon, .unsup-reason, .chip-playable, .coin-cluster, .cm-tag, .pdx-eyebrow,
+html :is(.kicker, .card-ribbon, .chip-playable, .coin-cluster, .cm-tag, .pdx-eyebrow,
   .pp-detail-eyebrow, .pp-vital-l, .pp-moves-head, .turn-flag, .tp-label, .tcard-kicker) {
   text-transform: none !important; letter-spacing: 0 !important;
 }

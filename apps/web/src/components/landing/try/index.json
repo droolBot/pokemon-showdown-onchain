@@ -6,7 +6,27 @@
     "level": 75,
     "trainer": "erika",
     "foe": "Venusaur",
-    "place": "meadow"
+    "place": "meadow",
+    "types": [
+      "Fire",
+      "Flying"
+    ],
+    "ability": "Blaze",
+    "nature": "Naughty",
+    "moves": [
+      "Air Slash",
+      "Fire Fang",
+      "Dragon Breath",
+      "Scary Face"
+    ],
+    "stats": {
+      "hp": 237,
+      "atk": 180,
+      "def": 161,
+      "spa": 204,
+      "spd": 142,
+      "spe": 177
+    }
   },
   {
     "id": "sv8-238",
@@ -15,7 +35,26 @@
     "level": 89,
     "trainer": "misty",
     "foe": "Starmie",
-    "place": "sea"
+    "place": "sea",
+    "types": [
+      "Electric"
+    ],
+    "ability": "Static",
+    "nature": "Careful",
+    "moves": [
+      "Discharge",
+      "Thunderbolt",
+      "Iron Tail",
+      "Agility"
+    ],
+    "stats": {
+      "hp": 207,
+      "atk": 155,
+      "def": 98,
+      "spa": 113,
+      "spd": 157,
+      "spe": 184
+    }
   },
   {
     "id": "base1-10",
@@ -24,7 +63,26 @@
     "level": 75,
     "trainer": "giovanni",
     "foe": "Nidoking",
-    "place": "cave"
+    "place": "cave",
+    "types": [
+      "Psychic"
+    ],
+    "ability": "Unnerve",
+    "nature": "Careful",
+    "moves": [
+      "Psychic",
+      "Psycho Cut",
+      "Swift",
+      "Amnesia"
+    ],
+    "stats": {
+      "hp": 274,
+      "atk": 199,
+      "def": 168,
+      "spa": 244,
+      "spd": 204,
+      "spe": 228
+    }
   },
   {
     "id": "swsh7-215",
@@ -33,7 +91,26 @@
     "level": 89,
     "trainer": "blue",
     "foe": "Exeggutor",
-    "place": "snow"
+    "place": "snow",
+    "types": [
+      "Dark"
+    ],
+    "ability": "Inner Focus",
+    "nature": "Lax",
+    "moves": [
+      "Dark Pulse",
+      "Bite",
+      "Covet",
+      "Screech"
+    ],
+    "stats": {
+      "hp": 312,
+      "atk": 159,
+      "def": 265,
+      "spa": 154,
+      "spd": 260,
+      "spe": 141
+    }
   },
   {
     "id": "base1-2",
@@ -42,7 +119,26 @@
     "level": 75,
     "trainer": "blaine",
     "foe": "Arcanine",
-    "place": "desert"
+    "place": "desert",
+    "types": [
+      "Water"
+    ],
+    "ability": "Torrent",
+    "nature": "Modest",
+    "moves": [
+      "Hydro Pump",
+      "Aqua Tail",
+      "Bite",
+      "Rain Dance"
+    ],
+    "stats": {
+      "hp": 250,
+      "atk": 159,
+      "def": 170,
+      "spa": 177,
+      "spd": 201,
+      "spe": 131
+    }
   },
   {
     "id": "swsh7-218",
@@ -51,6 +147,26 @@
     "level": 89,
     "trainer": "lance",
     "foe": "Dragonite",
-    "place": "stadium"
+    "place": "stadium",
+    "types": [
+      "Dragon",
+      "Flying"
+    ],
+    "ability": "Air Lock",
+    "nature": "Careful",
+    "moves": [
+      "Dragon Claw",
+      "Air Slash",
+      "Hyper Voice",
+      "Scary Face"
+    ],
+    "stats": {
+      "hp": 317,
+      "atk": 316,
+      "def": 193,
+      "spa": 271,
+      "spd": 244,
+      "spe": 207
+    }
   }
 ]

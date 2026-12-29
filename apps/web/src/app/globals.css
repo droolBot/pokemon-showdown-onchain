@@ -1058,43 +1058,14 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, input:focus-visible {
 .credits { background: linear-gradient(#ffffff, #f3f5fb); }
 .login-step { background: #f5f7fc; }
 
-/* ===== Collection: "Not supported" column (other wallet assets) ===== */
 .badge.muted { background: var(--panel-3); color: var(--muted); border-color: var(--border-soft); }
 
-/* frosted-glass, intentionally de-emphasised vs the battle cards */
-.unsup-tile {
-  position: relative; border-radius: var(--radius); overflow: hidden;
-  background: rgba(255,255,255,0.55);
-  border: 1.5px solid rgba(11,13,19,0.12);
-  box-shadow: 0 6px 18px -12px rgba(11,13,19,0.4);
-  backdrop-filter: blur(8px) saturate(1.05);
-  -webkit-backdrop-filter: blur(8px) saturate(1.05);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-  filter: saturate(0.78);
-}
-.unsup-tile:hover { transform: translateY(-3px); filter: saturate(1); box-shadow: 0 14px 28px -16px rgba(11,13,19,0.55); }
-.unsup-thumb { position: relative; aspect-ratio: 1 / 1; background: linear-gradient(160deg, #eef1f8, #dfe4f0); }
-.unsup-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* a card with no picture: its first letter (market) */
 .unsup-fallback {
   width: 100%; height: 100%; display: grid; place-items: center;
   font-size: 40px; font-weight: 800; color: var(--muted); opacity: 0.55;
   background: radial-gradient(120% 90% at 50% 0%, #fff, var(--panel-3));
 }
-.unsup-reason {
-  position: absolute; left: 8px; bottom: 8px; z-index: 2;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
-  padding: 3px 8px; border-radius: 999px; color: #fff;
-  background: rgba(90,98,117,0.92); box-shadow: 0 2px 6px -2px rgba(0,0,0,0.5);
-  backdrop-filter: blur(4px);
-}
-.unsup-reason.reason-wrong_collection { background: rgba(31, 27, 23, 0.92); }
-.unsup-reason.reason-not_compressed { background: rgba(120,90,180,0.92); }
-.unsup-reason.reason-not_a_pokemon { background: rgba(196,120,30,0.92); }
-.unsup-meta { padding: 9px 11px 11px; }
-.unsup-name { margin: 0; font-weight: 700; font-size: 13px; line-height: 1.25;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.unsup-sub { margin: 3px 0 0; font-size: 11px; color: var(--muted); }
-.unsup-sub .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 
 /* Settings: Helius connection probe result */
 .probe-result { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700;
@@ -1860,10 +1831,6 @@ html, body {
   .cm-search { max-width: none; }
   .cm-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
-.cm-sell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-.cm-sell .input { width: 96px; flex: 1; }
-.cm-sell-err { flex-basis: 100%; font-size: 12px; color: var(--danger); }
-.card-sell { margin-top: 8px; }
 /* a grid cell: the card stretches to the row's height, so the buttons under the cards line up */
 .card-cell { display: flex; flex-direction: column; }
 .card-lift { flex: 1; display: flex; flex-direction: column; }

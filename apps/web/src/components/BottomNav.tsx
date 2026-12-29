@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { isRedone } from '@/components/AppShell';
 import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
 import { clientConfig } from '@/lib/clientConfig';
@@ -57,7 +58,7 @@ export function BottomNav() {
                   {g.items.map(([href, label, pokemon]) => (
                     <Link key={href} href={href} className={pathname === href ? 'is-on' : undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`${clientConfig.spriteHost}/gen5/${pokemon}.png`} alt="" width={96} height={96} />
+                      <img src={`${clientConfig.spriteHost}/${isRedone(pathname) ? 'home' : 'gen5'}/${pokemon}.png`} alt="" width={96} height={96} />
                       <span>{label}</span>
                     </Link>
                   ))}

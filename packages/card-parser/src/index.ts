@@ -216,3 +216,9 @@ function finish(
 export function normalizeCardNames(names: string[]): NormalizedCard[] {
   return names.map(normalizeCardName);
 }
+
+/** National Pokédex number of a species id ("charizard" is 6); null when there is no such Pokémon. */
+export function dexNumber(speciesId: string): number | null {
+  const sp = Dex.species.get(speciesId);
+  return sp.exists && sp.num > 0 ? sp.num : null;
+}

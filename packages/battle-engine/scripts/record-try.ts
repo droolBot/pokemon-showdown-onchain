@@ -6,7 +6,8 @@
  * Each showcase card is turned into its fighter by the same derivation the arena uses, meets one
  * trainer, and every order of moves is played out in the simulator from one fixed seed. The page
  * then only looks up the turn you chose, so it needs no server. Writes try/<card>.json (the turns)
- * and try/index.json (who is on the shelf) next to the component.
+ * and try/index.json (who is on the shelf, and how each one fights: the Collection's example cards)
+ * next to the component.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Battle, extractChannelMessages, type PRNGSeed } from '@pkmn/sim';
@@ -124,7 +125,8 @@ for (const c of CARDS) {
     .map(({ move, id, pp, maxpp }) => ({ move, id, pp, maxpp, type: Dex.moves.get(id).type }));
   const json = JSON.stringify({ moves, turns });
   writeFileSync(new URL(`${c.id}.json`, OUT), json);
-  shelf.push({ id: c.id, name: c.card, species: Dex.species.get(me.species).name, level: me.level, trainer: c.trainer, foe: Dex.species.get(foe.species).name, place: c.place });
+  shelf.push({ id: c.id, name: c.card, species: Dex.species.get(me.species).name, level: me.level, trainer: c.trainer, foe: Dex.species.get(foe.species).name, place: c.place,
+    types: me.types, ability: me.ability, nature: me.nature, moves: me.moves, stats: me.stats });
   console.log(`${c.card} Lv${me.level} (${me.moves.join(', ')}) vs ${c.foe} Lv${foe.level} (${foe.moves.join(', ')}): ${ends} endings, ${Math.round(win * 100)}% of them won, ${Object.keys(turns).reduce((m, k) => Math.max(m, k.length), 0)} turns at most, ${(json.length / 1024).toFixed(0)} KB, score ${best.score.toFixed(2)}`);
 }
 writeFileSync(new URL('index.json', OUT), `${JSON.stringify(shelf, null, 2)}\n`);

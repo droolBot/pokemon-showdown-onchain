@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { isRedone } from '@/components/AppShell';
 import { clientConfig } from '@/lib/clientConfig';
 import './page-sprites.css';
 
@@ -18,8 +19,8 @@ const FLOATERS = [
 ];
 export function PageSprites() {
   const path = usePathname() ?? '/';
-  // not on the landing or the Pokédex, which have their own art
-  if (path === '/' || path.startsWith('/pokedex') || !clientConfig.enablePokemonArt) return null;
+  // not on the landing or the Pokédex, which have their own art, nor in the new look
+  if (path === '/' || path.startsWith('/pokedex') || isRedone(path) || !clientConfig.enablePokemonArt) return null;
   return (
     <div className="ps-bg" aria-hidden>
       {FLOATERS.map((f) => (
