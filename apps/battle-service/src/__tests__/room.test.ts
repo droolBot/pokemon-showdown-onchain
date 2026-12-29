@@ -24,10 +24,11 @@ function tab() {
 }
 
 /** Ash and Gary on turn 1, each with one tab open. */
-async function battle(id: string) {
-  const { profile } = await deriveBattleProfile(id, normalizeCardName('Snorlax'), { rarity: 'Rare' } as CardAttributes);
-  const rooms = new RoomManager({ to: () => ({ emit: () => {} }) } as unknown as IO, { settle: async () => ({ applied: false }) } as unknown as SettlementProvider);
-  const room = await rooms.create({ id, matchId: id, p1Pubkey: 'ash', p2Pubkey: 'gary', p1Team: buildTeam([profile]), p2Team: buildTeam([profile]), wager: { type: 'none' } });
+async function battle(id: string, ashTeam = ['Snorlax']) {
+  const team = async (names: string[]) => buildTeam((await Promise.all(names.map((n) => deriveBattleProfile(id, normalizeCardName(n), { rarity: 'Rare' } as CardAttributes)))).map((d) => d.profile));
+  const settlement = { settle: vi.fn(async () => ({ applied: false })), refund: vi.fn() };
+  const rooms = new RoomManager({ to: () => ({ emit: () => {} }) } as unknown as IO, settlement as unknown as SettlementProvider);
+  const room = await rooms.create({ id, matchId: id, p1Pubkey: 'ash', p2Pubkey: 'gary', p1Team: await team(ashTeam), p2Team: await team(['Snorlax']), wager: { type: 'none' } });
   const [ash, gary] = [tab(), tab()];
   rooms.attach(id, 'ash', ash.socket);
   rooms.attach(id, 'gary', gary.socket);
@@ -35,7 +36,7 @@ async function battle(id: string) {
   await vi.waitFor(() => expect([ash, gary].every((t) => t.got['battle:request'])).toBe(true));
   await play('ash', 'gary'); // who goes first
   await vi.waitFor(() => expect(ash.got['battle:request']!.at(-1).request.active).toBeTruthy());
-  return { rooms, room, ash, gary, play };
+  return { rooms, room, ash, gary, play, settlement };
 }
 
 describe('losing the connection in a battle', () => {
@@ -85,5 +86,31 @@ describe('losing the connection in a battle', () => {
     const back = tab();
     rooms.attach(room.id, 'ash', back.socket);
     expect(back.got['battle:end']).toEqual([{ roomId: room.id, matchId: 'too-late', winner: 'gary', reason: 'normal' }]);
+  });
+});
+
+describe('the turn timer runs out', () => {
+  it.concurrent.each(['nothing', 'pass'])('on a player who has to send out the next Pokémon and sent %s: they lose', async (sent) => {
+    const { rooms, room, ash, play, settlement } = await battle(`faint-${sent}`, ['Magikarp', 'Snorlax']);
+    const requests = ash.got['battle:request']!;
+    while (!requests.at(-1).request.forceSwitch) { // until the Magikarp has fainted
+      const n = requests.length;
+      await play('ash', 'gary');
+      await vi.waitFor(() => expect(requests.length).toBeGreaterThan(n));
+    }
+    if (sent === 'pass') {
+      await rooms.submitChoice('ash', room.id, 'pass');
+      await vi.waitFor(() => expect(ash.got['battle:protocol']!.at(-1).lines[0]).toContain('|error|[Invalid choice]'));
+    }
+    room['onTurnTimeout']();
+    await vi.waitFor(() => expect(settlement.settle).toHaveBeenCalledWith(expect.objectContaining({ winner: 'gary', loser: 'ash' })));
+    expect(settlement.refund).not.toHaveBeenCalled();
+  });
+
+  it.concurrent('on both: a tie, and the stakes go back', async () => {
+    const { room, settlement } = await battle('both-idle');
+    room['onTurnTimeout']();
+    await vi.waitFor(() => expect(settlement.refund).toHaveBeenCalledWith('both-idle'));
+    expect(settlement.settle).not.toHaveBeenCalled();
   });
 });

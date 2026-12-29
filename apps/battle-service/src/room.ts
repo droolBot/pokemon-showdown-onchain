@@ -231,9 +231,11 @@ export class BattleRoom {
   }
 
   private onTurnTimeout(): void {
-    if (this.finished) return;
-    const p1Pending = !this.moved.p1 && !!this.lastRequest.p1;
-    const p2Pending = !this.moved.p2 && !!this.lastRequest.p2 && !this.bot;
+    const battle = this.engine.battleStream.battle;
+    if (this.finished || !battle) return;
+    // the simulator knows who still owes a choice: not a side that only waits, but one whose choice it refused
+    const p1Pending = !battle.sides[0].isChoiceDone();
+    const p2Pending = !battle.sides[1].isChoiceDone() && !this.bot;
     if (p1Pending && p2Pending) {
       this.engine.forceTie();
     } else if (p1Pending) {

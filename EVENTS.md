@@ -41,7 +41,7 @@ state. Every choice is validated against the sim's current `|request|`.
 ## Anti-cheat enforced on the server
 - **Choice validation** — only moves/switches present in the current `|request|` are accepted.
 - **One choice per turn** — a 2nd submission is ignored with a warning; the 3rd flags `double_move`.
-- **Per-turn timer** (60s) — the slow side auto-forfeits; both-idle → tie.
+- **Per-turn timer** (60s) — the slow side auto-forfeits; both-idle → tie. The sim says who still owes a choice: a side that only has to `wait` does not, and a choice it refused does not count.
 - **Reconnect window** (30s) — starts when the last socket a side joined with drops; room held open; otherwise the dropped side forfeits (`disconnect_forfeit_pattern`).
 - **Ownership re-verify** — every team card is re-checked via DAS `getAsset` at match start.
 - 3+ flags of one type in 24h → `users.suspended = true`.
