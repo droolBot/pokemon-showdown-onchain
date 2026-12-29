@@ -646,7 +646,10 @@ export async function createServer() {
       const sent = await verifyCnftDeposit(connection, { signature, assetId: card.assetId, from: card.staker, to, maxAgeSec: maxAge(p) });
       if (!sent.ok && sent.pending) throw new Error(sent.reason);
       const trade = await wonderTrades.activeFor(card.staker);
-      if (card.done || !sent.ok || (trade?.status === 'queued' && trade.assetId === card.assetId)) return;
+      if (card.done || !sent.ok || (trade?.status === 'queued' && trade.assetId === card.assetId)) {
+        logger.warn({ roomId: p.roomId, assetId: card.assetId, signature, sent }, 'the escrow holds this card for something else, not returned');
+        return;
+      }
       card.done = true;
       const sig = await transferCnftFromEscrow({ connection, escrow: kp, rpcUrl: p.rpcUrl }, card.assetId, card.staker);
       await new PgCardEscrowStore(p.cluster).recordCardOutcome({ matchId: p.matchId, assetId: card.assetId, to: card.staker, signature: sig, voided: true }).catch(() => {});
