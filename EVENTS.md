@@ -14,6 +14,9 @@ state. Every choice is validated against the sim's current `|request|`.
 |-------|---------|-----------------|
 | `queue:join` | `{ teamAssetIds: string[] }` | Enter matchmaking. Team is stashed in Redis; pubkey added to the `matchmaking_queue` sorted set (score = join time). |
 | `queue:leave` | — | Remove from the queue. |
+| `queue:joinWager` | `{ wager }` | Join the random queue with a SOL stake; paired with an identical stake. Every open socket of the player shows this search. |
+| `queue:leaveWager` | — | Leave the random queue. Also happens when the last socket that shows the search drops. |
+| `wager:deposit` | `{ roomId, signature }` | Report a stake payment. One counts per player; any other verified one is sent back once. Safe to repeat: do so on reconnect until a `wager:deposit-update` carries the signature. |
 | `battle:join` | `{ roomId }` | Join a matched room; server replays your side's protocol + current request (`wait: true` if you already answered it) + turn (reconnect-safe). Several sockets of one player can join. |
 | `battle:reconnect` | `{ roomId }` | Re-attach a dropped socket within the 30s window and resume; the same replay, plus `battle:end` if the battle is over. |
 | `battle:choice` | `{ roomId, choice }` | `choice ∈ {move 1..4, switch 1..6, pass, default}`. Validated vs current request; one accepted choice per turn. |
@@ -37,6 +40,8 @@ state. Every choice is validated against the sim's current `|request|`.
 | `battle:error` | `{ roomId?, message }` | Invalid choice, ownership-check failure, etc. |
 | `negotiation:update` | `{ challengeId, status, wager, challengerAccepted, challengeeAccepted }` | Negotiation state changed. |
 | `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Both accepted; terms frozen; battle room created. |
+| `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Pay the stake: when the terms lock, and again on every new connection until it is in. Cancelled after 120s, recorded stakes refunded. |
+| `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message?, signature? }` | Where a stake stands. `signature` = last word on that payment (counted, sent back or refused). |
 
 ## Anti-cheat enforced on the server
 - **Choice validation** — only moves/switches present in the current `|request|` are accepted.

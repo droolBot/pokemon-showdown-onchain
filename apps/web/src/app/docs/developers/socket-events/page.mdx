@@ -37,11 +37,11 @@ type BattleChoice = string;
 | Event | Payload | Purpose |
 |---|---|---|
 | `queue:joinWager` | `{ wager: WagerTerms }` | Join the random queue with a SOL stake. You are paired with an identical stake. |
-| `queue:leaveWager` | none | Leave the random queue. |
+| `queue:leaveWager` | none | Leave the random queue. You also leave it when the connections you had open at `queue:joinWager` have all closed. |
 | `negotiation:propose` | `{ challengeId, wager }` | Counter a challenge with new terms. Resets both acceptances. |
 | `negotiation:accept` | `{ challengeId }` | Accept the current terms. |
 | `negotiation:reject` | `{ challengeId }` | Reject the challenge. |
-| `wager:deposit` | `{ roomId, signature }` | Report your confirmed deposit transaction. |
+| `wager:deposit` | `{ roomId, signature }` | Report your deposit as soon as it is sent. Report it again after a reconnect until a `wager:deposit-update` carries its `signature`. |
 | `battle:join` | `{ roomId }` | Join a started battle room. The service answers with every `battle:protocol` line so far, your current `battle:request` and the `battle:turn`. |
 | `battle:choice` | `{ roomId, choice }` | Your move or switch for this turn. |
 | `battle:reconnect` | `{ roomId }` | Rejoin a battle after a dropped connection. Answered like `battle:join`, plus `battle:end` if the battle is over. |
@@ -60,8 +60,8 @@ type BattleChoice = string;
 | `queue:waiting` | `{ since }` | You are in a queue. |
 | `negotiation:update` | `{ challengeId, challengerPubkey, challengeePubkey, status, wager, challengerAccepted, challengeeAccepted }` | A challenge changed. |
 | `negotiation:locked` | `{ challengeId, roomId, wager, startsAt }` | Terms are locked and the battle room exists. Send `battle:join`. |
-| `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Deposit now. For a card wager, `cardTx` is the unsigned card deposit and goes only to the card's owner. |
-| `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message? }` | Deposit progress, or why a deposit was refused. |
+| `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Deposit now. Sent when the terms lock, and again on every new connection until your stake is in. For a card wager, `cardTx` is the unsigned card deposit and goes only to the card's owner. Give it a fresh blockhash before you sign. |
+| `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message?, signature? }` | Deposit progress, or why a deposit was refused. `signature` names a payment that is settled: counted, sent back or refused. |
 | `battle:matched` | `{ roomId, opponent, wager }` | You connected while a battle of yours is running. Send `battle:join` to get back into it. |
 | `battle:protocol` | `{ roomId, lines }` | Raw Pokémon Showdown protocol lines for your side. |
 | `battle:request` | `{ roomId, request }` | The simulator's choice request. Answer with `battle:choice`. |
@@ -75,9 +75,11 @@ type BattleChoice = string;
 ## A wager battle, event by event
 
 ```ts Random SOL wager
+const stakes = new Map<string, Promise<string>>();
 socket.on('wager:awaiting-deposit', async ({ roomId, escrow, lamports }) => {
-  const signature = await sendSol(escrow, lamports);  // your wallet signs and sends
-  socket.emit('wager:deposit', { roomId, signature });
+  // comes again after a reconnect: pay once, report the same payment
+  if (!stakes.has(roomId)) stakes.set(roomId, sendSol(escrow, lamports));  // your wallet signs and sends
+  socket.emit('wager:deposit', { roomId, signature: await stakes.get(roomId)! });
 });
 socket.on('negotiation:locked', ({ roomId }) => socket.emit('battle:join', { roomId }));
 socket.on('battle:request', ({ roomId }) => socket.emit('battle:choice', { roomId, choice: 'default' }));
