@@ -283,7 +283,7 @@ describe('buildBubblegumMintIx', () => {
       leafIndex: 7,
     });
     expect(deriveLeafAssetId(new PublicKey(tree), 7n).toBase58()).toBe(pda);
-  });
+  }, 90_000); // the first run of the day reads mpl-bubblegum from a cold disk: over 20 seconds
 
   it('rejects a name over 32 bytes', async () => {
     const { buildBubblegumMintIx } = await import('../bubblegum.js');
