@@ -45,6 +45,8 @@ export default function BattlePage() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [searching, setSearching] = useState(false);
+  // Both stakes are on their way into escrow. `in`: ours is there. `known`: this is someone we challenged or who challenged us. `away`: closed, the ticket has the news.
+  const [staking, setStaking] = useState<{ in: boolean; stake: string | null; known: boolean; away?: boolean } | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [ended, setEnded] = useState<{ roomId: string; winner: string | null; reason: string; record?: string } | null>(null);
@@ -53,7 +55,8 @@ export default function BattlePage() {
   // ---- lobby / wager ----
   const { assets } = useAppData();
   const [oppKey, setOppKey] = useState('');
-  const [oppDisplayName, setOppDisplayName] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ key: string; name: string | null } | null>(null);
+  const oppDisplayName = picked?.key === oppKey ? picked.name : null; // never the last opponent's name on this one
   const [wmode, setWmode] = useState<'random' | 'specific' | 'wonder'>('random');
   const [wkind, setWkind] = useState<'crypto' | 'card'>('crypto');
   const [wamount, setWamount] = useState(0.05);
@@ -91,7 +94,8 @@ export default function BattlePage() {
 
   // Trainer identities for the VS face-off panel (me + whoever I'm facing).
   const [me, setMe] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
-  const [oppUser, setOppUser] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
+  const [lastUser, setOppUser] = useState<{ pubkey: string; username: string | null; rating: number } | null>(null);
+  const oppUser = lastUser?.pubkey === oppKey ? lastUser : null;
   useEffect(() => {
     if (!signedIn) { setMe(null); return; }
     apiClient.getProfile().then(setMe).catch(() => {});
@@ -138,7 +142,7 @@ export default function BattlePage() {
     const opp = sp.get('opp');
     if (opp && opp.trim().length >= 32) {
       setOppKey(opp.trim());
-      setOppDisplayName(sp.get('name'));
+      setPicked({ key: opp.trim(), name: sp.get('name') });
       setWmode('specific');
     }
   }, []);
@@ -200,7 +204,7 @@ export default function BattlePage() {
     const conn = connRef.current;
     if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
     try {
-      setStatus(`Staking ${(lamports / 1e9).toFixed(3)} SOL. Approve in your wallet…`);
+      setStatus(`Staking ${formatCryptoWager(lamports, true)}. Approve in your wallet…`);
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
       const tx = new Transaction({ feePayer: w.publicKey, blockhash, lastValidBlockHeight }).add(
         SystemProgram.transfer({ fromPubkey: w.publicKey, toPubkey: new PublicKey(escrow), lamports }),
@@ -313,7 +317,7 @@ export default function BattlePage() {
       refreshBalance();
     });
     socket.on('battle:record', (p) => setEnded((e) => (e?.roomId === p.roomId ? { ...e, record: p.record } : e)));
-    socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); });
+    socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); setStaking(null); });
 
     socket.on('negotiation:update', (p) => {
       if (pubkey) {
@@ -339,7 +343,7 @@ export default function BattlePage() {
       }
     });
     socket.on('negotiation:locked', (p) => {
-      setSearching(false);
+      setSearching(false); setStaking(null);
       setActiveWager(p.wager);
       setRoomId(p.roomId);
       setNego(null); setChallengeId(null);
@@ -352,13 +356,16 @@ export default function BattlePage() {
     });
     // On-chain wager: each player must stake to escrow before the battle starts.
     socket.on('wager:awaiting-deposit', (p) => {
+      const known = !!challengeIdRef.current;
       setSearching(false);
+      setStaking((s) => ({ in: false, stake: p.assetId ? null : formatCryptoWager(p.lamports, true), known: known || !!s?.known }));
       setNego(null); setChallengeId(null);
       if (p.cardTx) void stakeCard(p.roomId, p.cardTx);
       else if (p.assetId) setStatus('Waiting for your opponent to put their card in escrow…');
       else void depositToEscrow(p.roomId, p.escrow, p.lamports);
     });
     socket.on('wager:deposit-update', (p) => {
+      if (p.youDeposited && !p.bothDeposited) setStaking((s) => ({ stake: null, known: false, ...s, in: true }));
       if (p.message) setStatus('Stake not accepted: ' + p.message);
       else if (p.bothDeposited) setStatus('Both staked. Battle starting…');
       else if (p.youDeposited) setStatus('Stake confirmed. Waiting for your opponent…');
@@ -386,7 +393,20 @@ export default function BattlePage() {
     return () => clearInterval(id);
   }, [signedIn, pubkey, playing, pollPendingChallenges]);
 
+  // The server drops a search together with the connection: ask again as soon as it is back.
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!searching || !socket) return;
+    const again = () => { socket.emit('queue:joinWager', { wager: activeWager }); };
+    socket.on('connect', again);
+    return () => { socket.off('connect', again); };
+  }, [searching, activeWager]);
+
   async function findWagerMatch() {
+    // on a page that only just opened, the connection may still be on its way
+    if (!socketRef.current?.connected) { setBusy(true); setStatus('Connecting to the battle server…'); }
+    for (let i = 0; i < 20 && !socketRef.current?.connected; i++) await new Promise((r) => setTimeout(r, 250));
+    setBusy(false);
     const socket = socketRef.current;
     if (!socket?.connected) { setStatus("Can't reach the battle server. Try again in a minute."); return; }
     const team = await apiClient.getTeam();
@@ -496,32 +516,20 @@ export default function BattlePage() {
   const lamports = activeWager.type === 'crypto' ? activeWager.amount ?? 0 : 0;
   const stake = lamports > 0 ? formatCryptoWager(lamports, true) : null;
   const pot = lamports > 0 ? formatCryptoWager(lamports * 2, true) : activeWager.type === 'card' ? 'One card' : null;
-  const vsOverlay = (
-    <>
-      {searching && !playing && (
-        <VsOverlay
-          mode="searching"
-          meName={me?.username ?? null}
-          mePubkey={pubkey}
-          oppName={null}
-          oppPubkey={null}
-          stake={`${wamount} SOL`}
-          pot={null}
-          onCancel={cancelSearch}
-        />
-      )}
-      {vsLocked && (
-        <VsOverlay
-          mode="locked"
-          meName={me?.username ?? null}
-          mePubkey={pubkey}
-          oppName={oppUser?.username ?? oppDisplayName}
-          oppPubkey={oppKey || oppName}
-          stake={stake}
-          pot={pot}
-        />
-      )}
-    </>
+  const vsMode = vsLocked ? 'locked' : playing ? null : searching ? 'searching' : staking && !staking.away ? (staking.in ? 'staked' : 'staking') : null;
+  const oppKnown = vsLocked || staking?.known;
+  const vsOverlay = vsMode && (
+    <VsOverlay
+      mode={vsMode}
+      say={status}
+      meName={me?.username ?? null}
+      mePubkey={pubkey}
+      oppName={oppKnown ? oppUser?.username ?? oppDisplayName : null}
+      oppPubkey={oppKnown ? oppKey || oppName : null}
+      stake={staking ? staking.stake : stake}
+      pot={pot}
+      onClose={vsLocked ? undefined : searching ? cancelSearch : () => setStaking((s) => s && { ...s, away: true })}
+    />
   );
 
   // ---------- LOBBY ----------
@@ -533,9 +541,8 @@ export default function BattlePage() {
           pubkey={pubkey}
           status={status}
           oppKey={oppKey}
-          onOppKey={setOppKey}
           oppName={oppDisplayName}
-          onOppName={setOppDisplayName}
+          onOpponent={(key, name) => { setOppKey(key); setPicked({ key, name }); }}
           wmode={wmode}
           onWmode={setWmode}
           onFindWagerMatch={() => void findWagerMatch()}

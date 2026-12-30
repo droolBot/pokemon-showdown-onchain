@@ -1,6 +1,8 @@
 /* The battle (BattleScreen.tsx) and the screen before it (VsOverlay.tsx). Both happen in one room (Room.tsx):
    platforms centred at 20% and 80%, the pot in the middle. On the stage, sizes follow its width (cqw). */
 .room { position: absolute; inset: 0; mix-blend-mode: lighten; /* its shadows never go darker than the page */ -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent 1%, #000 20%, #000 86%, transparent 99%), radial-gradient(74% 78% at 50% 60%, #000 52%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent) intersect, linear-gradient(transparent 1%, #000 20%, #000 86%, transparent 99%) intersect, radial-gradient(74% 78% at 50% 60%, #000 52%, transparent); transition: opacity 0.4s; }
+/* the light on the back wall runs out before it meets the floor (--wall: how far down that is) */
+.room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent calc(var(--wall, 40%) - 24%), var(--bg) var(--wall, 40%), transparent calc(var(--wall, 40%) + 12%)); }
 .room img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .room :is(.is-left, .is-right) { opacity: 0; transition: opacity 0.4s ease-out; }
 [data-lit='a'] > .room .is-left, [data-lit='b'] > .room .is-right { opacity: 1; transition-duration: 0.14s; }
@@ -102,20 +104,24 @@
 .bs-end p:empty { display: none; }
 
 /* ---------- before it starts ---------- */
-.vs { position: fixed; inset: 0; z-index: 240; display: grid; place-items: center; background: var(--bg); isolation: isolate; animation: page-in 0.24s ease-out; }
-.vs-stage { container-type: inline-size; position: relative; isolation: isolate; width: min(100vw, 1440px, 156svh); aspect-ratio: 2; }
+.vs { --side: 40cqw; position: fixed; inset: 0; z-index: 240; outline: none; display: grid; place-items: center; background: var(--bg); isolation: isolate; animation: page-in 0.24s ease-out; }
+.vs-stage { container-type: inline-size; position: relative; isolation: isolate; width: min(100vw, 1440px, 146svh); aspect-ratio: 2; }
 /* each name over its platform, and on the platform what they put up */
-.vs-side { position: absolute; z-index: 2; top: 0; bottom: 0; width: 40%; text-align: center; }
+.vs-side { position: absolute; z-index: 2; top: 0; bottom: 0; width: var(--side); text-align: center; }
 .vs-side.is-a { left: 0; } .vs-side.is-b { right: 0; }
-.vs-side b { position: absolute; left: 0; right: 0; bottom: 47%; overflow-wrap: anywhere; font: 690 clamp(28px, 6.2cqw, 88px)/0.98 var(--font); font-stretch: 116%; letter-spacing: -0.04em; animation: vs-in 0.5s 0.1s var(--ease) backwards; }
+.vs-side b { position: absolute; left: 8px; right: 8px; bottom: 47%; overflow-wrap: anywhere; font: 690 clamp(20px, min(6.2cqw, (var(--side) - 16px) / var(--w) / 0.78), 88px)/0.98 var(--font); font-stretch: 116%; letter-spacing: -0.04em; animation: vs-in 0.5s 0.1s var(--ease) backwards; }
 .vs-side.is-b b { animation-delay: 0.34s; }
 .vs-side span { position: absolute; left: 0; right: 0; bottom: 18.6%; font: 620 clamp(16px, 2cqw, 28px)/1.2 var(--font); font-stretch: 108%; color: var(--ink); }
+.vs-side.is-out span, .vs-side.is-b.is-out b { color: var(--muted); } /* not in escrow yet */
 @keyframes vs-in { from { opacity: 0; translate: 0 14px; } }
 .vs-say { position: absolute; z-index: 2; left: 50%; top: 71%; translate: -50% 0; width: min(420px, 80vw); display: grid; justify-items: center; gap: 4px; text-align: center; }
 .vs-say b { font: 640 clamp(19px, 2cqw, 27px)/1.2 var(--font); font-stretch: 108%; }
-.vs-say .btn { margin-top: 16px; }
-/* your light is on; theirs comes and goes until someone takes the other side */
-.vs.is-searching .room .is-left { animation: vs-wait 2.8s ease-in-out infinite; }
+.vs-say :is(b, span) { text-wrap: balance; }
+.vs-say .actions { display: flex; gap: 8px; margin-top: 16px; }
+.vs:is(.is-staking, .is-staked) .vs-say { top: min(90%, 50% + 50svh - 142px); width: min(600px, 88vw); } /* more to say: clear of the platforms */
+@media (max-height: 480px) { .vs:is(.is-staking, .is-staked) .vs-side span { display: none; } } /* a phone on its side has no room under them */
+/* your light comes and goes until your stake is in escrow, then it stays */
+.vs:is(.is-searching, .is-staking) .room .is-left { animation: vs-wait 2.8s ease-in-out infinite; }
 @keyframes vs-wait { 50% { opacity: 0.62; } }
 
 /* the live battle page: nothing else on it */
@@ -147,6 +153,6 @@ body:has(.bs-live) .app-main { padding-top: 14px; padding-bottom: 20px; max-widt
   .bs-swap { display: block; min-height: 46px; font: 600 15px/1.2 var(--font); color: var(--ink); border-radius: 12px; border: 1px solid var(--line); }
   .bs-swap:disabled { opacity: 0.44; }
   .bs-end { grid-auto-flow: row; justify-content: stretch; align-content: start; text-align: center; padding-top: 6px; } .bs-end p { margin: 0 0 6px; }
-  .vs-side { width: 47.6%; padding: 0 8px; } .vs-side b { bottom: 62%; } .vs-side span { bottom: 27.4%; }
-  .vs-say { top: 86%; }
+  .vs { --side: 47.6cqw; } .vs-side b { bottom: 62%; } .vs-side span { bottom: 27.4%; }
+  .vs-say, .vs:is(.is-staking, .is-staked) .vs-say { top: min(87%, 50% + 50svh - 196px); }
 }

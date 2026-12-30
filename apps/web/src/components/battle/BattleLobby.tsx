@@ -33,20 +33,19 @@ const sol = (n: number, max = 4) => `${n.toLocaleString('en-US', { maximumFracti
 
 /**
  * Before a battle: the room it is fought in, with who is in it, what each side puts up and what is in the
- * pot. Your light is on once your side is ready, theirs once they have said yes. Under it, one form for
- * your stake and one ticket that says what happens to the money.
+ * pot. Your light is on once your side is ready, theirs once they have said yes. Beside it one ticket:
+ * your stake, what happens to the money, and the button.
  */
 export function BattleLobby({
-  pubkey, status, oppKey, onOppKey, oppName, onOppName, wmode, onWmode, onFindWagerMatch, wkind, onWkind, wamount, onWamount,
+  pubkey, status, oppKey, oppName, onOpponent, wmode, onWmode, onFindWagerMatch, wkind, onWkind, wamount, onWamount,
   wcard, onWcard, playableCards, wagerReady, busy, onSendChallenge, nego, myAccepted, oppAccepted, incomingChallenge,
   onAccept, onCounter, onReject, assets, me, oppUser, wonderCard, onWonderCard, onWonderJoin, onWonderLeave, wonderBusy, wonderState,
 }: {
   pubkey: string | null;
   status: string;
   oppKey: string;
-  onOppKey: (v: string) => void;
   oppName: string | null;
-  onOppName: (v: string | null) => void;
+  onOpponent: (key: string, name: string | null) => void;
   wmode: Mode;
   onWmode: (m: Mode) => void;
   onFindWagerMatch: () => void;
@@ -120,18 +119,32 @@ export function BattleLobby({
       )}
       {mode === 'specific' && wkind === 'card' ? <CardPicker cards={playableCards} value={wcard} onPick={onWcard} label="The card you stake" /> : (
         <div className="field">
-          <label htmlFor="amt">Your stake</label>
+          <div className="lb-label">
+            <label htmlFor="amt">Your stake</label>
+            <span id="amt-b" className={tooMuch ? 'down' : 'muted'}>{balance === null ? '' : tooMuch ? `You only have ${sol(balance, 3)}` : `You have ${sol(balance, 3)}`}</span>
+          </div>
           <div className="lb-amt">
             <input id="amt" className="input" type="number" inputMode="decimal" min={0.001} step={0.01} value={wamount} onChange={(e) => onWamount(Number(e.target.value))} aria-describedby="amt-b" />
             <span aria-hidden>SOL</span>
           </div>
           <div className="lb-quick">
             {STAKES.map((n) => <button key={n} type="button" className="btn sm" aria-pressed={wamount === n} onClick={() => onWamount(n)}>{n}</button>)}
-            <span id="amt-b" className={tooMuch ? 'down' : 'muted'}>{balance === null ? '' : tooMuch ? `You only have ${sol(balance, 3)}` : `You have ${sol(balance, 3)}`}</span>
           </div>
         </div>
       )}
     </>
+  );
+
+  // over the button: what just happened, or else what the button does
+  const said = status !== 'Ready' && status !== 'Connected to battle server';
+  const line = (
+    <p className={said ? 'lb-status' : 'fine muted'} role="status">
+      {said ? status
+        : wonder ? 'A swap can’t be undone.'
+        : nego ? 'When you have both accepted, your wallet asks for the stake and the battle starts.'
+        : mode === 'random' ? 'Your wallet asks for the stake once someone is found. Cards can be staked in a challenge.'
+        : 'They need this page open and a saved team to answer you.'}
+    </p>
   );
 
   return (
@@ -175,8 +188,8 @@ export function BattleLobby({
             <dt>{wonder ? (got ? cardTitle(got.cardName, got.set) : 'A card you can’t see yet') : foe ?? (mode === 'random' ? 'A random trainer' : 'Your opponent')}</dt>
             <dd>{wonder ? (got ? 'is yours now' : 'from another trainer')
               : nego ? (oppAccepted ? 'They accepted' : 'They haven’t answered')
-              : theirCard || !byCard ? (mode === 'random' ? 'stakes the same' : foe ? `puts in ${sol(amount)}${oppUser ? `, rating ${oppUser.rating}` : ''}` : 'pick one below')
-              : foe ? 'puts in nothing' : 'pick one below'}</dd>
+              : theirCard || !byCard ? (mode === 'random' ? 'stakes the same' : foe ? `puts in ${sol(amount)}${oppUser ? `, rating ${oppUser.rating}` : ''}` : 'nobody yet')
+              : foe ? 'puts in nothing' : 'nobody yet'}</dd>
           </div>
         </dl>
       </section>
@@ -190,7 +203,7 @@ export function BattleLobby({
           ) : (
             <>
               {mode === 'specific' && !nego && (
-                <OpponentPicker selectedPubkey={oppKey} selectedName={oppName} onSelect={(pk, name) => { onOppKey(pk); onOppName(name); }} onClear={() => { onOppKey(''); onOppName(null); }} />
+                <OpponentPicker selectedPubkey={oppKey} selectedName={oppName} onSelect={onOpponent} onClear={() => onOpponent('', null)} />
               )}
               {nego ? (
                 <>
@@ -217,10 +230,10 @@ export function BattleLobby({
                 <div><dt>Our fee</dt><dd>None</dd></div>
                 <div><dt>Nobody comes</dt><dd>Leave, and it’s returned</dd></div>
               </dl>
+              {line}
               {wonderState?.status === 'queued'
                 ? <button type="button" className="btn xl block" onClick={onWonderLeave}>Take my card back</button>
                 : <button type="button" className="btn accent xl block" onClick={onWonderJoin} disabled={!wonderCard || wonderBusy}>{wonderBusy ? 'Putting it in escrow…' : 'Put it in escrow'}</button>}
-              <p className="fine muted">A swap can’t be undone. {wonderState?.status === 'refunded' && 'Your last card was returned to your wallet.'}</p>
             </>
           ) : (
             <>
@@ -239,6 +252,7 @@ export function BattleLobby({
                   </>
                 )}
               </dl>
+              {line}
               {nego ? (
                 nego.status === 'REJECTED' || nego.status === 'EXPIRED' ? null : (
                   <>
@@ -247,16 +261,10 @@ export function BattleLobby({
                   </>
                 )
               ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
-                : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={!(wamount > 0) || tooMuch}>Find a match</button>
+                : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={busy || !(wamount > 0) || tooMuch}>Find a match</button>
                 : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}
-              <p className="fine muted">
-                {nego ? 'When you have both accepted, your wallet asks for the stake and the battle starts.'
-                  : mode === 'random' ? 'Your wallet asks for the stake once someone is found. Cards can be staked in a challenge.'
-                  : 'They need this page open and a saved team to answer you.'}
-              </p>
             </>
           )}
-          {status !== 'Ready' && status !== 'Connected to battle server' && <p className="lb-status" role="status">{status}</p>}
         </aside>
       </div>
     </div>

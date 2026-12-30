@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletReadyState } from '@solana/wallet-adapter-base';
 import { useSession } from '@/components/Providers';
@@ -20,6 +21,8 @@ export function WalletPicker({ title }: { title: string }) {
   const { wallets: all, wallet, connected } = useWallet();
   const wallets = all.filter((w) => w.adapter.name !== PrivyWalletName); // signs for Privy sign-ins only
   const { login, pending, signingIn, signedIn, error } = useSession();
+  const [mounted, setMounted] = useState(false); // the server can't know which wallets a browser has: until then, say nothing
+  useEffect(() => setMounted(true), []);
 
   const detected = wallets.filter((w) => w.readyState === WalletReadyState.Installed);
   const apps = wallets.filter((w) => w.readyState === WalletReadyState.Loadable); // opens the wallet's app / web wallet
@@ -50,8 +53,9 @@ export function WalletPicker({ title }: { title: string }) {
   return (
     <section className="wp" aria-labelledby="wp-h">
       <h2 id="wp-h">{title}</h2>
-      {detected.length + apps.length > 0 && <ul>{detected.map((w) => row(w, 'Detected'))}{apps.map((w) => row(w, 'Open app'))}</ul>}
-      {missing.length > 0 && (
+      {!mounted && <span className="skeleton wp-wait" />}
+      {mounted && detected.length + apps.length > 0 && <ul>{detected.map((w) => row(w, 'Detected'))}{apps.map((w) => row(w, 'Open app'))}</ul>}
+      {mounted && missing.length > 0 && (
         <p className="wp-get">
           {detected.length ? 'Or install ' : 'No Solana wallet found in this browser. Install '}
           {missing.map((g, i) => (

@@ -9,7 +9,7 @@ import { Scan } from './Scan';
 export function CardPicker({ cards, value, onPick, label }: { cards: CollectionCard[]; value: string | null; onPick: (assetId: string) => void; label: string }) {
   if (cards.length === 0) return <p className="muted">You have no card that can battle yet. <Link href="/market">Buy one</Link> or <Link href="/add-card">add one</Link>.</p>;
   return (
-    <div className="picks" role="group" aria-label={label}>
+    <div className="cardpick" role="group" aria-label={label}>
       {cards.map((c) => {
         const name = cardTitle(c.cardName, c.set);
         return (

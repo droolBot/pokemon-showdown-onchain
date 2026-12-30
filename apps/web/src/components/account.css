@@ -22,6 +22,7 @@
 .wp li small { font-weight: 500; color: var(--muted); }
 .wp li small.is-busy { color: var(--ink); }
 .wp-get { font-size: 14px; color: var(--muted); }
+.wp-wait { height: 54px; margin-bottom: 31px; border-radius: 12px; }
 
 /* ---------- a setting: what it is on the left, its controls on the right ---------- */
 .set { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 56px; padding: 32px 0; border-top: 1px solid var(--line); }
