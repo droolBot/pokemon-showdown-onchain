@@ -3,6 +3,7 @@
 import type { CollectionCard, UnsupportedAsset } from '@battler/das';
 import type { BattleProfile, Negotiation } from '@battler/core';
 import type { ActivityEvent, BattleRecord } from '@battler/repositories';
+import { plain } from './txError';
 
 /**
  * Sessions are per wallet: each wallet that signs in keeps its own token, and the app acts as
@@ -76,7 +77,7 @@ async function api<T>(path: string, init: RequestInit = {}, timeoutMs = 20_000):
       if (res.status === 401 && token) {
         clearToken();
         if (typeof window !== 'undefined') window.dispatchEvent(new Event('session-expired'));
-        throw new Error('Your session expired — please sign in again.');
+        throw new Error('Your session expired. Please sign in again.');
       }
       const isLocal =
         typeof window !== 'undefined' &&
@@ -84,15 +85,15 @@ async function api<T>(path: string, init: RequestInit = {}, timeoutMs = 20_000):
       const hint =
         res.status === 500 && !err
           ? isLocal
-            ? 'Backend offline — start Postgres with `pnpm dev:postgres` (Redis is optional), then refresh.'
-            : 'Backend offline — DATABASE_URL must point to hosted Postgres on Vercel (Neon/Supabase). Run db/schema.sql once, redeploy, then refresh.'
-          : err ?? `Request failed: ${res.status}`;
+            ? 'Backend offline. Start Postgres with `pnpm dev:postgres` (Redis is optional), then refresh.'
+            : 'Something went wrong on our side. Reload the page in a minute.'
+          : plain(err ?? `Request failed: ${res.status}`);
       throw new Error(hint);
     }
     return res.json() as Promise<T>;
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
-      throw new Error('Request timed out — check that Postgres and Redis are running, then try again.');
+      throw new Error('The server took too long to answer. Reload the page in a minute.');
     }
     throw e;
   } finally {

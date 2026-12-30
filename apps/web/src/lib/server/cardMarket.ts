@@ -238,7 +238,7 @@ export async function settleOfferBuy(input: {
     }
     if (!owned) assetId = null;
   }
-  if (!assetId) throw fail('indexing', 'Card delivered — the indexer is still catching up, retry in a moment', 409);
+  if (!assetId) throw fail('indexing', 'The card is yours. It shows in your collection in a minute.', 409);
 
   await devnetMarket.recordSale({
     kind: input.kind,

@@ -9,6 +9,7 @@ import { LAMPORTS, MARKET_FEE_BPS, MAX_LIST_LAMPORTS, MIN_LIST_LAMPORTS, printPr
 import { Search } from 'lucide-react';
 import { Scan } from '@/components/Scan';
 import { cardTitle } from '@/lib/cardLook';
+import { buyError, txError } from '@/lib/txError';
 import type { Receipt } from '@/components/market/PurchaseReceipt';
 import './market.css';
 
@@ -96,10 +97,12 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
     if (!publicKey || !sendTransaction) return onToast({ kind: 'bad', text: 'Connect your wallet first.' });
     const key = o.kind + o.ref;
     setBusy(key);
+    let paying = false;
     try {
       const { txBase64, assetId } = await apiClient.offerBuyTx(o.kind, o.ref);
       const tx = Transaction.from(Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0)));
       // The vault already signed its half — don't touch the blockhash.
+      paying = true;
       const sig = await sendTransaction(tx, connection);
       onToast({ kind: 'good', text: 'Approved. Payment and card move in one transaction…' });
       await waitForConfirmation(connection, sig);
@@ -119,15 +122,7 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
       onBought({ name: o.name, image: o.image, priceSol: o.priceLamports / 1e9, signature: sig, assetId });
       search(q);
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'Purchase failed';
-      onToast({
-        kind: 'bad',
-        text: /user rejected|rejected the request/i.test(m)
-          ? 'You declined the transaction.'
-          : /failed on-chain/i.test(m)
-            ? 'The transaction failed on-chain. Nothing was charged.'
-            : m,
-      });
+      onToast({ kind: 'bad', text: buyError(e, paying) });
     } finally {
       setBusy(null);
     }
@@ -267,8 +262,7 @@ export function SellButton({ assetId, rarity, onListed, onBusy }: {
       setOpen(false);
       onListed(`${listing.name} is listed for ${price} SOL on the market.`);
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'Listing failed';
-      setErr(/user rejected|rejected the request/i.test(m) ? 'You declined the transaction.' : m);
+      setErr(txError(e));
     } finally {
       setBusy(false);
     }

@@ -9,6 +9,7 @@ import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
 import { useSession } from '@/components/Providers';
 import { payout } from '@/lib/payout';
+import { plain, txError } from '@/lib/txError';
 import { useBattlePlayer } from '@/lib/useBattlePlayer';
 import { useLeaveQuestion } from '@/lib/useLeaveQuestion';
 import { BattleLobby } from '@/components/battle/BattleLobby';
@@ -41,7 +42,8 @@ export default function BattlePage() {
   const { field, myId } = playback;
   const [request, setRequest] = useState<any | null>(null);
 
-  const [status, setStatus] = useState('Ready');
+  const [said, setStatus] = useState('Ready');
+  const status = plain(said);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -220,8 +222,7 @@ export default function BattlePage() {
       // the server's own verdict (wager:deposit-update) may already be showing — keep it
       setStatus((s) => (s === confirming ? 'Stake sent. Waiting for your opponent…' : s));
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(txError(e, 'You declined the stake. Reload the page to be asked again.', 'Stake failed: '));
     }
   }, []);
 
@@ -237,8 +238,7 @@ export default function BattlePage() {
       socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
       setStatus('Card sent. Confirming it is in escrow…');
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(txError(e, 'You declined the stake. Reload the page to be asked again.', 'Stake failed: '));
     }
   }, []);
 
@@ -258,8 +258,7 @@ export default function BattlePage() {
       setStatus('Card sent to escrow. Entering the Wonder Trade queue…');
     } catch (e) {
       setWonderBusy(false);
-      const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the deposit. Wonder Trade cancelled.' : 'Deposit failed: ' + m);
+      setStatus(txError(e, 'You declined the deposit. Wonder Trade cancelled.', 'Deposit failed: '));
     }
   }, []);
 

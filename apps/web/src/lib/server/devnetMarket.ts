@@ -43,7 +43,7 @@ export async function verifySolTransfer(
     await new Promise((r) => setTimeout(r, 2000));
   }
   if (!tx) {
-    return { ok: false, lamports: 0, reason: lastReason ?? 'Transaction not yet confirmed — try again in a moment' };
+    return { ok: false, lamports: 0, reason: lastReason ?? 'Solana hasn’t confirmed the payment yet' };
   }
   if (tx.meta?.err) return { ok: false, lamports: 0, reason: 'Transaction failed on-chain' };
 
@@ -116,7 +116,7 @@ export async function buildDevnetBuyTx(listingId: string, buyer: string) {
   const asset = copies[0]!;
   const proof = await getAssetWithProof(eff.activeRpcUrl!, asset.id);
   if (proof.owner !== vault.publicKey.toBase58()) {
-    throw Object.assign(new Error('Vault copy was just claimed — try again'), { code: 'no_inventory' });
+    throw Object.assign(new Error('Someone just took that copy. Try again'), { code: 'no_inventory' });
   }
 
   const connection = new Connection(eff.activeRpcUrl!, 'confirmed');
@@ -199,7 +199,7 @@ export async function confirmDevnetPurchase(input: {
   if (!delivered) {
     // DAS lag — the card IS the buyer's on-chain; let the client retry confirm.
     throw Object.assign(
-      new Error('Card delivered — indexer still catching up, retrying…'),
+      new Error('The card is yours. It shows in your collection in a minute.'),
       { code: 'bad_payment' },
     );
   }

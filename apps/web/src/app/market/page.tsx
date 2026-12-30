@@ -12,6 +12,7 @@ import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
 import { Scan } from '@/components/Scan';
 import { cardTitle } from '@/lib/cardLook';
+import { buyError } from '@/lib/txError';
 import { PageShell, PageHero, EmptyState, Button, SignInGate } from '@/components/ui';
 import { CardMarket, waitForConfirmation } from '@/components/market/CardMarket';
 import { PurchaseReceipt, type Receipt } from '@/components/market/PurchaseReceipt';
@@ -96,6 +97,7 @@ export default function MarketPage() {
       return;
     }
     setBuyingId(card.listingId);
+    let paying = false;
     try {
       const { txBase64, versioned, assetId } = await apiClient.devnetBuyTx(card.listingId);
       const raw = Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0));
@@ -103,6 +105,7 @@ export default function MarketPage() {
       // ATOMIC buy: this one transaction carries the SOL payment AND the cNFT
       // transfer (the vault already signed its half — do NOT touch the blockhash
       // or the vault signature dies). Approve within ~1 min or just retry.
+      paying = true;
       const sig = await sendTransaction(tx, connection);
       setToast({ kind: 'good', text: `Approved. Payment and card move in one transaction…` });
       // Devnet confirmation can exceed the wallet's 30s window; poll tolerantly
@@ -115,15 +118,7 @@ export default function MarketPage() {
       setReceipt({ name: card.name, image: card.image, priceSol: card.priceSol, signature: sig, assetId });
       load();
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'Purchase failed';
-      setToast({
-        kind: 'bad',
-        text: /user rejected|rejected the request/i.test(m)
-          ? 'You declined the transaction.'
-          : /failed on-chain/i.test(m)
-            ? 'The transaction failed on-chain. Nothing was charged.'
-            : `${m} If SOL left your wallet, the card appears once it confirms. Reload in a minute.`,
-      });
+      setToast({ kind: 'bad', text: buyError(e, paying) });
     } finally {
       setBuyingId(null);
     }

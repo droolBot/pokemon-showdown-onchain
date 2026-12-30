@@ -48,11 +48,11 @@ export function BackendBanner() {
   const message = !health.postgres
     ? isLocal
       ? 'Postgres is offline. Run pnpm dev:postgres, then refresh.'
-      : 'The database is unreachable right now. Sign-in and battles are paused — please try again shortly.'
+      : 'The database is unreachable right now. Sign-in and battles are paused. Try again shortly.'
     : !health.redis && health.redisMode !== 'memory'
       ? isLocal
         ? 'Redis is offline. Run pnpm dev:redis (optional), then refresh.'
-        : 'Session store is degraded — you may be signed out between visits.'
+        : 'You may be signed out between visits for now.'
       : null;
 
   if (!message) return null;

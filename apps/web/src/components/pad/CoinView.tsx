@@ -10,6 +10,7 @@ import { Button, EmptyState } from '@/components/ui';
 import { PriceChart } from '@/components/pad/PriceChart';
 import { Curve, PadFrame, Stat, fmtPct, fmtQuote, fmtUsd, shortKey } from '@/components/pad/PadChrome';
 import { PAD_ON_DEVNET, QUOTE_SYMBOL, solscanUrl } from '@/lib/launch/cluster';
+import { txError } from '@/lib/txError';
 
 /** Dollar figure with the quote amount beside it; quote only on devnet (test SOL has no price). */
 function Money({ usd, quote }: { usd: number | null; quote: number | null }) {
@@ -47,11 +48,11 @@ function TradePanel({ mint, symbol, onTraded }: { mint: string; symbol: string; 
       const signed = await signTransaction(Transaction.from(Buffer.from(built.tx!, 'base64')));
       const sent = await post({ signedTx: Buffer.from(signed.serialize()).toString('base64') });
       const got = side === 'buy' ? `${fmtQuote(built.outUi)} ${symbol}` : `${fmtQuote(built.outUi)} ${QUOTE_SYMBOL}`;
-      setMsg({ ok: true, text: `Done — about ${got}.`, sig: sent.signature });
+      setMsg({ ok: true, text: `Done. You got about ${got}.`, sig: sent.signature });
       setAmount('');
       onTraded();
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'swap failed' });
+      setMsg({ ok: false, text: txError(e) });
     } finally {
       setBusy(false);
     }
