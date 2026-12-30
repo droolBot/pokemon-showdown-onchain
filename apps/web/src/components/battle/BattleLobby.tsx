@@ -175,7 +175,7 @@ export function BattleLobby({
           <div>
             <dt>{wonder ? (card ? cardTitle(card.cardName, card.set) : 'Your card') : mine}</dt>
             <dd>{wonder ? (wonderState?.status === 'queued' ? 'in escrow' : 'the one you give away')
-              : nego ? (myAccepted ? 'You accepted' : 'You haven’t answered')
+              : nego ? (myAccepted ? 'You accepted' : 'You haven’t accepted yet')
               : byCard ? (card ? `stakes ${cardTitle(card.cardName, card.set)}` : 'stakes a card')
               : `puts in ${sol(amount)}`}</dd>
             {!wonder && !nego && lead && <dd><Link href="/team">Edit team</Link></dd>}
@@ -187,7 +187,7 @@ export function BattleLobby({
           <div>
             <dt>{wonder ? (got ? cardTitle(got.cardName, got.set) : 'A card you can’t see yet') : foe ?? (mode === 'random' ? 'A random trainer' : 'Your opponent')}</dt>
             <dd>{wonder ? (got ? 'is yours now' : 'from another trainer')
-              : nego ? (oppAccepted ? 'They accepted' : 'They haven’t answered')
+              : nego ? (oppAccepted ? 'They accepted' : 'They haven’t accepted yet')
               : theirCard || !byCard ? (mode === 'random' ? 'stakes the same' : foe ? `puts in ${sol(amount)}${oppUser ? `, rating ${oppUser.rating}` : ''}` : 'nobody yet')
               : foe ? 'puts in nothing' : 'nobody yet'}</dd>
           </div>
@@ -254,12 +254,10 @@ export function BattleLobby({
               </dl>
               {line}
               {nego ? (
-                nego.status === 'REJECTED' || nego.status === 'EXPIRED' ? null : (
-                  <>
-                    <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted}>{myAccepted ? 'Waiting for their answer' : 'Accept and battle'}</button>
-                    <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
-                  </>
-                )
+                <>
+                  <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted}>{myAccepted ? 'Accepted' : 'Accept and battle'}</button>
+                  <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
+                </>
               ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
                 : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={busy || !(wamount > 0) || tooMuch}>Find a match</button>
                 : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}

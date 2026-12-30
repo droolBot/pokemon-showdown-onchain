@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
-import type { ClientToServerEvents, ServerToClientEvents, Negotiation, WagerTerms } from '@battler/core';
+import type { ClientToServerEvents, ServerToClientEvents, WagerTerms } from '@battler/core';
 import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
 import { useSession } from '@/components/Providers';
@@ -156,7 +156,7 @@ export default function BattlePage() {
     window.dispatchEvent(new Event('balance-refresh'));
   }, []);
 
-  const applyNegotiation = useCallback((n: Negotiation, myPubkey: string) => {
+  const applyNegotiation = useCallback((n: Parameters<ServerToClientEvents['negotiation:update']>[0], myPubkey: string) => {
     iAmChallenger.current = n.challengerPubkey === myPubkey;
     setChallengeId(n.challengeId);
     setNego({
@@ -173,6 +173,9 @@ export default function BattlePage() {
       setWkind('card');
       setWcard(n.wager.assetId);
     }
+    // where it stands; on our turn, the ticket says what accepting does
+    const [mine, theirs] = iAmChallenger.current ? [n.challengerAccepted, n.challengeeAccepted] : [n.challengeeAccepted, n.challengerAccepted];
+    return !mine ? 'Ready' : theirs ? 'You both accepted. Checking the cards…' : 'Waiting for their answer…';
   }, []);
 
   const pollPendingChallenges = useCallback(async (myPubkey: string) => {
@@ -181,10 +184,8 @@ export default function BattlePage() {
       const active = list[0];
       if (!active) return;
       const isNew = challengeIdRef.current !== active.challengeId;
-      applyNegotiation(active, myPubkey);
-      if (isNew) {
-        setStatus(iAmChallenger.current ? 'Challenge sent. Waiting for the opponent…' : 'Incoming challenge. Review terms below');
-      }
+      const turn = applyNegotiation(active, myPubkey);
+      if (isNew) setStatus(turn);
     } catch {
       /* battle page works without poll */
     }
@@ -320,27 +321,10 @@ export default function BattlePage() {
     socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); setStaking(null); });
 
     socket.on('negotiation:update', (p) => {
-      if (pubkey) {
-        iAmChallenger.current = p.challengerPubkey === pubkey;
-        if (p.challengeePubkey === pubkey) setOppKey(p.challengerPubkey);
-      }
-      setChallengeId(p.challengeId);
-      setNego({
-        status: p.status,
-        wager: p.wager,
-        challengerAccepted: p.challengerAccepted,
-        challengeeAccepted: p.challengeeAccepted,
-      });
-      if (p.wager.type === 'crypto') {
-        setWkind('crypto');
-        setWamount((p.wager.amount ?? 0) / 1_000_000_000);
-      }
-      if (p.status === 'REJECTED' || p.status === 'EXPIRED') {
-        setStatus(`Negotiation ${p.status.toLowerCase()}`);
-        setTimeout(() => { setNego(null); setChallengeId(null); }, 1800);
-      } else {
-        setStatus(iAmChallenger.current ? 'Challenge sent. Waiting for the opponent…' : 'Incoming challenge. Review terms below');
-      }
+      if (p.status !== 'REJECTED' && p.status !== 'EXPIRED') { setStatus(applyNegotiation(p, pubkey!)); return; }
+      if (challengeIdRef.current !== p.challengeId) return; // we ended it ourselves
+      setNego(null); setChallengeId(null);
+      setStatus(p.status === 'EXPIRED' ? 'The challenge ran out of time.' : iAmChallenger.current ? 'They turned your challenge down.' : 'They took the challenge back.');
     });
     socket.on('negotiation:locked', (p) => {
       setSearching(false); setStaking(null);
@@ -412,10 +396,10 @@ export default function BattlePage() {
     const socket = socketRef.current;
     if (!socket?.connected) { setStatus("Can't reach the battle server. Try again in a minute."); return; }
     const team = await apiClient.getTeam();
-    if (team.assetIds.length === 0) { setStatus('Build a team first (Team tab)'); return; }
+    if (team.assetIds.length === 0) { setStatus('Choose your team first.'); return; }
     const wager = buildWager();
     if (!wager) { setStatus('Set a valid SOL stake first.'); return; }
-    if (wager.type === 'card') { setStatus('Card stakes need a specific opponent. Switch to “Challenge a trainer”.'); return; }
+    if (wager.type === 'card') { setStatus('Cards can only be staked in a challenge.'); return; }
     resetBattleState();
     setActiveWager(wager);
     setSearching(true);
