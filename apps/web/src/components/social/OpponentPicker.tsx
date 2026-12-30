@@ -51,17 +51,14 @@ export function OpponentPicker({
   }, [q]);
 
   if (selectedPubkey) {
-    const label = selectedName ? `@${selectedName}` : short(selectedPubkey);
+    const label = selectedName ?? short(selectedPubkey);
     return (
-      <div className="field">
+      <div className="field opp">
         <label>Opponent</label>
         <div className="opp-chosen">
-          <span className="opp-chosen-av">{(selectedName ?? '?').slice(0, 1).toUpperCase()}</span>
-          <span className="opp-chosen-name">{label}</span>
-          <span className="muted" style={{ fontSize: 12 }}>{short(selectedPubkey)}</span>
-          <button type="button" className="btn ghost sm" onClick={onClear} style={{ marginLeft: 'auto' }}>
-            <Icon name="close" size={14} /> Change
-          </button>
+          <span className="avatar sm">{(selectedName ?? '?').slice(0, 1).toUpperCase()}</span>
+          <span className="opp-name"><b>{label}</b>{selectedName && <span>{short(selectedPubkey)}</span>}</span>
+          <button type="button" className="btn sm" onClick={onClear}>Change</button>
         </div>
       </div>
     );
@@ -70,14 +67,14 @@ export function OpponentPicker({
   const shown = q.trim() ? results : roster;
 
   return (
-    <div className="field" style={{ position: 'relative' }}>
+    <div className="field opp">
       <label htmlFor="oppsearch">Opponent</label>
       <div className="opp-search">
         <Icon name="search" size={16} className="muted-ico" />
         <input
           id="oppsearch"
           className="input"
-          placeholder="Type a username, or click to browse every trainer…"
+          placeholder="Search by username"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => setOpen(true)}
@@ -95,33 +92,28 @@ export function OpponentPicker({
                 type="button"
                 onClick={() => { onSelect(u.pubkey, u.username); setOpen(false); setQ(''); }}
               >
-                <span className="opp-chosen-av">{(u.username ?? '?').slice(0, 1).toUpperCase()}</span>
-                <span className="opp-result-main">
-                  <b>@{u.username}</b>
-                  <span className="muted">{short(u.pubkey)}</span>
-                </span>
-                <span className="badge">{u.rating}</span>
+                <span className="avatar sm">{(u.username ?? '?').slice(0, 1).toUpperCase()}</span>
+                <span className="opp-name"><b>{u.username}</b><span>{short(u.pubkey)}</span></span>
+                <span className="muted">Rating {u.rating}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {open && !loading && q.trim().length >= 1 && results.length === 0 && (
-        <span className="muted" style={{ fontSize: 12 }}>No trainer named “{q.trim()}”. They may need to set a username.</span>
+        <span className="muted fine">Nobody is called “{q.trim()}”. They may not have picked a username yet.</span>
       )}
 
       {friends.length > 0 && (
         <div className="opp-friends">
-          <span className="muted" style={{ fontSize: 12 }}>Friends:</span>
           {friends.slice(0, 6).map((f) => (
             <button
               key={f.pubkey}
               type="button"
-              className="opp-friend-chip"
+              className="btn sm"
               onClick={() => onSelect(f.pubkey, f.username)}
-              title={f.username ? `@${f.username}` : short(f.pubkey)}
             >
-              {f.username ? `@${f.username}` : short(f.pubkey)}
+              {f.username ?? short(f.pubkey)}
             </button>
           ))}
         </div>

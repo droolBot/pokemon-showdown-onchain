@@ -7,7 +7,7 @@ export const metadata = {
 
 <Lead>Start a battle two ways: a random match with a trainer who staked the same SOL amount, or a direct challenge where you negotiate SOL or card stakes.</Lead>
 
-Every battle in Pokémon Showdown Onchain has a stake: some SOL or one card. You find an opponent on the **Battle** page in one of two ways. A **Random match** pairs you with anyone who staked the same amount. **Challenge a trainer** lets you pick the opponent and agree on the stake together.
+Every battle in Pokémon Showdown Onchain has a stake: some SOL or one card. You find an opponent on the **Battle** page in one of two ways. A **Random match** pairs you with anyone who staked the same amount. A **Challenge** lets you pick the opponent and agree on the stake together.
 
 <Note>
 Friendly battles with no stake are turned off. Use a small SOL amount, such as 0.001 test SOL, for a practice match.
@@ -20,10 +20,10 @@ Friendly battles with no stake are turned off. Use a small SOL amount, such as 0
     Open **Battle** and choose **Random match**.
   </Step>
   <Step title="Set your stake">
-    Enter an **Amount (SOL)**. You are only paired with a trainer who entered exactly the same amount.
+    Enter **Your stake** in SOL. You are only paired with a trainer who entered exactly the same amount.
   </Step>
-  <Step title="Find wager match">
-    Select **Find wager match**. The page shows **Searching for an equal staker…** until someone joins. Select **Cancel search** to leave the queue.
+  <Step title="Find a match">
+    Select **Find a match**. The page shows **Looking for an opponent** until someone joins. Select **Cancel** to leave the queue.
   </Step>
   <Step title="Deposit your stake">
     When you are paired, your wallet asks you to send your stake to escrow. Approve it within two minutes. See [Wagers and escrow](/docs/battles/wagers).
@@ -35,29 +35,29 @@ Random matches only take SOL stakes. To bet a card, challenge a specific trainer
 ## Challenge a trainer
 
 <Steps>
-  <Step title="Choose Challenge a trainer">
-    Open **Battle** and choose **Challenge a trainer**.
+  <Step title="Choose Challenge">
+    Open **Battle** and choose **Challenge**.
   </Step>
   <Step title="Pick your opponent">
     In **Opponent**, type a username, or click the box to browse every trainer. Your friends are easy to find here. See [Usernames and friends](/docs/battles/friends).
   </Step>
   <Step title="Set the stake">
-    Choose a SOL amount, or pick a card to stake. A staked card must be battle-ready and owned by you or your opponent.
+    Choose **Stake SOL** and an amount, or **Stake a card** and one of your cards. A staked card must be battle-ready and owned by you or your opponent.
   </Step>
-  <Step title="Send challenge">
-    Select **Send challenge**. Your opponent sees **Incoming challenge!** with the terms.
+  <Step title="Send the challenge">
+    Select **Send the challenge**. Your opponent sees on their **Battle** page that you challenge them, and your terms.
   </Step>
 </Steps>
 
 ### Negotiate the terms
 
-Both players see a **Negotiation** panel with the stake **On the line**. Either player can:
+Both players see the same room, with the stake in the middle. The light on your side comes on when you accept, and the one on the other side when they do. Either player can:
 
-- **Accept terms**: agree to the current stake.
-- **Counter**: change the stake, then select **Counter with current stake** to send new terms. A counter resets both acceptances.
-- **Reject**: end the challenge.
+- **Accept and battle**: agree to the stake as it is.
+- **Offer different terms**: change the stake, then select **Send new terms**. Both players then have to accept again.
+- **Decline**, or **Take it back** for the player who sent it: end the challenge.
 
-When both players have accepted the same terms, the panel shows **Terms locked. The battle is starting…** and the deposit step begins. A challenge that nobody completes expires after 5 minutes.
+When both players have accepted the same terms, the deposit step begins. A challenge that nobody completes expires after 5 minutes.
 
 ## What happens next
 

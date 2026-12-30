@@ -13,11 +13,10 @@ interface Balances {
 
 /**
  * Live on-chain wallet balance (SOL + USDC) for the connected wallet, read
- * straight from the active cluster's RPC. Replaces the old off-chain "credits"
- * pill — this is the user's real money. Refreshes on a short poll + on the
+ * straight from the active cluster's RPC. Refreshes on a short poll + on the
  * `balance-refresh` window event (fired after a purchase).
  */
-export function WalletBalance({ compact = false }: { compact?: boolean }) {
+export function WalletBalance() {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
   const net = useNetwork();
@@ -63,10 +62,10 @@ export function WalletBalance({ compact = false }: { compact?: boolean }) {
   if (!connected || !bal) return null;
 
   return (
-    <span className={`wallet-bal ${compact ? 'compact' : ''}`} title={`On-chain balance (${cluster})`}>
-      <span className="wallet-bal-sol">◎ {bal.sol.toLocaleString(undefined, { maximumFractionDigits: 3 })}</span>
+    <span className="wallet-bal" title={`On-chain balance (${cluster})`}>
+      <span>{bal.sol.toLocaleString(undefined, { maximumFractionDigits: 3 })} <small>SOL</small></span>
       {bal.usdc != null && bal.usdc > 0 && (
-        <span className="wallet-bal-usdc">${bal.usdc.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+        <span>{bal.usdc.toLocaleString(undefined, { maximumFractionDigits: 2 })} <small>USDC</small></span>
       )}
     </span>
   );

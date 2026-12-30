@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { cardTitle, scan } from '../cardLook';
-import { fighterArt } from '../server/fighterArt';
 
 describe('cardTitle', () => {
   it.each([
@@ -22,13 +21,5 @@ describe('scan', () => {
     expect(scan(`https://cdn.helius-rpc.com/cdn-cgi/image//${art}`, 480)).toBe(want);
     expect(scan('/api/cardimg?u=x', 720)).toBe('/api/cardimg?u=x&w=720');
     expect(scan('data:image/png;base64,AA', 480)).toBe('data:image/png;base64,AA');
-  });
-});
-
-describe('fighterArt', () => {
-  it('finds a species, its regional form, and nothing else', () => {
-    expect(fighterArt('charizard')).toMatch(/\/home\/6\.png$/);
-    expect(fighterArt('raichualola')).toMatch(/\/home\/10100\.png$/);
-    for (const bad of ['', '../../etc/passwd', 'constructor', 'https://evil.example/x', 'agumon']) expect(fighterArt(bad)).toBeNull();
   });
 });

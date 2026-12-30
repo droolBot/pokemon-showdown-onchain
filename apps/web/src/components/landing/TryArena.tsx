@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { BattleScreen } from '@/components/battle/BattleScreen';
-import { clientConfig } from '@/lib/clientConfig';
 import { useBattlePlayer } from '@/lib/useBattlePlayer';
 import { PlayLink } from './PlayLink';
-import type { TryCard } from './TryBattle';
+import { trainerName, type TryCard } from './TryBattle';
 
 type Recording = {
   moves: { move: string; id: string; type: string; pp: number; maxpp: number }[];
@@ -15,8 +14,9 @@ type Recording = {
 
 /** One card's recorded battle, played on the arena's own screen. */
 export default function TryArena({ card, onLeave }: { card: TryCard; onLeave: () => void }) {
-  const { feed, side: _side, reset: _reset, ...playback } = useBattlePlayer();
-  const { field, animating } = playback;
+  const foe = trainerName(card);
+  const { feed, side: _side, reset: _reset, typing: _typing, ...playback } = useBattlePlayer((t) => t.replace(card.trainer.toUpperCase(), foe));
+  const { field } = playback;
   const [rec, setRec] = useState<Recording | null>(null);
   const [path, setPath] = useState('');
 
@@ -46,16 +46,12 @@ export default function TryArena({ card, onLeave }: { card: TryCard; onLeave: ()
   };
 
   const won = field.winner === 'You';
-  const foe = card.trainer.toUpperCase();
   const result = field.ended
-    ? { won, lines: won ? [`You defeated ${foe}!`, 'In the arena, the winner takes the SOL or the card.'] : [`${foe} wins!`, 'Try another card.'] }
+    ? { won, lines: won ? [`You beat ${foe}`, 'In a real battle the winner takes the SOL or the card.'] : [`${foe} wins`, 'Try another move, or another card.'] }
     : null;
 
   return (
-    <div className="try-bs">
-      <BattleScreen {...playback} secs={null} place={card.place} foeSprite={`${clientConfig.spriteHost}/trainers/${card.trainer}.png`}
-        request={request} waitText="" result={result} onChoose={choose} onLeave={onLeave} leaveText="PICK ANOTHER CARD" />
-      {result && !animating && <PlayLink className="btn accent xl" />}
-    </div>
+    <BattleScreen {...playback} secs={null} names={{ me: 'You', foe }} request={request} waitText="" result={result}
+      onChoose={choose} onLeave={onLeave} leaveText="Pick another card" next={<PlayLink className="btn accent" />} />
   );
 }

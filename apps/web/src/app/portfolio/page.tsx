@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
+import { useSession } from '@/components/Providers';
+import { Button, EmptyState } from '@/components/ui';
 import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
 
 type Holding = {
@@ -16,6 +18,7 @@ type Holding = {
 
 export default function PortfolioPage() {
   const { publicKey } = useWallet();
+  const { signedIn } = useSession();
   const [holdings, setHoldings] = useState<Holding[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -37,15 +40,22 @@ export default function PortfolioPage() {
   return (
     <PadFrame title="Your coins" lede="Balances of pad coins in the connected wallet.">
       {!publicKey && (
-        <p className="ow-empty">Connect a wallet to see coins you hold. Nothing is loaded until you do.</p>
+        <EmptyState
+          title="Connect a wallet to see coins you hold"
+          description="Nothing is loaded until you do."
+          actions={!signedIn && <Button href="/login?next=/portfolio">Sign in</Button>}
+        />
       )}
-      {err && <p className="ow-empty">{err}</p>}
-      {publicKey && holdings == null && !err && <p className="ow-empty">Loading holdings…</p>}
+      {err && <p className="alert danger" role="alert">{err}</p>}
+      {publicKey && holdings == null && !err && <div className="pad-wait" role="status" aria-label="Loading holdings">{[0, 1, 2].map((i) => <i key={i} className="skeleton" />)}</div>}
       {holdings && holdings.length === 0 && (
-        <p className="ow-empty">Nothing held yet. <Link href="/markets">Find a market</Link> or <Link href="/launch">launch one</Link>.</p>
+        <EmptyState
+          title="Nothing held yet"
+          actions={<><Button href="/markets">Find a market</Button><Button href="/launch" variant="secondary">Launch one</Button></>}
+        />
       )}
       {holdings && holdings.length > 0 && (
-        <div className="pad-table-scroll">
+        <div className="pad-scroll">
           <table className="pad-table">
             <thead><tr><th>Coin</th><th>Balance</th><th>Price</th><th>Value</th></tr></thead>
             <tbody>
@@ -61,7 +71,7 @@ export default function PortfolioPage() {
           </table>
         </div>
       )}
-      <p className="pad-note">Trade history for a coin is on its page. This list is balances only.</p>
+      <p className="pad-note pad-end">Trade history for a coin is on its page. This list is balances only.</p>
     </PadFrame>
   );
 }

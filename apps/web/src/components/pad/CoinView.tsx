@@ -1,11 +1,14 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Transaction } from '@solana/web3.js';
+import { CopyAddress } from '@/components/CopyAddress';
+import { useSession } from '@/components/Providers';
+import { Scan } from '@/components/Scan';
+import { Button, EmptyState } from '@/components/ui';
 import { PriceChart } from '@/components/pad/PriceChart';
-import { PadFrame, fmtPct, fmtQuote, fmtUsd, shortKey } from '@/components/pad/PadChrome';
+import { Curve, PadFrame, Stat, fmtPct, fmtQuote, fmtUsd, shortKey } from '@/components/pad/PadChrome';
 import { PAD_ON_DEVNET, QUOTE_SYMBOL, solscanUrl } from '@/lib/launch/cluster';
 
 /** Dollar figure with the quote amount beside it; quote only on devnet (test SOL has no price). */
@@ -16,6 +19,7 @@ function Money({ usd, quote }: { usd: number | null; quote: number | null }) {
 
 function TradePanel({ mint, symbol, onTraded }: { mint: string; symbol: string; onTraded: () => void }) {
   const { publicKey, signTransaction } = useWallet();
+  const { signedIn } = useSession();
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,23 +58,27 @@ function TradePanel({ mint, symbol, onTraded }: { mint: string; symbol: string; 
   };
 
   return (
-    <section className="pad-trade">
-      <div className="pad-trade-tabs" role="tablist">
+    <section className="pad-trade panel" aria-label={`Trade ${symbol}`}>
+      <div className="segmented" role="group" aria-label="Buy or sell">
         {(['buy', 'sell'] as const).map((s) => (
-          <button key={s} type="button" role="tab" aria-selected={side === s} className={side === s ? 'on' : ''} onClick={() => setSide(s)}>
+          <button key={s} type="button" aria-pressed={side === s} className={side === s ? `on ${s === 'buy' ? 'up' : 'down'}` : ''} onClick={() => setSide(s)}>
             {s === 'buy' ? 'Buy' : 'Sell'}
           </button>
         ))}
       </div>
-      <label className="ow-field">
-        <span>{side === 'buy' ? `Spend (${QUOTE_SYMBOL})` : `Sell (${symbol})`}</span>
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={side === 'buy' ? '0.1' : '100000'} />
-      </label>
-      <button type="button" className={`ow-btn ${side === 'buy' ? 'ow-btn-blue' : 'ow-btn-red'}`} onClick={trade} disabled={busy || !amount.trim()}>
-        {busy ? 'Confirm in wallet…' : side === 'buy' ? `Buy ${symbol}` : `Sell ${symbol}`}
-      </button>
+      <div className="field">
+        <label htmlFor="pad-amount">{side === 'buy' ? `Spend (${QUOTE_SYMBOL})` : `Sell (${symbol})`}</label>
+        <input id="pad-amount" className="input" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={side === 'buy' ? '0.1' : '100000'} />
+      </div>
+      {publicKey || signedIn ? (
+        <Button type="button" size="xl" block onClick={trade} disabled={busy || !amount.trim()}>
+          {busy ? 'Confirm in wallet…' : side === 'buy' ? `Buy ${symbol}` : `Sell ${symbol}`}
+        </Button>
+      ) : (
+        <Button href={`/login?next=${encodeURIComponent(`/token/${mint}`)}`} size="xl" block>Sign in to trade</Button>
+      )}
       {msg && (
-        <p className={msg.ok ? 'pad-note' : 'pad-note pad-down'}>
+        <p className={`alert ${msg.ok ? 'good' : 'danger'}`} role="status">
           {msg.text}{' '}
           {msg.sig && <a href={solscanUrl('tx', msg.sig)} target="_blank" rel="noreferrer">View tx</a>}
         </p>
@@ -131,13 +139,13 @@ function ReservePanel({ r }: { r: Reserve }) {
   const nextHref = PAD_ON_DEVNET ? `/market?q=${encodeURIComponent(r.target)}` : `https://magiceden.io/item-details/${r.next?.mint}`;
   return (
     <section className="pad-reserve">
-      <h2 className="pad-sub">Backed by {r.cards.length} {r.target} card{r.cards.length === 1 ? '' : 's'}</h2>
-      <p className="pad-note">
+      <h2>Backed by {r.cards.length} {r.target} card{r.cards.length === 1 ? '' : 's'}</h2>
+      <p className="muted">
         {r.feeSharePct}% of the fees this coin earns go into its reserve. Whenever the reserve can afford one, it buys the
         cheapest {r.target} card on the {where} and locks it in the reserve wallet, so the coin stays backed by cards.
         {PAD_ON_DEVNET && ' Devnet test: test SOL and test cards, not physical ones.'}
       </p>
-      <dl>
+      <dl className="pad-figs is-3">
         <div><dt>Saved</dt><dd>{fmtQuote(r.saved)} {QUOTE_SYMBOL}{r.savedSol > 0 ? ` + ${r.savedSol.toFixed(3)} SOL` : ''}</dd></div>
         <div><dt>Cards held</dt><dd>{r.cards.length}</dd></div>
         <div>
@@ -145,32 +153,33 @@ function ReservePanel({ r }: { r: Reserve }) {
           <dd>{r.next ? `${r.next.priceSol.toFixed(3)} SOL` : r.nextLoading ? 'Checking listings…' : `No ${r.target} card listed right now`}</dd>
         </div>
       </dl>
-      {r.next && (
-        <a className="pad-reserve-next" href={nextHref} target={PAD_ON_DEVNET ? undefined : '_blank'} rel="noreferrer">
-          {r.next.image && <img src={r.next.image} alt="" width={48} height={66} loading="lazy" />}
-          <span>{r.next.name}</span>
-        </a>
-      )}
-      {r.lastNote && <p className="pad-note">{r.lastNote}</p>}
-      {r.cards.length > 0 && (
-        <ul className="pad-reserve-cards">
+      {(r.cards.length > 0 || r.next) && (
+        <ul className="pad-shelf">
           {r.cards.map((c) => (
             <li key={c.mint}>
-              {c.image && <img src={c.image} alt="" width={72} height={100} loading="lazy" />}
-              <span>{c.name}</span>
+              <Scan url={c.image} alt={c.image ? '' : c.name} />
+              <b>{c.name}</b>
               <small>
-                {c.priceSol.toFixed(3)} SOL ·{' '}
+                {c.priceSol.toFixed(3)} SOL
                 {c.signature && <a href={solscanUrl('tx', c.signature)} target="_blank" rel="noreferrer">buy tx</a>}
               </small>
             </li>
           ))}
+          {r.next && (
+            <li className="is-next">
+              <a href={nextHref} target={PAD_ON_DEVNET ? undefined : '_blank'} rel="noreferrer">
+                <Scan url={r.next.image} alt={r.next.image ? '' : r.next.name} />
+                <b>{r.next.name}</b>
+                <small>Next buy, {r.next.priceSol.toFixed(3)} SOL</small>
+              </a>
+            </li>
+          )}
         </ul>
       )}
-      {r.wallet && (
-        <p className="pad-links">
-          <a href={solscanUrl('account', r.wallet)} target="_blank" rel="noreferrer">Reserve wallet on Solscan</a>
-        </p>
-      )}
+      <p className="pad-note">
+        {r.lastNote}{' '}
+        {r.wallet && <a href={solscanUrl('account', r.wallet)} target="_blank" rel="noreferrer">Reserve wallet on Solscan</a>}
+      </p>
     </section>
   );
 }
@@ -215,94 +224,106 @@ export function CoinView({ mint }: { mint: string }) {
 
   if (missing) {
     return (
-      <PadFrame title="Not listed">
-        <p className="ow-empty">
-          This mint is not a launch on this pad. <Link href="/markets">Back to markets</Link>
-        </p>
-      </PadFrame>
+      <PadFrame
+        title="Not listed"
+        head={<EmptyState title="Not listed" description="This mint is not a launch on this pad." actions={<Button href="/markets" variant="secondary">Back to markets</Button>} />}
+      >{null}</PadFrame>
     );
   }
 
   const progress = coin?.migrated ? 1 : coin?.curveProgress ?? 0;
 
   return (
-    <PadFrame title={coin ? `${coin.name} · ${coin.symbol}` : 'Loading coin'} lede={coin?.description || `Paired with ${QUOTE_SYMBOL} on a Meteora bonding curve.`}>
-      {err && <p className="ow-empty">{err}</p>}
-      {!coin && !err && <p className="ow-empty">Loading coin…</p>}
-      {coin && (
-        <div className="pad-coin">
-          <div className="pad-coin-main">
-            <div className="pad-coin-id">
-              {coin.image ? <img src={coin.image} alt="" width={64} height={64} /> : <span className="pad-avatar lg">{coin.symbol.slice(0, 2)}</span>}
-              <div>
-                <b>{coin.symbol}</b>
-                <small>Quote · {QUOTE_SYMBOL}{PAD_ON_DEVNET ? ' (devnet)' : ''}</small>
-              </div>
-            </div>
-            <PriceChart points={coin.spark} label={`${coin.symbol} price in ${QUOTE_SYMBOL}`} />
-            {reserve && <ReservePanel r={reserve} />}
-            <h2 className="pad-sub">Trades</h2>
-            {coin.trades.length === 0 ? (
-              <p className="ow-empty">No indexed trades yet. The tape fills as swaps land on the pool.</p>
-            ) : (
-              <div className="pad-table-scroll">
-                <table className="pad-table">
-                  <thead>
-                    <tr><th>Time</th><th>Side</th><th>{QUOTE_SYMBOL}</th><th>Tokens</th><th>Price</th></tr>
-                  </thead>
-                  <tbody>
-                    {coin.trades.map((t) => (
-                      <tr key={t.sig}>
-                        <td>{t.ts ? new Date(t.ts).toLocaleString() : '—'}</td>
-                        <td className={t.side === 'buy' ? 'pad-up' : 'pad-down'}>{t.side}</td>
-                        <td>{fmtQuote(t.quoteUi)}</td>
-                        <td>{fmtQuote(t.baseUi)}</td>
-                        <td>{fmtQuote(t.price)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+    <PadFrame
+      title="Loading coin"
+      head={coin && (
+        <header className="pad-coin-head">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {coin.image ? <img src={coin.image} alt="" width={76} height={76} /> : <span className="pad-avatar" aria-hidden>{coin.symbol.slice(0, 2)}</span>}
+          <div>
+            <h1>{coin.name}</h1>
+            <p><b>{coin.symbol}</b> {coin.description || `Paired with ${QUOTE_SYMBOL} on a Meteora bonding curve.`}</p>
           </div>
-          <aside className="pad-coin-side">
-            {!coin.migrated && <TradePanel mint={coin.mint} symbol={coin.symbol} onTraded={() => setTick((t) => t + 1)} />}
-            <dl>
-              <div><dt>Price</dt><dd><Money usd={coin.priceUsd} quote={coin.priceQuote} /></dd></div>
-              <div><dt>Market cap</dt><dd><Money usd={coin.marketCapUsd} quote={coin.marketCapQuote} /></dd></div>
-              <div><dt>24h volume</dt><dd><Money usd={coin.volume24hUsd} quote={coin.volume24hQuote} /></dd></div>
-              <div><dt>Curve</dt><dd>{coin.migrated ? 'Graduated' : fmtPct(progress * 100)}</dd></div>
-            </dl>
-            <div className="pad-curve tall" title="Progress to migration">
-              <span style={{ width: `${Math.round(progress * 100)}%` }} />
+        </header>
+      )}
+    >
+      {err && <p className="alert danger" role="alert">{err}</p>}
+      {!coin && !err && <div className="pad-wait" role="status" aria-label="Loading coin"><i className="skeleton" /><i className="skeleton is-tall" /></div>}
+      {coin && (
+        <>
+          <div className="pad-figs">
+            <Stat label="Price" value={<Money usd={coin.priceUsd} quote={coin.priceQuote} />} />
+            <Stat label="Market cap" value={<Money usd={coin.marketCapUsd} quote={coin.marketCapQuote} />} />
+            <Stat label="24h volume" value={<Money usd={coin.volume24hUsd} quote={coin.volume24hQuote} />} />
+            <Stat label="Curve" value={coin.migrated ? 'Graduated' : fmtPct(progress * 100).replace('+', '')} note={<Curve filled={progress} label="Progress to migration" />} />
+          </div>
+          <div className="pad-coin">
+            <div className="pad-coin-main">
+              <PriceChart points={coin.spark} label={`${coin.symbol} price in ${QUOTE_SYMBOL}`} />
+              {reserve && <ReservePanel r={reserve} />}
+              <section className="pad-trades">
+                <h2>Trades</h2>
+                {coin.trades.length === 0 ? (
+                  <p className="muted">No indexed trades yet. The tape fills as swaps land on the pool.</p>
+                ) : (
+                  <div className="pad-scroll">
+                    <table className="pad-table">
+                      <thead>
+                        <tr><th>Time</th><th>Side</th><th>{QUOTE_SYMBOL}</th><th>Tokens</th><th>Price</th></tr>
+                      </thead>
+                      <tbody>
+                        {coin.trades.map((t) => (
+                          <tr key={t.sig}>
+                            <td><a href={solscanUrl('tx', t.sig)} target="_blank" rel="noreferrer">{t.ts ? new Date(t.ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'View tx'}</a></td>
+                            <td className={t.side === 'buy' ? 'up' : 'down'}>{t.side === 'buy' ? 'Buy' : 'Sell'}</td>
+                            <td>{fmtQuote(t.quoteUi)}</td>
+                            <td>{fmtQuote(t.baseUi)}</td>
+                            <td>{fmtQuote(t.price)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             </div>
-            <p className="pad-note">
-              {coin.migrated
-                ? 'The curve is full. Migration to Meteora DAMM v2 is the next step.'
-                : 'Share of the bonding curve filled so far. Graduation market cap is fixed on the shared PoolConfig.'}
-            </p>
-            <p className="pad-note">Quote in pool: {fmtQuote(coin.quoteReserveUi)} {QUOTE_SYMBOL}</p>
-            <p className="pad-note">Creator {shortKey(coin.creator)}</p>
-            <p className="pad-note">Mint {shortKey(coin.mint)}</p>
-            <p className="pad-links">
-              <a href={solscanUrl('token', coin.mint)} target="_blank" rel="noreferrer">Mint on Solscan</a>
-              <a href={solscanUrl('account', coin.pool)} target="_blank" rel="noreferrer">Pool</a>
-              {coin.website && <a href={coin.website} target="_blank" rel="noreferrer">Website</a>}
-              {coin.twitter && <a href={coin.twitter} target="_blank" rel="noreferrer">X</a>}
-              {coin.telegram && <a href={coin.telegram} target="_blank" rel="noreferrer">Telegram</a>}
-            </p>
-            <h2 className="pad-sub">Largest accounts</h2>
-            {coin.holdersTop.length === 0 ? (
-              <p className="ow-empty">Holder list is empty until the mint has token accounts.</p>
-            ) : (
-              <ul className="pad-holders">
-                {coin.holdersTop.map((h) => (
-                  <li key={h.address}><span>{shortKey(h.address)}</span><b>{fmtQuote(h.uiAmount)}</b></li>
-                ))}
-              </ul>
-            )}
-          </aside>
-        </div>
+            <aside className="pad-coin-side">
+              {!coin.migrated && <TradePanel mint={coin.mint} symbol={coin.symbol} onTraded={() => setTick((t) => t + 1)} />}
+              <section className="pad-about">
+                <p className="pad-note">
+                  {coin.migrated
+                    ? 'The curve is full. Migration to Meteora DAMM v2 is the next step.'
+                    : 'Share of the bonding curve filled so far. Graduation market cap is fixed on the shared PoolConfig.'}
+                </p>
+                <dl className="facts">
+                  <div><dt>Paired with</dt><dd>{QUOTE_SYMBOL}{PAD_ON_DEVNET ? ' (devnet)' : ''}</dd></div>
+                  <div><dt>Quote in pool</dt><dd>{fmtQuote(coin.quoteReserveUi)} {QUOTE_SYMBOL}</dd></div>
+                  <div><dt>Creator</dt><dd><CopyAddress address={coin.creator} /></dd></div>
+                  <div><dt>Mint</dt><dd><CopyAddress address={coin.mint} /></dd></div>
+                </dl>
+                <p className="pad-links">
+                  <a href={solscanUrl('token', coin.mint)} target="_blank" rel="noreferrer">Mint on Solscan</a>
+                  <a href={solscanUrl('account', coin.pool)} target="_blank" rel="noreferrer">Pool</a>
+                  {coin.website && <a href={coin.website} target="_blank" rel="noreferrer">Website</a>}
+                  {coin.twitter && <a href={coin.twitter} target="_blank" rel="noreferrer">X</a>}
+                  {coin.telegram && <a href={coin.telegram} target="_blank" rel="noreferrer">Telegram</a>}
+                </p>
+              </section>
+              <section className="pad-holders">
+                <h2>Largest accounts</h2>
+                {coin.holdersTop.length === 0 ? (
+                  <p className="muted">Holder list is empty until the mint has token accounts.</p>
+                ) : (
+                  <dl className="facts">
+                    {coin.holdersTop.map((h) => (
+                      <div key={h.address}><dt><a className="mono" href={solscanUrl('account', h.address)} target="_blank" rel="noreferrer">{shortKey(h.address)}</a></dt><dd>{fmtQuote(h.uiAmount)}</dd></div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+            </aside>
+          </div>
+        </>
       )}
     </PadFrame>
   );

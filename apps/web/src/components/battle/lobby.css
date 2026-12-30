@@ -1,0 +1,81 @@
+/* Before a battle (BattleLobby.tsx): the room, cut to the band the platforms are in, then a form and a ticket. */
+.lb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.lb-head .segmented button { padding: 0 18px; white-space: nowrap; }
+
+.lb-stage { container-type: inline-size; position: relative; isolation: isolate; aspect-ratio: 3.1; overflow: clip; }
+.lb-stage .room { -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 22%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent) intersect, linear-gradient(transparent, #000 22%, #000 82%, transparent); }
+.lb-stage .room img { object-position: 50% 92%; }
+.lb-stage .stands { left: 20%; top: 76%; }
+.lb-stage .stands img { --px: max(1px, round(down, min(0.25cqw, 22.5cqw / var(--h, 100)), 1px)); }
+.lb-card { position: absolute; z-index: 2; bottom: 26%; width: auto; height: 68%; translate: -50% 0; box-shadow: 0 1.2cqw 2cqw -0.5cqw #000, 0 0 0 1px rgb(255 255 255 / 0.12); animation: lb-card 0.45s var(--ease) backwards; }
+.lb-card.is-a { left: 20%; } .lb-card.is-b { left: 80%; }
+.lb-card.scan-none { background: var(--panel); } .lb-card .ball { width: 38%; }
+@keyframes lb-card { from { opacity: 0; transform: translateY(5%) rotateY(-40deg); } }
+.lb-who { display: grid; grid-template-columns: 40% 20% 40%; align-items: baseline; margin: -10px 0 0; text-align: center; }
+.lb-who div { min-width: 0; padding: 0 8px; }
+.lb-who dt { font: 640 clamp(17px, 1.8vw, 24px)/1.2 var(--font); font-stretch: 110%; letter-spacing: -0.015em; color: var(--ink); overflow-wrap: anywhere; }
+.lb-who dd { margin: 3px 0 0; font-size: 15px; line-height: 1.35; color: var(--muted); }
+.lb-who .is-pot dt { font-size: clamp(19px, 2.3vw, 31px); white-space: nowrap; }
+
+.lb-cols { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 40px 56px; align-items: start; margin-top: 34px; padding-top: 30px; border-top: 1px solid var(--line); }
+.lb-form { display: grid; gap: 22px; min-width: 0; }
+.lb-form > .segmented, .lb-counter > .segmented { width: min(340px, 100%); }
+.lb-say { max-width: 52ch; font-size: 17px; }
+.lb-amt { position: relative; }
+.lb-amt .input { min-height: 84px; padding: 0 92px 0 22px; font: 640 38px/1 var(--font); font-stretch: 110%; letter-spacing: -0.02em; border-radius: var(--r-l); }
+.lb-amt span { position: absolute; right: 22px; top: 50%; translate: 0 -50%; font: 600 19px/1 var(--font); color: var(--muted); pointer-events: none; }
+.lb-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; }
+.lb-quick .btn { min-width: 58px; }
+.lb-quick [aria-pressed='true'] { background: var(--hover); border-color: rgb(255 255 255 / 0.5); }
+.lb-quick span { margin-left: auto; font-size: 15px; }
+.lb-counter summary { list-style: none; } .lb-counter summary::-webkit-details-marker { display: none; }
+.lb-counter[open] > :not(summary) { margin-top: 18px; }
+
+.lb-ticket { display: grid; gap: 14px; }
+.lb-ticket dl { margin: 0 0 4px; }
+.lb-ticket dl div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.lb-ticket dl div:first-child { padding-top: 0; }
+.lb-ticket dt { color: var(--muted); }
+.lb-ticket dd { margin: 0; font-weight: 600; color: var(--ink); text-align: right; }
+.lb-status { padding: 11px 14px; font-size: 14.5px; color: var(--ink); background: var(--raise); border-radius: var(--r); overflow-wrap: anywhere; }
+
+/* one of your cards (CardPicker.tsx) */
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 12px; }
+.picks button { display: grid; gap: 7px; min-width: 0; padding: 0; text-align: left; }
+.picks button > span:last-child:not(.scan-none) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--muted); }
+.picks :is(.scan, .scan-none) { opacity: 0.62; transition: opacity 0.16s, box-shadow 0.16s, transform 0.2s var(--ease); }
+.picks button:hover :is(.scan, .scan-none) { opacity: 1; }
+.picks [aria-pressed='true'] :is(.scan, .scan-none) { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.picks [aria-pressed='true'] > span:last-child { color: var(--ink); }
+
+/* who to play (OpponentPicker.tsx) */
+.opp { position: relative; }
+.opp-search { position: relative; }
+.opp-search > :first-child { position: absolute; left: 14px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.opp-search .input { padding-left: 42px; }
+.opp-search .spinner { position: absolute; right: 14px; top: 15px; }
+.opp-results { position: absolute; z-index: 20; top: 78px; left: 0; right: 0; max-height: 320px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--raise); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shade); }
+.opp-results button, .opp-chosen { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; text-align: left; border-radius: 10px; }
+.opp-results button:hover, .opp-results button:focus-visible { background: var(--hover); }
+.opp-chosen { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r); }
+.opp-name { min-width: 0; line-height: 1.3; } .opp-name b, .opp-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .opp-name span { font-size: 13.5px; color: var(--muted); }
+.opp :is(.opp-chosen, .opp-results button) > :last-child { margin-left: auto; }
+.opp-friends { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
+
+@media (max-width: 900px) {
+  .lb-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 26px; padding-top: 24px; }
+}
+@media (max-width: 760px) {
+  .lb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lb-head .segmented button { padding: 0 6px; min-height: 44px; font-size: 14px; }
+  .lb-stage { aspect-ratio: 1.42; margin-inline: calc(var(--gut) * -1); }
+  .lb-stage .room { -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+  .lb-stage .room img { object-position: 50% 78%; }
+  .lb-stage .stands { left: 23.8%; top: 74%; } .lb-stage .stands img { --px: max(1px, round(down, min(0.55cqw, 48cqw / var(--h, 100)), 1px)); }
+  .lb-card { bottom: 27%; height: 58%; } .lb-card.is-a { left: 23.8%; } .lb-card.is-b { left: 76.2%; }
+  .lb-who { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: -14px; }
+  .lb-who div { padding: 0 4px; } .lb-who dt { font-size: 16.5px; } .lb-who .is-pot dt { font-size: 20px; } .lb-who dd { font-size: 13.5px; }
+  .lb-amt .input { min-height: 72px; font-size: 32px; }
+  .lb-quick .btn { min-width: 0; flex: 1; padding: 0; } .lb-quick span { width: 100%; margin: 0; }
+  .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; }
+}

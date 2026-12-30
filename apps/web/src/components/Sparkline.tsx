@@ -32,12 +32,12 @@ export function Sparkline({
 
   const min = Math.min(...data);
   const max = Math.max(...data);
-  const range = max - min || 1;
+  const range = max - min;
   const pad = strokeWidth + 1;
   const w = width;
   const h = height;
   const stepX = (w - pad * 2) / (data.length - 1);
-  const y = (v: number) => h - pad - ((v - min) / range) * (h - pad * 2);
+  const y = (v: number) => (range ? h - pad - ((v - min) / range) * (h - pad * 2) : h / 2);
   const x = (i: number) => pad + i * stepX;
 
   const pts = data.map((v, i) => [x(i), y(v)] as const);
@@ -45,7 +45,7 @@ export function Sparkline({
   const area = `${line} L${pts[pts.length - 1]![0].toFixed(2)},${h} L${pts[0]![0].toFixed(2)},${h} Z`;
 
   const up = positive ?? data[data.length - 1]! >= data[0]!;
-  const stroke = up ? 'var(--spark-up, #16a34a)' : 'var(--spark-down, #dc2626)';
+  const stroke = !range ? 'var(--muted)' : up ? 'var(--spark-up)' : 'var(--spark-down)';
 
   return (
     <svg

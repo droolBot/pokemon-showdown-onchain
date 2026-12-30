@@ -14,7 +14,7 @@ import { PRIVY_LOGOUT_KEY, useNetwork, useSession } from '@/components/Providers
 // module scope: built once (this module only loads in the browser), not on every render
 const CONFIG: PrivyClientConfig = {
   loginMethods: ['email', 'google', 'wallet'],
-  appearance: { walletChainType: 'solana-only', theme: '#f8f4ec', accentColor: '#c8351d', landingHeader: 'Sign in or sign up' },
+  appearance: { walletChainType: 'solana-only', theme: '#131314', accentColor: '#f6f6f5', landingHeader: 'Sign in or sign up' },
   externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) } },
   embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
   // Privy's transaction prompt reads the chain through these (the app's RPC proxy)
@@ -64,7 +64,7 @@ class PrivyBoundary extends Component<{ slot: HTMLElement | null; children: Reac
     const { slot } = this.props;
     return slot
       ? createPortal(
-          <p className="muted" style={{ fontSize: 13, textAlign: 'center', margin: 0 }}>
+          <p className="muted fine">
             Email and Google sign-in is unavailable right now. Use your wallet below.
           </p>,
           slot,
@@ -180,7 +180,7 @@ function PrivyButton() {
         {busy ? 'Signing you in…' : 'Continue with email, Google or a wallet'}
       </button>
       {want && authenticated && !wallet && !busy && (
-        <p className="muted" style={{ fontSize: 12, textAlign: 'center', margin: '8px 0 0' }}>Setting up your Solana wallet…</p>
+        <p className="muted fine" style={{ marginTop: 8 }}>Setting up your Solana wallet…</p>
       )}
       {error && <div className="alert danger" style={{ marginTop: 10 }}>{error}</div>}
     </>

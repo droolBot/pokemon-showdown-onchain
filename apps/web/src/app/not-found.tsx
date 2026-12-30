@@ -2,16 +2,16 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <div className="ow ow-launch pad">
-      <div className="ow-wrap pad-missing">
-        <p className="ow-sec-kicker">404</p>
-        <h1 className="ow-h2">Nothing on this route</h1>
-        <p>That page is not part of the battler or the SV151 pad.</p>
-        <p>
-          <Link className="ow-btn ow-btn-red" href="/">Home</Link>{' '}
-          <Link className="ow-btn ow-btn-ghost" href="/markets">Markets</Link>
-        </p>
+    <section className="gate">
+      <div>
+        <h1>There’s no page here</h1>
+        <p>The link is wrong, or the page moved.</p>
+        <div className="row">
+          <Link className="btn accent xl" href="/">Go home</Link>
+          <Link className="btn xl" href="/market">Open the market</Link>
+        </div>
       </div>
-    </div>
+      <span className="ball is-off" aria-hidden />
+    </section>
   );
 }

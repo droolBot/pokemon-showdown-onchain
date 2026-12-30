@@ -2,15 +2,14 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModal } from '@/components/ui/Overlay';
 import './tour.css';
 
 /**
  * One stop on the tour. `sel` may list alternatives ("desktop, phone"): the first visible one is lit.
- * No `sel` = nothing lit, text centred. `video` = one of the clips in /media/tour (rendered by
- * scripts/video/render.mjs --tour): the task being done, silent, looping.
+ * No `sel` = nothing lit, text centred.
  */
-export type TourStep = { sel?: string; title: string; text: string; video?: 'faucet' | 'team' | 'buy' | 'battle' };
-const V = 5; // bump after re-rendering the clips: /media is cached as immutable
+export type TourStep = { sel?: string; title: string; text: string };
 
 type Box = { x: number; y: number; w: number; h: number };
 const PAD = 10; // breathing room around the lit element
@@ -34,30 +33,21 @@ function find(sel?: string): Element | null {
 
 /**
  * A first-visit walkthrough. The page dims and one element at a time stays lit, with a line or two
- * beside it. A click or tap anywhere moves on; Esc ends it. The dim is an SVG mask whose hole is
+ * beside it. A click or tap anywhere moves on; Esc or Android's Back ends it. The dim is an SVG mask whose hole is
  * blurred, so the light has a soft edge instead of an outline.
  */
 export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; cut?: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const step = steps[i];
   const last = i === steps.length - 1;
   const next = () => (last ? onClose() : setI(i + 1));
+  useModal(root, onClose, open && !!step);
 
   useEffect(() => { if (open) setI(0); }, [open]);
-
-  // Fetch every clip and its still as soon as the tour opens, so a video step never shows an empty box.
-  useEffect(() => {
-    if (!open) return;
-    const av1 = document.createElement('video').canPlayType('video/mp4; codecs="av01.0.05M.08"') !== '';
-    for (const { video } of steps) {
-      if (!video) continue;
-      new Image().src = `/media/tour/${video}.webp?v=${V}`;
-      void fetch(`/media/tour/${video}${av1 ? '.av1' : ''}.mp4?v=${V}`).catch(() => {});
-    }
-  }, [open, steps]);
 
   // Follow the lit element every frame (scrolling, resizing, late layout).
   useEffect(() => {
@@ -109,8 +99,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setI((n) => (n + 1 < steps.length ? n + 1 : (onClose(), n))); }
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setI((n) => (n + 1 < steps.length ? n + 1 : (onClose(), n))); }
       else if (e.key === 'ArrowLeft') setI((n) => Math.max(n - 1, 0));
     };
     window.addEventListener('keydown', onKey);
@@ -120,7 +109,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   if (!open || !step || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" onClick={next}>
+    <div ref={root} tabIndex={-1} className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" onClick={next}>
       <svg className="tour-dim" aria-hidden>
         <defs>
           <filter id="tour-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" /></filter>
@@ -131,16 +120,10 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
         </defs>
         <rect width="100%" height="100%" mask="url(#tour-mask)" />
       </svg>
-      <div key={i} ref={textRef} className={`tour-words${step.video ? ' has-video' : ''}`} style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}>
-        {step.video && (
-          <video className="tour-video" autoPlay muted loop playsInline poster={`/media/tour/${step.video}.webp?v=${V}`} aria-hidden>
-            <source src={`/media/tour/${step.video}.av1.mp4?v=${V}`} type='video/mp4; codecs="av01.0.05M.08"' />
-            <source src={`/media/tour/${step.video}.mp4?v=${V}`} type="video/mp4" />
-          </video>
-        )}
+      <div key={i} ref={textRef} className="tour-words" style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}>
         <h2 id="tour-title">{step.title}</h2>
         <p id="tour-text">{step.text}</p>
-        <p className="tour-hint">{last ? 'Tap anywhere to start' : 'Tap anywhere to continue'}</p>
+        <p className="tour-hint">{last ? 'Tap anywhere to start' : <>Tap anywhere to continue{i === 0 && <span>, or press Esc to skip</span>}</>}</p>
       </div>
     </div>,
     document.body,

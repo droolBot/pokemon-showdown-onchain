@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import Link from 'next/link';
-import { Icon } from '@/components/Icon';
+import { Button } from '@/components/ui';
+import { Curve } from '@/components/pad/PadChrome';
 import {
   buildMascotFighter,
   resolveRaid,
@@ -55,72 +54,47 @@ export function BattleLoopPanel() {
   };
 
   return (
-    <section id="arena-loop" className="ow-sec ow-arena-loop">
-      <div className="ow-sec-head">
-        <h2 className="ow-h2">And these cards can fight</h2>
-      </div>
-
-      <p className="ow-arena-lede">
+    <section id="arena-loop" className="lab-sec">
+      <h2>And these cards can fight</h2>
+      <p className="muted">
         Every real card won from a launch becomes a usable fighter in the existing Pokémon Showdown arena
         (the card NFT joins your team). Win battles → earn more gacha spins → win more cards. More
         activity → more fees → more real cards. The arena is a flywheel for every mechanic above.
       </p>
 
-      <div className="ow-arena-grid">
-        <div className="ow-arena-card">
-          <span className="ow-mech-tag">Mascot fighter</span>
-          <h3>{mascot.species}</h3>
-          <div className="ow-cp-meter">
-            <motion.div className="ow-cp-fill" animate={{ width: `${Math.min(100, (mascot.cp / 1200) * 100)}%` }} />
-          </div>
-          <div className="ow-arena-meta">
-            <span>CP {mascot.cp}</span>
-            <span>evolution: {mascot.evolution.name}</span>
-            <span className="ow-type-chip" style={{ background: 'var(--ow-red)' }}>{mascot.type}</span>
-          </div>
-          <Link className="ow-btn ow-btn-ghost" href="/battle"><Icon name="sword" size={14} /> Take it to /battle</Link>
+      <div className="lab-three">
+        <div className="panel">
+          <div><h3>{mascot.species}</h3><p>Mascot fighter</p></div>
+          <Curve filled={Math.min(1, mascot.cp / 1200)} label={`CP ${mascot.cp}`} />
+          <dl className="facts">
+            <div><dt>CP</dt><dd>{mascot.cp}</dd></div>
+            <div><dt>Evolution</dt><dd>{mascot.evolution.name}</dd></div>
+            <div><dt>Type</dt><dd>{mascot.type}</dd></div>
+          </dl>
+          <Button href="/battle" variant="secondary">Take it to /battle</Button>
         </div>
 
-        <div className="ow-arena-card">
-          <span className="ow-mech-tag">Live raid (gym)</span>
-          <h3>{raid.attackerLaunchId} vs {raid.defenderLaunchId}</h3>
-          <div className="ow-raid">
-            <div className="ow-raid-tickets">
-              <motion.span initial={{ scale: 1.4 }} animate={{ scale: 1 }}>${raid.attackerVolumeUsd.toLocaleString()}</motion.span>
-              <small>attacker volume</small>
-            </div>
-            <div className="ow-raid-tickets">
-              <motion.span initial={{ scale: 1.4 }} animate={{ scale: 1 }}>${raid.defenderVolumeUsd.toLocaleString()}</motion.span>
-              <small>defender volume</small>
-            </div>
-          </div>
-          <div className="ow-mech-actions">
-            <button className="ow-btn ow-btn-blue" onClick={resolve} disabled={!!resolved}>Resolve raid</button>
-          </div>
+        <div className="panel">
+          <div><h3>{raid.attackerLaunchId} vs {raid.defenderLaunchId}</h3><p>Live raid (gym)</p></div>
+          <dl className="facts">
+            <div><dt>Attacker volume</dt><dd>${raid.attackerVolumeUsd.toLocaleString()}</dd></div>
+            <div><dt>Defender volume</dt><dd>${raid.defenderVolumeUsd.toLocaleString()}</dd></div>
+          </dl>
           {resolved && (
-            <p className="ow-mech-status">
+            <p className="alert good" role="status">
               {resolved.winnerLaunchId} won the gym battle; {resolved.loserLaunchId}’s treasury funds a gacha spin for the winning community.
             </p>
           )}
+          <Button variant="secondary" onClick={resolve} disabled={!!resolved}>Resolve raid</Button>
         </div>
 
-        <div className="ow-arena-card">
-          <span className="ow-mech-tag">Battle → spins</span>
-          <h3>Win battles → earn spins</h3>
-          <div className="ow-raid">
-            <div className="ow-raid-tickets">
-              <motion.span key={streak} initial={{ scale: 1.4 }} animate={{ scale: 1 }}>{streak}</motion.span>
-              <small>win streak</small>
-            </div>
-            <div className="ow-raid-tickets">
-              <motion.span key={spins} initial={{ scale: 1.4 }} animate={{ scale: 1 }}>{spins}</motion.span>
-              <small>spins earned</small>
-            </div>
-          </div>
-          <div className="ow-mech-actions">
-            <button className="ow-btn ow-btn-ghost" onClick={winBattle}>+ Win an arena battle</button>
-          </div>
-          <p className="ow-mech-status">Each win = {battleWinToSpins(streak + 1)} gacha spin(s) → real cards.</p>
+        <div className="panel">
+          <div><h3>Win battles, earn spins</h3><p>Each win = {battleWinToSpins(streak + 1)} gacha spin(s) → real cards.</p></div>
+          <dl className="facts">
+            <div><dt>Win streak</dt><dd>{streak}</dd></div>
+            <div><dt>Spins earned</dt><dd>{spins}</dd></div>
+          </dl>
+          <Button variant="secondary" onClick={winBattle}>Win an arena battle</Button>
         </div>
       </div>
     </section>

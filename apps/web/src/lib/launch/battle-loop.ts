@@ -6,7 +6,7 @@
  *   - A card cNFT (DAS `assetId`) flows into the arena via `apiClient.setTeam([assetIds])`;
  *     the battle service derives a fighter (species) from the card. So a won
  *     gacha card (real NFT in the wallet) becomes a usable fighter by joining the team.
- *   - The mascot is a Pokémon species chosen via the TCG API (`/api/tcg/search`).
+ *   - The mascot is a Pokémon species chosen via the TCG API (`searchCards`).
  *   - CP / evolution scale with the token's market cap, tying token activity to
  *     card power. Raids resolve by buy-volume; the loser's treasury funds a
  *     gacha spin for the winning community. Winning arena battles earns

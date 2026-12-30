@@ -65,8 +65,6 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      // the feature films and posters are versioned (?v= in FeatureFilms): cache them for a year
-      { source: '/media/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, s-maxage=31536000, immutable' }] },
       // painted art rarely changes: fresh for a day, then served stale while it revalidates
       { source: '/art/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, s-maxage=3600, stale-while-revalidate=604800' }] },
     ];

@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { CheckCircle2, ExternalLink, Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Scan } from '@/components/Scan';
+import { Overlay } from '@/components/ui/Overlay';
+import { cardTitle } from '@/lib/cardLook';
 import './receipt.css';
 
 export type Receipt = { name: string; image: string | null; priceSol: number | null; signature: string; assetId: string };
@@ -51,53 +53,30 @@ export function PurchaseReceipt({ receipt, onClose }: { receipt: Receipt | null;
     return () => { stop = true; };
   }, [receipt, me]);
 
-  useEffect(() => {
-    if (!receipt) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [receipt, onClose]);
-
   if (!receipt) return null;
   const owned = !!me && asset?.owner === me;
   const image = asset?.image ?? receipt.image;
 
-  // portaled: a transformed ancestor on the page would trap position:fixed (and the bottom bar would sit on top)
-  return createPortal(
-    <div className="rc-backdrop" onClick={onClose}>
-      <div className="rc" role="dialog" aria-modal="true" aria-label="Purchase receipt" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="rc-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
-        <div className="rc-card">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {image ? <img src={image} alt={receipt.name} /> : <div className="rc-noimg" />}
-        </div>
+  return (
+    <Overlay label="Purchase receipt" onClose={onClose}>
+      <div className="rc">
+        <button type="button" className="overlay-x" onClick={onClose} aria-label="Close"><X size={20} aria-hidden /></button>
+        <Scan url={image} w={720} alt="" loading="eager" />
         <div className="rc-body">
-          <p className="rc-status"><CheckCircle2 size={18} aria-hidden /> Purchase confirmed on Solana devnet</p>
-          <h2>{asset?.name ?? receipt.name}</h2>
-          <dl>
-            {receipt.priceSol != null && (<><dt>Paid</dt><dd>{receipt.priceSol} SOL <small>(devnet test SOL)</small></dd></>)}
-            <dt>Owner</dt>
-            <dd className={owned ? 'rc-ok' : undefined}>
-              {owned ? (
-                <><CheckCircle2 size={15} aria-hidden /> Your wallet, checked on-chain</>
-              ) : checking ? (
-                <><Loader2 size={15} className="rc-spin" aria-hidden /> Checking on-chain…</>
-              ) : (
-                <>The transaction is confirmed; the NFT indexer hasn&apos;t caught up yet. Check the links below in a minute.</>
-              )}
-            </dd>
-            <dt>Transaction</dt>
-            <dd><a href={`https://solscan.io/tx/${receipt.signature}?cluster=devnet`} target="_blank" rel="noopener noreferrer">{short(receipt.signature)} <ExternalLink size={13} aria-hidden /></a></dd>
-            <dt>Card NFT</dt>
-            <dd><a href={`https://explorer.solana.com/address/${receipt.assetId}?cluster=devnet`} target="_blank" rel="noopener noreferrer">{short(receipt.assetId)} <ExternalLink size={13} aria-hidden /></a></dd>
+          <h2>{cardTitle(asset?.name ?? receipt.name)}</h2>
+          <p>{owned ? 'It’s in your wallet. We checked on chain.' : checking ? <><span className="spinner" aria-hidden /> Paid. Checking on chain that the card arrived…</> : 'Paid and confirmed. The card index is a little behind: check the links below in a minute.'}</p>
+          <dl className="facts">
+            {receipt.priceSol != null && <div><dt>Paid</dt><dd>{receipt.priceSol} SOL</dd></div>}
+            <div><dt>Transaction</dt><dd><a href={`https://solscan.io/tx/${receipt.signature}?cluster=devnet`} target="_blank" rel="noopener noreferrer">{short(receipt.signature)}</a></dd></div>
+            <div><dt>Card on Solana</dt><dd><a href={`https://explorer.solana.com/address/${receipt.assetId}?cluster=devnet`} target="_blank" rel="noopener noreferrer">{short(receipt.assetId)}</a></dd></div>
+            <div><dt>Network</dt><dd>Devnet, test SOL</dd></div>
           </dl>
           <div className="rc-actions">
-            <Link href="/collection" className="btn accent">See it in your collection</Link>
-            <button type="button" className="btn secondary" onClick={onClose}>Keep shopping</button>
+            <Link href={`/collection?card=${receipt.assetId}`} className="btn accent">See how it fights</Link>
+            <button type="button" className="btn" onClick={onClose}>Back to the market</button>
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </Overlay>
   );
 }

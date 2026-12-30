@@ -14,7 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Below the hero (Hero):
  *  1. Stage (desktop): one real card, in front of a big Poké Ball, turns slowly as you
- *     scroll and keeps dissolving (a three-colour print) into other real cards while the camera closes in. One chapter
+ *     scroll and keeps dissolving (a print in the two sides' colours) into other real cards while the camera closes in. One chapter
  *     per thing you can do in the app: a giant word BEHIND the card morphs chapter to
  *     chapter and a note explains the feature and links to it. At the end the camera pulls
  *     back: the card settles whole under a SHOWDOWN masthead (still behind it), with the
@@ -40,7 +40,7 @@ const CHAPTERS = [
   },
   {
     n: '04', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
-    p: 'Buy and sell cards with other players, and look up any of 20,000+ cards in the Pokédex.',
+    p: 'Buy and sell cards with other players, and look up any of 17,500 cards in the Pokédex.',
   },
   {
     n: '05', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
@@ -110,7 +110,7 @@ const Lockup = ({ className }: { className: string }) => (
 
 const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
-    <p>Pokémon cards on Solana, ready to battle. <b>Win the battle, win the card.</b></p>
+    <p>Pokémon cards on Solana, ready to battle. Win the battle, win the card.</p>
     <div className="jp-cta">
       <PlayLink className="btn accent" />
       <Link href="/battle" className="btn">Start a battle</Link>
@@ -118,7 +118,7 @@ const Pitch = ({ className }: { className: string }) => (
   </div>
 );
 
-export function HeroStage({ net }: { net: string }) {
+export function HeroStage() {
   const root = useRef<HTMLElement>(null);
   const gl = useRef<HTMLDivElement>(null);
   const [face, setFace] = useState(0);
@@ -208,8 +208,6 @@ export function HeroStage({ net }: { net: string }) {
       const L = q('.jp-l');
       const giant = q('.jp-giant');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
-      // on a desktop the hero stays over the pinned stage for a last stretch, while its console melts away
-      const under = () => { const h = el.previousElementSibling as HTMLElement; return Math.max(0, h.offsetTop + h.offsetHeight - el.offsetTop - vh()); };
       const lockY = () => vh() * 0.36; // the letters wait below the chapter windows; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
       // x is relative to the letter's slot in the final (compact) SHOWDOWN layout
@@ -234,7 +232,7 @@ export function HeroStage({ net }: { net: string }) {
         .fromTo(q('.jp-in'), { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.08 }, 1.3);
       ScrollTrigger.create({
         trigger: el,
-        start: () => (under() ? `top ${navH() - under() * 0.35}px` : 'top 65%'),
+        start: 'top 65%',
         once: true,
         onEnter: () => {
           seen = true;
@@ -248,7 +246,7 @@ export function HeroStage({ net }: { net: string }) {
       const T = gsap.timeline({
         defaults: { ease: 'none' },
         onUpdate: () => paint(T.time()),
-        scrollTrigger: { trigger: el, start: () => `top ${navH() - under()}px`, end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: el, start: () => `top ${navH()}px`, end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
       });
       tl = T;
 
@@ -344,7 +342,7 @@ export function HeroStage({ net }: { net: string }) {
           <div className="jp-world">
             {/* under the card */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="jp-ball" src="/art/game/ball-xl.png" alt="" aria-hidden width={256} height={256} />
+            <img className="jp-ball" src="/art/ball-1100.webp" alt="" aria-hidden width={1100} height={1100} loading="lazy" />
             <div className="jp-giant" aria-hidden>
               {PADDED[0]!.split('').map((ch, i) => (
                 <i className="jp-l" key={i}><b>{ch === ' ' ? ' ' : ch}</b></i>
@@ -372,10 +370,9 @@ export function HeroStage({ net }: { net: string }) {
             ))}
 
             <div className="jp-tag jp-in">
-              <span className="jp-tag-no">No. {card.no}</span>
               <b>{card.name}</b>
-              <span>{card.set}, {card.year}</span>
-              <span className="jp-tag-rare">{card.rarity}</span>
+              <span>{card.set} {card.no}, {card.year}</span>
+              <span>{card.rarity}</span>
             </div>
 
             <Lockup className="jp-stage-lock" />

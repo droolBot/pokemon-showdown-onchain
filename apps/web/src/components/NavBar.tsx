@@ -18,7 +18,7 @@ import { CopyAddress } from '@/components/CopyAddress';
  * dashboard and docs, and your account on the right. Phones navigate with the bottom bar (BottomNav).
  */
 type Item = { href: string; title: string; desc: string; also?: string };
-const MENUS: { label: string; items: Item[] }[] = [
+const MENUS: { label: string; items: Item[]; also?: string[] }[] = [
   {
     label: 'Play',
     items: [
@@ -32,12 +32,13 @@ const MENUS: { label: string; items: Item[] }[] = [
     items: [
       { href: '/collection', title: 'Collection', desc: 'Every card in your wallet and how it fights' },
       { href: '/market', title: 'Market', desc: 'Buy prints and player listings, sell your own' },
-      { href: '/pokedex', title: 'Pokédex', desc: 'Search 20,000+ official cards' },
+      { href: '/pokedex', title: 'Pokédex', desc: 'Search 17,500 official cards' },
       { href: '/add-card', title: 'Add a card', desc: 'Preview a card’s battle profile' },
     ],
   },
   {
     label: 'Launchpad',
+    also: ['/quote', '/rewards', '/security', '/launch-lab'],
     items: [
       { href: '/markets', title: 'Launches', desc: 'Every coin on the pad, with live prices', also: '/token/' },
       { href: '/launch', title: 'Launch a coin', desc: 'One transaction, with a card reserve built in' },
@@ -153,9 +154,9 @@ export function NavBar() {
           </filter>
         </defs>
       </svg>
-      <nav className={`nav${pathname === '/' ? ' nav-home' : ''}`} aria-label="Main">
+      <nav className="nav" aria-label="Main">
         <Link href={home} className="brand">
-          <Pokeball size={26} spin />
+          <Pokeball size={28} />
           <span>
             Pokémon Showdown <span className="brand-chain">Onchain</span>
           </span>
@@ -166,7 +167,7 @@ export function NavBar() {
             <Link href="/dashboard" className={`navlink${pathname === '/dashboard' ? ' active' : ''}`}>Dashboard</Link>
           )}
           {MENUS.map((m) => (
-            <Menu key={m.label} label={m.label} active={m.items.some((it) => isActive(pathname, it))}>
+            <Menu key={m.label} label={m.label} active={m.items.some((it) => isActive(pathname, it)) || m.also?.some((p) => pathname.startsWith(p))}>
               {m.items.map((it) => <MenuItem key={it.href} it={it} signedIn={signedIn} />)}
             </Menu>
           ))}
@@ -181,7 +182,7 @@ export function NavBar() {
               align="end"
               className="nv-me"
               active={pathname === '/settings'}
-              label={<><span className="nv-avatar" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span><span className="nv-who">{who}</span></>}
+              label={<><span className="avatar sm" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span><span className="nv-who">{who}</span></>}
             >
               <div className="nv-me-head">
                 <strong>{who}</strong>
@@ -192,20 +193,19 @@ export function NavBar() {
               <button type="button" role="menuitem" className="nv-item nv-signout" onClick={signOut}><strong>Sign out</strong></button>
             </Menu>
           ) : (
-            <Link href="/login" className="btn accent nav-login">Sign in</Link>
+            <Link href="/login" className="btn accent sm">Sign in</Link>
           ))}
         </div>
 
         {/* phones: no menu button (the bottom bar has More); just who you are, or Sign in */}
         {mounted && (signedIn ? (
-          <Link href="/dashboard" className="nv-mobile-me" aria-label="Your dashboard">
-            <span className="nv-avatar" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span>
+          <Link href="/dashboard" className="nv-mobile nv-mobile-me" aria-label="Your dashboard">
+            <span className="avatar sm" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span>
           </Link>
         ) : (
-          <Link href="/login" className="btn accent nav-signin-mobile nv-mobile-signin">Sign in</Link>
+          <Link href="/login" className="btn accent nv-mobile">Sign in</Link>
         ))}
       </nav>
-
     </>
   );
 }

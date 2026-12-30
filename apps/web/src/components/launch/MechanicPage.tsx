@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { useNetwork } from '@/components/Providers';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageHero } from '@/components/ui';
+import { useNetwork, useSession } from '@/components/Providers';
 import type { MechanicDemoProps } from '@/lib/launch/registry';
 import {
   adjacentMechanicRoutes,
@@ -23,6 +25,7 @@ export function MechanicPage({ slug }: { slug: string }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const network = useNetwork();
+  const { signedIn } = useSession();
   const mechanic = getMechanicBySlug(slug);
   const cluster = network?.cluster ?? 'mainnet-beta';
   const n = mechanicNumber(slug);
@@ -43,8 +46,8 @@ export function MechanicPage({ slug }: { slug: string }) {
 
   if (!mechanic) {
     return (
-      <div className="ow ow-launch">
-        <p className="ow-empty">Unknown mechanic slug.</p>
+      <div className="pad">
+        <p className="muted">Unknown mechanic slug.</p>
       </div>
     );
   }
@@ -53,64 +56,33 @@ export function MechanicPage({ slug }: { slug: string }) {
   const showLaunchForm = mechanic.meta.category === 'pairing';
 
   return (
-    <div className="ow ow-launch ow-mechanic-page">
-      <div className="ow-wrap">
-        <div className="ow-strip">
-          <div className="ow-strip-side">
-            <Link href="/launch-lab" className="ow-back">All mechanics</Link>
-          </div>
-          <div className="ow-strip-side">
-            <span>
-              {n} of {MECHANIC_ROUTES.length}
-            </span>
-          </div>
-        </div>
+    <div className="pad">
+      <nav className="lab-nav" aria-label="Mechanics">
+        <Link href="/launch-lab">All mechanics</Link>
+        <span>{n} of {MECHANIC_ROUTES.length}</span>
+        {prev && prevMeta && <Link href={`/launch-lab/${prev.slug}`} rel="prev"><ChevronLeft size={18} aria-hidden /><i>{prevMeta.name}</i></Link>}
+        {next && nextMeta && <Link href={`/launch-lab/${next.slug}`} rel="next"><i>{nextMeta.name}</i><ChevronRight size={18} aria-hidden /></Link>}
+      </nav>
+      <PageHero title={mechanic.meta.name} subtitle={mechanic.meta.description} />
 
-        <section className="ow-sec ow-mechanic-hero">
-          <h1 className="ow-title ow-title-sm">{mechanic.meta.name}</h1>
-          <p className="ow-lede">{mechanic.meta.description}</p>
-        </section>
+      {mechanic.meta.requiresWallet && !publicKey && (
+        <p className="alert">
+          Connect a Solana wallet from the nav to run this demo. You can still read the flow below.{' '}
+          {!signedIn && <Link href={`/login?next=${encodeURIComponent(`/launch-lab/${slug}`)}`}>Sign in</Link>}
+        </p>
+      )}
 
-        <nav className="ow-sib" aria-label="Other mechanics">
-          {prev && prevMeta ? (
-            <Link href={`/launch-lab/${prev.slug}`} className="ow-sib-link">
-              ← {prevMeta.name}
-            </Link>
-          ) : <span />}
-          {next && nextMeta ? (
-            <Link href={`/launch-lab/${next.slug}`} className="ow-sib-link">
-              {nextMeta.name} →
-            </Link>
-          ) : <span />}
-        </nav>
+      <section className="panel lab-stage">
+        <Demo {...demoProps} />
+      </section>
 
-        {mechanic.meta.requiresWallet && !publicKey && (
-          <p className="ow-empty">
-            Connect a Solana wallet from the nav to run this demo. You can still read the flow below.
-            {' '}<Link href="/login">Sign in →</Link>
-          </p>
-        )}
+      {showLaunchForm && <LaunchForm embedded />}
 
-        <section className="ow-sec">
-          <div className="ow-mech-stage">
-            <Demo {...demoProps} />
-          </div>
-        </section>
+      <TreasuryPanel cluster={cluster} />
+      <RevenuePanel cluster={cluster} />
 
-        {showLaunchForm && <LaunchForm embedded />}
-
-        <TreasuryPanel cluster={cluster} />
-        <RevenuePanel cluster={cluster} />
-
-        <div className="ow-mech-actions ow-back-row">
-          <Link href="/launch-lab" className="ow-btn ow-btn-ghost">Back to all mechanics</Link>
-        </div>
-
-        <footer className="ow-footer">
-          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain</span>
-          <span>Built with Meteora, Collector Crypt, Phygitals, Tensor and Magic Eden</span>
-        </footer>
-      </div>
+      <p className="pad-end"><Link href="/launch-lab" className="btn">Back to all mechanics</Link></p>
+      <p className="pad-note">Built with Meteora, Collector Crypt, Phygitals, Tensor and Magic Eden</p>
     </div>
   );
 }

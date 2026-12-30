@@ -82,7 +82,6 @@ for (const method of ['getProgramAccounts', 'requestAirdrop', 'getClusterNodes']
 for (const u of ['http://169.254.169.254/latest/meta-data', 'http://localhost:3000/api/health', 'file:///etc/passwd', 'https://evil.example/x.png']) {
   check(`image proxy refuses ${u.slice(0, 30)}`, (await call(`/api/cardimg?u=${encodeURIComponent(u)}`)).status === 400);
 }
-check('fighter pictures take a species, not a path', (await call('/api/cardimg?fighter=../../etc/passwd')).status === 400);
 
 // 4. headers
 const home = await fetch(BASE + '/');

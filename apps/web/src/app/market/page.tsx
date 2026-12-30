@@ -6,11 +6,13 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useSession, useNetwork } from '@/components/Providers';
 import { FaucetLink } from '@/components/FaucetLink';
+import { X } from 'lucide-react';
 import { apiClient, type CollectionStats, type RosterCard } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
-import { PageShell, PageHero, EmptyState, Button, Pill, SignInGate } from '@/components/ui';
-import { StaggerChildren, StaggerItem, HoverLift } from '@/components/motion';
+import { Scan } from '@/components/Scan';
+import { cardTitle } from '@/lib/cardLook';
+import { PageShell, PageHero, EmptyState, Button, SignInGate } from '@/components/ui';
 import { CardMarket, waitForConfirmation } from '@/components/market/CardMarket';
 import { PurchaseReceipt, type Receipt } from '@/components/market/PurchaseReceipt';
 
@@ -33,59 +35,24 @@ async function confirmPurchaseWithRetry(listingId: string, signature: string, as
 
 /**
  * Real numbers only. Devnet: computed from the actual listings on this page.
- * Mainnet: Magic Eden's collection stats when it answers, otherwise dashes —
- * never a synthetic floor line or % change.
+ * Mainnet: Magic Eden's collection stats when it answers, otherwise nothing.
  */
-function MarketOverview({ stats, cards, devnet }: { stats: CollectionStats | null; cards: RosterCard[]; devnet: boolean }) {
-  const fmt = (v: number | null, suffix = '') => (v == null ? '—' : `${v.toLocaleString()}${suffix}`);
+function overview(stats: CollectionStats | null, cards: RosterCard[], devnet: boolean): { label: string; value: string }[] {
   const round = (n: number) => Math.round(n * 1000) / 1000;
-
-  let kicker: string;
-  let floor: number | null;
-  let source: { cls: string; text: string } | null;
-  let tiles: [string, string][];
   if (devnet) {
     const live = cards.filter((c) => c.priceSol != null && (c.stockRemaining ?? 1) > 0);
+    if (!live.length) return [];
     const prices = live.map((c) => c.priceSol!);
-    kicker = 'Cheapest card';
-    floor = prices.length ? round(Math.min(...prices)) : null;
-    source = null;
-    tiles = [
-      [fmt(live.length), 'Cards listed'],
-      [fmt(live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0)), 'Copies in stock'],
-      [fmt(prices.length ? round(prices.reduce((a, b) => a + b, 0) / prices.length) : null, ' ◎'), 'Avg price'],
-    ];
-  } else {
-    if (!stats) return <div className="market-overview skeleton" style={{ minHeight: 140 }} aria-hidden />;
-    const live = stats.source === 'magiceden';
-    kicker = `${stats.symbol} collection floor`;
-    floor = stats.floorSol;
-    source = live ? { cls: 'magiceden', text: 'Live from Magic Eden' } : { cls: 'indicative', text: 'Magic Eden unavailable' };
-    tiles = [
-      [fmt(stats.listedCount), 'Listed'],
-      [fmt(stats.volumeAllSol, ' ◎'), 'Volume (all)'],
-      [fmt(stats.avgPrice24hrSol, ' ◎'), 'Avg 24h'],
+    return [
+      { label: 'Cheapest', value: `${round(Math.min(...prices))} SOL` },
+      { label: 'Average', value: `${round(prices.reduce((a, b) => a + b, 0) / prices.length)} SOL` },
+      { label: 'Copies in stock', value: live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0).toLocaleString() },
     ];
   }
-
-  return (
-    <div className="market-overview">
-      <div className="mo-head">
-        <div>
-          <span className="mo-kicker">{kicker}</span>
-          <div className="mo-floor">
-            <span className="mo-floor-val">{floor != null ? `${floor} ◎` : 'No listings'}</span>
-          </div>
-        </div>
-        {source && <span className={`mo-source ${source.cls}`}>{source.text}</span>}
-      </div>
-      <div className="mo-stats">
-        {tiles.map(([v, l]) => (
-          <div className="mo-stat" key={l}><span className="mo-stat-val">{v}</span><span className="mo-stat-lbl">{l}</span></div>
-        ))}
-      </div>
-    </div>
-  );
+  if (stats?.source !== 'magiceden') return [];
+  return ([
+    ['Floor', stats.floorSol, ' SOL'], ['Listed', stats.listedCount, ''], ['Volume', stats.volumeAllSol, ' SOL'], ['Average today', stats.avgPrice24hrSol, ' SOL'],
+  ] as const).flatMap(([label, v, unit]) => (v == null ? [] : { label, value: `${v.toLocaleString()}${unit}` }));
 }
 
 export default function MarketPage() {
@@ -102,7 +69,7 @@ export default function MarketPage() {
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'good' | 'bad'; text: string } | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [all, setAll] = useState(false); // phones start with the first dozen
+  const [all, setAll] = useState(false); // it starts with the first dozen
   const closeReceipt = useCallback(() => setReceipt(null), []);
 
   const isDevnet = net?.mode === 'devnet' || marketMode === 'devnet';
@@ -189,139 +156,83 @@ export default function MarketPage() {
     );
   }
 
-  return (
-    <PageShell>
-      <PageHero
-        title={isMainnet ? 'Your Cards' : 'Market'}
-        host="clerk"
-        subtitle={
-          isMainnet
-            ? 'Cards you own show up here. Buy new ones on Magic Eden or Phygitals.'
-            : 'Buy and sell cards with test SOL. What you buy lands in your collection, ready to battle.'
-        }
-        actions={net ? <Pill mode={net.mode}>{net.cluster}</Pill> : undefined}
-      />
-
-      <MarketOverview stats={stats} cards={cards} devnet={isDevnet} />
-
-      <div className={isDevnet ? 'muted' : 'alert info'} style={{ marginBottom: 16 }}>
-        {isDevnet ? (
-          <FaucetLink address={pubkey} />
-        ) : (
-          <>Mainnet shows <strong>cards you already own</strong>. To acquire more, buy on{' '}
-            <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>
-            {' '}or{' '}
-            <a href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>.
-          </>
-        )}
-      </div>
-
-      {toast && (
-        <div className={`alert ${toast.kind === 'good' ? 'good' : 'danger'}`}>
-          {toast.text} {toast.kind === 'good' && <Link href="/collection">View collection</Link>}
-        </div>
-      )}
-      {err && <div className="alert danger">{err}</div>}
-
-      <PurchaseReceipt receipt={receipt} onClose={closeReceipt} />
-      {isDevnet && <CardMarket onToast={setToast} onBought={setReceipt} />}
-      {isDevnet && cards.length > 0 && <h2 className="cm-stock-title">Vault stock</h2>}
-
-      {loading && cards.length === 0 ? (
-        <div className="market-grid skeleton-grid" aria-hidden>
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="market-card skeleton" style={{ minHeight: 280 }} />
-          ))}
-        </div>
+  const wait = loading && cards.length === 0;
+  const shelf = (
+    <section>
+      {isDevnet && (wait || cards.length > 0) && <header className="mk-h"><h2>In stock</h2><p className="muted">Your payment and the card move in one transaction.</p></header>}
+      {wait ? (
+        <div className="tiles" aria-hidden>{Array.from({ length: 8 }, (_, i) => <span key={i} className="mk-wait skeleton" />)}</div>
       ) : cards.length === 0 ? (
         <EmptyState
-          title={isMainnet ? 'No owned cards yet' : 'No listings available'}
-          description={
-            isMainnet
-              ? 'Connect a wallet with Phygitals cNFTs, or buy on Magic Eden / Phygitals.'
-              : 'Everything is sold out right now. Check back later.'
-          }
+          title={isMainnet ? 'No cards yet' : 'Everything in stock is sold'}
+          description={isMainnet ? 'Connect a wallet with Phygitals cards, or buy one on Magic Eden or Phygitals.' : 'Search for any card above and the house prints it for you.'}
           actions={
             isMainnet ? (
               <>
                 <a className="btn accent" href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>
-                <a className="btn secondary" href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>
+                <a className="btn" href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>
               </>
-            ) : (
-              <Button variant="secondary" onClick={load}>Refresh</Button>
-            )
+            ) : <Button variant="secondary" onClick={load}>Refresh</Button>
           }
         />
       ) : (
         <>
-        <StaggerChildren className={`market-grid${all ? '' : ' is-cut'}`} immediate>
-          {cards.map((c, i) => (
-            <StaggerItem key={c.mint}>
-              <HoverLift as="article">
-                <div className="market-card">
-                  <div className="market-img">
-                    {c.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.image} alt={c.name} loading={i < 4 ? 'eager' : 'lazy'} style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
-                    ) : (
-                      <div className="unsup-fallback" aria-hidden>{(c.name[0] ?? '?').toUpperCase()}</div>
-                    )}
-                  </div>
-                  <div className="market-body">
-                    <strong className="market-name" title={c.name}>{c.name}</strong>
-                    <span className="muted market-sub">
-                      <span className="chip-playable">Battle-ready</span>
-                      {c.stockRemaining != null && (
-                        <span><strong>{c.stockRemaining}</strong>{c.stockTotal != null ? ` of ${c.stockTotal}` : ''} left</span>
-                      )}
-                    </span>
-                    {c.spark.length > 1 && (
-                      <div className="market-spark">
-                        <Sparkline data={c.spark} width={150} height={34} positive={c.changePct >= 0} />
-                        <span className={`spark-change ${c.changePct >= 0 ? 'up' : 'down'}`}>
-                          {c.changePct >= 0 ? '▲' : '▼'} {Math.abs(c.changePct)}%
-                        </span>
-                      </div>
-                    )}
-                    <div className="market-price">
-                      {c.priceSol != null ? (
-                        <span className="price-sol">{c.priceSol} ◎</span>
-                      ) : (
-                        <span className="price-unlisted">Owned</span>
-                      )}
-                    </div>
-                    {c.canBuyInApp && c.listingId ? (
-                      <button
-                        type="button"
-                        className="btn secondary sm block market-buy"
-                        onClick={() => void buyDevnet(c)}
-                        disabled={buyingId === c.listingId || (c.stockRemaining ?? 0) <= 0}
-                      >
-                        {buyingId === c.listingId ? 'Confirm in wallet…' : c.stockRemaining === 0 ? 'Sold out' : 'Buy'}
-                      </button>
-                    ) : isMainnet ? (
-                      <div className="stack" style={{ gap: 6 }}>
-                        <a className="btn accent sm block" href={c.magicEdenUrl ?? c.buyUrl} target="_blank" rel="noopener noreferrer">
-                          View on Magic Eden
-                        </a>
-                        <a className="btn secondary sm block" href={c.phygitalsUrl ?? 'https://phygitals.com/marketplace'} target="_blank" rel="noopener noreferrer">
-                          View on Phygitals
-                        </a>
-                      </div>
-                    ) : (
-                      <span className="btn secondary sm block" style={{ opacity: 0.6, pointerEvents: 'none' }}>Sold out</span>
-                    )}
-                  </div>
+          <div className={`tiles${all ? '' : ' is-cut'}`}>
+            {cards.map((c, i) => (
+              <article className="tile" key={c.mint}>
+                <Scan url={c.image} alt={c.name} loading={i < 4 ? 'eager' : 'lazy'} />
+                <div>
+                  <strong className="tile-name" title={c.name}>{cardTitle(c.name)}</strong>
+                  <span className="tile-sub">
+                    <span>{c.stockRemaining == null ? (c.speciesId ? 'Can battle' : 'Can’t battle') : c.stockRemaining === 0 ? 'Sold out' : `${c.stockRemaining}${c.stockTotal != null ? ` of ${c.stockTotal}` : ''} left`}</span>
+                    {c.stockRemaining != null && !c.speciesId && <span>Can’t battle</span>}
+                    {c.spark.length > 1 && <span className={c.changePct >= 0 ? 'up' : 'down'}>{c.changePct >= 0 ? '+' : ''}{c.changePct}%</span>}
+                  </span>
+                  {c.spark.length > 1 && <Sparkline data={c.spark} width={150} height={34} positive={c.changePct >= 0} />}
                 </div>
-              </HoverLift>
-            </StaggerItem>
-          ))}
-        </StaggerChildren>
-        {!all && cards.length > 12 && (
-          <button type="button" className="btn block market-more" style={{ marginTop: 14 }} onClick={() => setAll(true)}>Show all {cards.length} cards</button>
-        )}
+                <div className="tile-foot">
+                  {c.priceSol != null ? <span className="price">{c.priceSol} <small>SOL</small></span> : <span className="muted">Yours</span>}
+                  {c.canBuyInApp && c.listingId ? (
+                    <button type="button" className="btn sm" onClick={() => void buyDevnet(c)} disabled={buyingId === c.listingId || (c.stockRemaining ?? 0) <= 0}>
+                      {buyingId === c.listingId ? 'In your wallet…' : c.stockRemaining === 0 ? 'Sold out' : 'Buy'}
+                    </button>
+                  ) : isMainnet ? (
+                    <a className="btn sm" href={c.magicEdenUrl ?? c.buyUrl} target="_blank" rel="noopener noreferrer">Magic Eden</a>
+                  ) : <span className="muted">Sold out</span>}
+                </div>
+                {isMainnet && <a className="link-btn" href={c.phygitalsUrl ?? 'https://phygitals.com/marketplace'} target="_blank" rel="noopener noreferrer">See it on Phygitals</a>}
+              </article>
+            ))}
+          </div>
+          {!all && cards.length > 12 && <button type="button" className="btn block mk-more" onClick={() => setAll(true)}>Show all {cards.length} cards</button>}
         </>
       )}
+    </section>
+  );
+
+  return (
+    <PageShell>
+      <PageHero
+        title={isMainnet ? 'Your cards' : 'Market'}
+        subtitle={
+          isMainnet ? (
+            <>Cards you own on mainnet. To get more, buy on{' '}
+              <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a> or{' '}
+              <a href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>.</>
+          ) : <>Buy a card and it lands in your wallet, ready to battle. Prices are in test SOL. <FaucetLink address={pubkey} /></>
+        }
+        stats={overview(stats, cards, isDevnet)}
+      />
+
+      {err && <div className="alert danger mk-note" role="alert">{err}</div>}
+      {toast && (
+        <div className={`toast alert ${toast.kind === 'good' ? 'good' : 'danger'}`} role="status">
+          <span>{toast.text} {toast.kind === 'good' && <Link href="/collection">Open your collection</Link>}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Close"><X size={18} aria-hidden /></button>
+        </div>
+      )}
+      <PurchaseReceipt receipt={receipt} onClose={closeReceipt} />
+      {isDevnet ? <CardMarket onToast={setToast} onBought={setReceipt}>{shelf}</CardMarket> : shelf}
     </PageShell>
   );
 }

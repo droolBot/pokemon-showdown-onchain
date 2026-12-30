@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Icon } from '@/components/Icon';
+import { Button } from '@/components/ui';
+import { shortKey } from '@/components/pad/PadChrome';
 import { useTreasury } from '@/lib/launch/useTreasury';
 import type { GachaPackType, MarketplaceListing } from '@/lib/launch/treasury';
 
@@ -49,82 +49,71 @@ export function TreasuryPanel({ cluster }: { cluster: 'mainnet-beta' | 'devnet' 
   };
 
   return (
-    <section id="treasury" className="ow-sec">
-      <div className="ow-sec-head">
-        <h2 className="ow-h2">Fees → gacha spins → real cards</h2>
-      </div>
+    <section id="treasury" className="lab-sec">
+      <h2>Fees buy gacha spins, spins win real cards</h2>
 
-      <div className="ow-treasury-flow">
-        <div className="ow-flow-step"><span className="ow-flow-n">01</span><strong>Revenue</strong><small>10 streams (fees, launch fee, tax, yield…) accrue.</small></div>
-        <span className="ow-flow-arrow">→</span>
-        <div className="ow-flow-step"><span className="ow-flow-n">02</span><strong>Swap</strong><small>Accrued SV151 → USDC/SOL (Jupiter).</small></div>
-        <span className="ow-flow-arrow">→</span>
-        <div className="ow-flow-step"><span className="ow-flow-n">03</span><strong>Buy spins</strong><small>Treasury buys gacha packs (the only choice = pack tier).</small></div>
-        <span className="ow-flow-arrow">→</span>
-        <div className="ow-flow-step"><span className="ow-flow-n">04</span><strong>VRF</strong><small>Each spin = 1 random real graded card (Collector Crypt).</small></div>
-        <span className="ow-flow-arrow">→</span>
-        <div className="ow-flow-step"><span className="ow-flow-n">05</span><strong>You win</strong><small>Gacha/raffle/fragments/graduation credit spins → real cards.</small></div>
-      </div>
+      <ol className="lab-steps">
+        <li><b>Revenue</b><span>10 streams (fees, launch fee, tax, yield…) accrue.</span></li>
+        <li><b>Swap</b><span>Accrued SV151 → USDC/SOL (Jupiter).</span></li>
+        <li><b>Buy spins</b><span>Treasury buys gacha packs (the only choice = pack tier).</span></li>
+        <li><b>VRF</b><span>Each spin = 1 random real graded card (Collector Crypt).</span></li>
+        <li><b>You win</b><span>Gacha/raffle/fragments/graduation credit spins → real cards.</span></li>
+      </ol>
 
-      <div className="ow-treasury">
-        <div className="ow-treasury-balance">
-          <div className="ow-tbal-row"><span>Accrued SV151 (fee)</span><motion.b key={t.state?.accruedQuote ?? '0'} initial={{ scale: 1.3 }} animate={{ scale: 1 }}>{Number(t.state?.accruedQuote ?? '0') / 1_000_000}</motion.b></div>
-          <div className="ow-tbal-row"><span>Buying power (USDC)</span><b>${t.state?.balanceUsd.toFixed(2) ?? '0.00'}</b></div>
-          <div className="ow-tbal-row"><span>Buying power (SOL)</span><b>◎ {t.state?.balanceSol.toFixed(3) ?? '0.000'}</b></div>
-          <div className="ow-tbal-row"><span>Gacha spins available</span><b>{t.state?.spinCredits ?? 0}</b></div>
-          <div className="ow-mech-actions">
-            <button className="ow-btn ow-btn-ghost" onClick={() => t.accrue('25000000')} disabled={t.busy}>+ Simulate fee accrual</button>
-            <button className="ow-btn ow-btn-ghost" onClick={() => t.swap()} disabled={t.busy}><Icon name="swap" size={14} /> Swap to {t.state?.swapTarget ?? 'USDC'}</button>
+      <div className="page-cols">
+        <div className="panel lab-box">
+          <dl className="facts">
+            <div><dt>Accrued SV151 (fee)</dt><dd>{Number(t.state?.accruedQuote ?? '0') / 1_000_000}</dd></div>
+            <div><dt>Buying power (USDC)</dt><dd>${t.state?.balanceUsd.toFixed(2) ?? '0.00'}</dd></div>
+            <div><dt>Buying power (SOL)</dt><dd>{t.state?.balanceSol.toFixed(3) ?? '0.000'}</dd></div>
+            <div><dt>Gacha spins available</dt><dd>{t.state?.spinCredits ?? 0}</dd></div>
+          </dl>
+          <div className="row">
+            <Button variant="secondary" onClick={() => t.accrue('25000000')} disabled={t.busy}>Simulate fee accrual</Button>
+            <Button variant="secondary" onClick={() => t.swap()} disabled={t.busy}>Swap to {t.state?.swapTarget ?? 'USDC'}</Button>
           </div>
         </div>
 
-        <div className="ow-treasury-buy">
+        <div className="panel lab-box">
           <h3>Buy gacha spins</h3>
-          <label className="ow-field">
-            <span>Pack tier (the only “what to buy”)</span>
-            <select value={packType} onChange={(e) => setPackType(e.target.value as GachaPackType)}>
-              {PACK_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label} (${p.price})</option>)}
-            </select>
-          </label>
-          <label className="ow-field">
-            <span>Count</span>
-            <input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value))))} />
-          </label>
-          <div className="ow-mech-actions">
-            <button className="ow-btn ow-btn-red" onClick={buySpins} disabled={t.busy}>
-              {t.busy ? 'Buying…' : <><Icon name="cards" size={14} /> Buy {count} spin{count > 1 ? 's' : ''}</>}
-            </button>
+          <div className="lab-buy">
+            <label className="pad-field">
+              <span>Pack tier (the only “what to buy”)</span>
+              <select className="select" value={packType} onChange={(e) => setPackType(e.target.value as GachaPackType)}>
+                {PACK_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label} (${p.price})</option>)}
+              </select>
+            </label>
+            <label className="pad-field">
+              <span>Count</span>
+              <input className="input" type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value))))} />
+            </label>
           </div>
+          <Button onClick={buySpins} disabled={t.busy}>{t.busy ? 'Buying…' : `Buy ${count} spin${count > 1 ? 's' : ''}`}</Button>
 
-          <button className="ow-btn ow-btn-ghost ow-mini" onClick={() => setManualOpen((o) => !o)}>
+          <button type="button" className="link-btn" aria-expanded={manualOpen} onClick={() => setManualOpen((o) => !o)}>
             {manualOpen ? 'Hide' : 'Optional: manual marketplace prize (Tensor / Magic Eden)'}
           </button>
-          {manualOpen && (
-            <div className="ow-mech-actions">
-              <button className="ow-btn ow-btn-ghost" onClick={buyManual} disabled={t.busy}>Buy a manual prize (non-default)</button>
-            </div>
-          )}
+          {manualOpen && <Button variant="secondary" onClick={buyManual} disabled={t.busy}>Buy a manual prize (non-default)</Button>}
 
-          {status && <p className="ow-mech-status">{status}</p>}
-          {t.error && <p className="ow-mech-status">{t.error}</p>}
+          {status && <p className="alert" role="status">{status}</p>}
+          {t.error && <p className="alert danger" role="alert">{t.error}</p>}
         </div>
       </div>
 
-      <div className="ow-treasury-feed">
-        <h3>Recent spins / winners</h3>
-        <AnimatePresence initial={false}>
-          {(t.state?.recentSpins ?? []).slice(0, 8).map((s) => (
-            <motion.div key={s.id} className="ow-feed-card" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
-              <span className="ow-feed-supplier">{s.supplier}</span>
-              <span className="ow-feed-name">{s.cardName} · {s.tier}</span>
-              <span className="ow-feed-price">{s.user.slice(0, 4)}…{s.user.slice(-4)}</span>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        {(t.state?.recentSpins.length ?? 0) === 0 && (
-          <p className="ow-mech-status">No spins yet — accrue revenue, swap, then buy spins above.</p>
+      <h3 className="lab-sub">Recent spins / winners</h3>
+      {(t.state?.recentSpins.length ?? 0) === 0
+        ? <p className="muted">No spins yet — accrue revenue, swap, then buy spins above.</p>
+        : (
+          <div className="rows">
+            {(t.state?.recentSpins ?? []).slice(0, 8).map((s) => (
+              <div key={s.id}>
+                <b>{s.cardName}</b>
+                <span className="muted">{s.tier}, {s.supplier}</span>
+                <span className="mono spacer lab-who">{shortKey(s.user)}</span>
+              </div>
+            ))}
+          </div>
         )}
-      </div>
     </section>
   );
 }

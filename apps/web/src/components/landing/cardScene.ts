@@ -39,11 +39,11 @@ const THICK = 0.036;
 const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-// sRGB palette, kept in step with --c-ink / --c-surface / --c-red / --c-blue (theme-global.css)
-const INK = new THREE.Color(0x2a2019);
-const PAPER = new THREE.Color(0xfffdf4);
-const SHU = new THREE.Color(0xe2382c);
-const AI = new THREE.Color(0x2a62b4);
+// the dissolve prints in the room's own colours: --bg, --ink, and the two sides' --a and --b (ui.css)
+const INK = new THREE.Color(0x0a0a0b);
+const PAPER = new THREE.Color(0xf6f6f5);
+const WARM = new THREE.Color(0xff9a5a);
+const COOL = new THREE.Color(0x62aefc);
 
 const VERT = /* glsl */ `
   uniform float uMirror;
@@ -71,7 +71,10 @@ const SHADE = /* glsl */ `
     float spec = pow(max(dot(N, H), 0.0), 110.0);
     vec3 R = reflect(-V, N);
     float strip = smoothstep(0.075, 0.0, abs(R.x * 0.85 + R.y * 0.5 - 0.05));
-    return col * (0.82 + 0.22 * diff) + (spec * 0.45 + strip * 0.1) * gloss;
+    // the hero's two lights catch its edges: warm from the left, cool from the right
+    float edge = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 rim = mix(vec3(1.0, 0.60, 0.35), vec3(0.38, 0.68, 0.99), smoothstep(-0.35, 0.35, N.x));
+    return col * (0.80 + 0.24 * diff) + rim * edge * 0.55 + (spec * 0.45 + strip * 0.1) * gloss;
   }
 `;
 
@@ -87,8 +90,8 @@ const FRONT = /* glsl */ `
   uniform float uHoloB;
   uniform vec3 uInk;
   uniform vec3 uPaper;
-  uniform vec3 uShu;
-  uniform vec3 uAi;
+  uniform vec3 uWarm;
+  uniform vec3 uCool;
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vP;
@@ -122,7 +125,7 @@ const FRONT = /* glsl */ `
     float band = f * (1.0 - f) * 4.0;
     if (band * 1.15 > bayer8(cell + 17.0)) {
       float l = luma(col) + (th - 0.5) * 0.55;
-      vec3 tint = col.r > col.b ? uShu : uAi;
+      vec3 tint = col.r > col.b ? uWarm : uCool;
       col = l < 0.3 ? uInk : (l < 0.62 ? tint : uPaper);
     }
 
@@ -170,9 +173,9 @@ function shadowTexture() {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(19,26,51,0.9)');
-  grad.addColorStop(0.55, 'rgba(19,26,51,0.35)');
-  grad.addColorStop(1, 'rgba(19,26,51,0)');
+  grad.addColorStop(0, 'rgba(0,0,0,0.9)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.35)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
@@ -204,7 +207,7 @@ export function mountCardScene(
 
 
   // ---- textures ----
-  const blank = new THREE.DataTexture(new Uint8Array([234, 232, 227, 255]), 1, 1);
+  const blank = new THREE.DataTexture(new Uint8Array([27, 27, 29, 255]), 1, 1);
   blank.needsUpdate = true;
   const tex: THREE.Texture[] = cards.map(() => blank);
   const aniso = renderer.capabilities.getMaxAnisotropy();
@@ -253,8 +256,8 @@ export function mountCardScene(
     uHoloB: { value: 0 },
     uInk: { value: INK },
     uPaper: { value: PAPER },
-    uShu: { value: SHU },
-    uAi: { value: AI },
+    uWarm: { value: WARM },
+    uCool: { value: COOL },
     uLight: light,
   };
   const front = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRONT, uniforms: frontU });

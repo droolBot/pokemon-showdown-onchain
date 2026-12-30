@@ -5,16 +5,17 @@ import Link from 'next/link';
 import { useSession } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { apiClient, type DasNetwork } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, Pill, SignInGate } from '@/components/ui';
-import { Icon } from '@/components/Icon';
+import { PageShell, PageHero, Button, SignInGate } from '@/components/ui';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
 import { AccountPanel } from '@/components/social/AccountPanel';
+import { CopyAddress } from '@/components/CopyAddress';
 import { getPrefs, setPref, DEFAULT_PREFS, type Prefs } from '@/lib/prefs';
 import { dispatchNetworkChange } from '@/lib/networkEvents';
+import '@/components/account.css';
 
 const NETWORKS: { id: DasNetwork; label: string; blurb: string }[] = [
   { id: 'devnet', label: 'Devnet', blurb: 'Play with free test SOL. Buy cards on the market or add them by hand.' },
-  { id: 'mainnet', label: 'Mainnet', blurb: 'Your real Phygitals cNFTs from Solana mainnet-beta. Buy new cards on Magic Eden or Phygitals.' },
+  { id: 'mainnet', label: 'Mainnet', blurb: 'Your real Phygitals cards on Solana mainnet. Buy new ones on Magic Eden or Phygitals.' },
 ];
 
 export default function SettingsPage() {
@@ -92,7 +93,7 @@ export default function SettingsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Settings" host="scientist" text="Sign in to change your trainer name and preferences." />
+        <SignInGate title="Settings" text="Sign in to change your trainer name and preferences." />
       </PageShell>
     );
   }
@@ -100,8 +101,8 @@ export default function SettingsPage() {
   if (!settings) {
     return (
       <PageShell>
-        <PageHero title="Settings" host="scientist" subtitle="Loading…" />
-        <Panel className="stack skeleton" style={{ minHeight: 200 }} aria-hidden />
+        <PageHero title="Settings" subtitle="Loading…" />
+        <div className="skeleton set-wait" aria-hidden />
       </PageShell>
     );
   }
@@ -111,146 +112,28 @@ export default function SettingsPage() {
 
   return (
     <PageShell>
-      <PageHero
-        title="Settings" host="scientist"
-        subtitle="Your account, trainer name and preferences."
-        actions={<Pill mode={settings.mode}>{settings.mode}</Pill>}
-      />
+      <PageHero title="Settings" />
 
-      <div className="page-cols">
-        <div className="stack">
-          <AccountPanel />
-          <UsernamePanel />
-        </div>
-        <div className="stack">
-      <Panel variant="game" pad="lg" className="stack">
+      <AccountPanel />
+      <UsernamePanel />
+
+      <section className="set">
+        <header>
+          <h2>On this device</h2>
+          <p>These stay in this browser and are not part of your account.</p>
+        </header>
         <div>
-          <h3 style={{ margin: '0 0 4px' }}>Network</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            {settings.canEditMode
-              ? 'cNFTs are only readable through the DAS API. Switching takes effect immediately.'
-              : `The site runs on Solana ${settings.mode} for everyone.`}
-          </p>
-        </div>
-
-        {settings.canEditMode && (
-        <div className="alert info" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Icon name="shield" size={16} />
-          <span>
-            Helius RPC endpoints are <strong>server-side only</strong> (via <code>HELIUS_API_KEY</code> env var).
-            {' '}Mainnet: {settings.rpcConfigured.mainnet ? 'configured' : 'missing'}. Devnet: {settings.rpcConfigured.devnet ? 'configured' : 'missing'}.
-          </span>
-        </div>
-        )}
-
-        <div className="net-grid" role="tablist" aria-label="Network">
-          {NETWORKS.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              role="tab"
-              aria-selected={shownMode === n.id}
-              className={`net-card ${n.id} ${shownMode === n.id ? 'on' : ''}`}
-              onClick={() => void applyNetwork(n.id)}
-              disabled={saving || !settings.canEditMode}
-            >
-              <span className="net-card-head">
-                <span className={`dot ${n.id}`} />
-                {n.label}
-                <span className="net-chip">on-chain</span>
-              </span>
-              <span className="net-card-blurb">{n.blurb}</span>
-            </button>
-          ))}
-        </div>
-
-        {settings.canEditMode && !activeRpcOk && (
-          <div className="alert warn">
-            Server missing Helius config for <strong>{shownMode}</strong>. Set <code>HELIUS_API_KEY</code> in your hosting environment.
-          </div>
-        )}
-
-        {settings.canEditMode && (<>
-        <div className="field">
-          <label>Connection</label>
-          <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-            <Button variant="secondary" size="sm" onClick={() => void testConnection()} disabled={testing || !activeRpcOk}>
-              {testing ? 'Testing…' : 'Test server connection'}
-            </Button>
-            {probe && (
-              <span className={`probe-result ${probe.ok ? 'ok' : 'bad'}`}>
-                <Icon name={probe.ok ? 'shield' : 'close'} size={14} />
-                {probe.ok ? (
-                  <>Reachable in {probe.latencyMs} ms{typeof probe.sampleAssets === 'number' ? `, ${probe.sampleAssets} ${probe.sampleAssets === 1 ? 'asset' : 'assets'} found` : ''}</>
-                ) : (
-                  <>{probe.error ?? 'Unreachable'}</>
-                )}
-              </span>
-            )}
-          </div>
-        </div>
-        </>)}
-
-        {shownMode === 'mainnet' && (
-          <div className="alert warn">
-            Mainnet shows cards you already own. To buy new cards, visit{' '}
-            <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>
-            {' '}or{' '}
-            <a href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>.
-          </div>
-        )}
-
-        {settings.canEditMode && (
-        <div className="field">
-          <label>Supported collections</label>
-          {settings.supportedCollections.length ? (
-            <div className="row" style={{ gap: 8 }}>
-              {settings.supportedCollections.map((c) => (
-                <code key={c} className="addr-chip" title={c}>{c.slice(0, 6)}…{c.slice(-4)}</code>
-              ))}
-            </div>
-          ) : (
-            <span className="muted" style={{ fontSize: 13 }}>
-              Set <code>PHYGITALS_COLLECTION_MINTS</code> on the server to lock the allow-list.
-            </span>
-          )}
-        </div>
-        )}
-
-        {status && <div className="alert good">{status} <Link href="/collection">Open collection</Link></div>}
-        {err && <div className="alert danger">{err}</div>}
-
-        <div className="row">
-          {saving && <span className="muted" style={{ fontSize: 13 }}>Switching network…</span>}
-          <span className="spacer" />
-          {settings.canEditMode && <span className="muted" style={{ fontSize: 12 }}>cluster: {settings.cluster}</span>}
-        </div>
-      </Panel>
-      <Panel variant="game" pad="lg" className="stack">
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>Preferences</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Saved on this device only.</p>
-        </div>
-        <div className="prefs-grid">
           <label className="pref-row">
             <span>Sound effects</span>
             <input type="checkbox" checked={!prefs.muteSound} onChange={(e) => togglePref('muteSound', !e.target.checked)} />
           </label>
           <label className="pref-row">
-            <span>Pokémon cries on hover</span>
+            <span>Pokémon cries</span>
             <input type="checkbox" checked={prefs.cardCries} onChange={(e) => togglePref('cardCries', e.target.checked)} />
           </label>
           <label className="pref-row">
-            <span>Reduce motion</span>
-            <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Animated sprites</span>
-            <input type="checkbox" checked={prefs.showSprites} onChange={(e) => togglePref('showSprites', e.target.checked)} />
-          </label>
-          <label className="pref-row">
-            <span>Compact cards</span>
-            <input type="checkbox" checked={prefs.compactCards} onChange={(e) => togglePref('compactCards', e.target.checked)} />
+            <span>Attack animations</span>
+            <input type="checkbox" checked={!prefs.reduceMotion} onChange={(e) => togglePref('reduceMotion', !e.target.checked)} />
           </label>
           <label className="pref-row">
             <span>Battle text speed</span>
@@ -261,9 +144,66 @@ export default function SettingsPage() {
             </select>
           </label>
         </div>
-      </Panel>
+      </section>
+
+      <section className="set">
+        <header>
+          <h2>Network</h2>
+          <p>{settings.canEditMode ? 'Switching takes effect right away, for everyone on this server.' : `The app runs on Solana ${settings.mode} for everyone.`}</p>
+        </header>
+        <div className="set-body">
+          <div className="set-nets" role="radiogroup" aria-label="Network">
+            {NETWORKS.map((n) => (
+              <label key={n.id} className={shownMode === n.id ? 'is-on' : ''}>
+                <input type="radio" name="network" checked={shownMode === n.id} disabled={saving || !settings.canEditMode} onChange={() => void applyNetwork(n.id)} />
+                <span><b>{n.label}</b><span>{n.blurb}</span></span>
+              </label>
+            ))}
+          </div>
+
+          {settings.canEditMode && !activeRpcOk && (
+            <p className="alert warn">
+              The server has no Helius key for <strong>{shownMode}</strong>. Set <code>HELIUS_API_KEY</code> where the app is hosted.
+            </p>
+          )}
+          {shownMode === 'mainnet' && (
+            <p className="alert warn">
+              Mainnet shows cards you already own. To buy new cards, visit{' '}
+              <a href="https://magiceden.io/marketplace/phygitals" target="_blank" rel="noopener noreferrer">Magic Eden</a>
+              {' '}or{' '}
+              <a href="https://phygitals.com/marketplace" target="_blank" rel="noopener noreferrer">Phygitals</a>.
+            </p>
+          )}
+
+          {settings.canEditMode && (
+            <>
+              <div className="set-line is-wrap">
+                <Button variant="secondary" onClick={() => void testConnection()} disabled={testing || !activeRpcOk}>{testing ? 'Testing…' : 'Test the connection'}</Button>
+                {probe && (
+                  <span className={probe.ok ? 'up' : 'down'} role="status">
+                    {probe.ok ? <>Reachable in {probe.latencyMs} ms{typeof probe.sampleAssets === 'number' ? `, ${probe.sampleAssets} ${probe.sampleAssets === 1 ? 'asset' : 'assets'} found` : ''}</> : (probe.error ?? 'Unreachable')}
+                  </span>
+                )}
+              </div>
+              <p className="muted fine">
+                The RPC key stays on the server. Mainnet: {settings.rpcConfigured.mainnet ? 'configured' : 'missing'}. Devnet: {settings.rpcConfigured.devnet ? 'configured' : 'missing'}. Cluster: {settings.cluster}.
+              </p>
+              <div className="field">
+                <span className="set-name">Supported collections</span>
+                {settings.supportedCollections.length ? (
+                  <div className="row">{settings.supportedCollections.map((c) => <CopyAddress key={c} address={c} className="addr-chip" />)}</div>
+                ) : (
+                  <span className="muted fine">Set <code>PHYGITALS_COLLECTION_MINTS</code> on the server to lock the allow-list.</span>
+                )}
+              </div>
+            </>
+          )}
+
+          {saving && <p className="muted" role="status">Switching network…</p>}
+          {status && <p className="alert good" role="status">{status} <Link href="/collection">Open your collection</Link></p>}
+          {err && <p className="alert danger" role="alert">{err}</p>}
         </div>
-      </div>
+      </section>
     </PageShell>
   );
 }

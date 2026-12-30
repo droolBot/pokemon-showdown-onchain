@@ -21,7 +21,7 @@ export function playCry(speciesId: string | null | undefined, volume = 0.35): vo
   try {
     if (!audio) audio = new Audio();
     audio.pause();
-    audio.src = `${clientConfig.cryHost}/${speciesId}.mp3`;
+    audio.src = `${clientConfig.cryHost}/${speciesId.toLowerCase().replace(/[^a-z0-9-]/g, '')}.mp3`;
     audio.volume = Math.max(0, Math.min(1, volume));
     void audio.play().catch(() => {});
   } catch {

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Icon } from '@/components/Icon';
+import { Button } from '@/components/ui';
+import { Stat } from '@/components/pad/PadChrome';
 import {
   revenueBrowser,
   REVENUE_STREAMS,
@@ -70,68 +70,38 @@ export function RevenuePanel({ cluster }: { cluster: 'mainnet-beta' | 'devnet' }
   };
 
   return (
-    <section className="ow-sec">
-      <div className="ow-sec-head">
-        <h2 className="ow-h2">10 streams → real cards</h2>
-      </div>
+    <section className="lab-sec">
+      <h2>10 streams that buy real cards</h2>
 
-      <div className="ow-revenue-total">
-        <div className="ow-rev-stat">
-          <span>Accrued (all streams)</span>
-          <motion.b key={state?.totalAccruedUsd ?? 0} initial={{ scale: 1.3 }} animate={{ scale: 1 }}>
-            ${state?.totalAccruedUsd.toFixed(2) ?? '0.00'}
-          </motion.b>
-        </div>
-        <div className="ow-rev-stat">
-          <span>Swept → treasury</span>
-          <b>${state?.totalSweptUsd.toFixed(2) ?? '0.00'}</b>
-        </div>
-        <div className="ow-rev-stat">
-          <span>SV151 backed</span>
-          <b>${state?.sv151HeldUsd.toFixed(2) ?? '0.00'}</b>
-        </div>
-        <button className="ow-btn ow-btn-red" onClick={sweep} disabled={busy}>
-          <Icon name="cards" size={14} /> Sweep → buy gacha spins
-        </button>
+      <div className="pad-figs is-3">
+        <Stat label="Accrued (all streams)" value={`$${state?.totalAccruedUsd.toFixed(2) ?? '0.00'}`} />
+        <Stat label="Swept to the treasury" value={`$${state?.totalSweptUsd.toFixed(2) ?? '0.00'}`} />
+        <Stat label="SV151 backed" value={`$${state?.sv151HeldUsd.toFixed(2) ?? '0.00'}`} />
       </div>
+      <Button onClick={sweep} disabled={busy}>Sweep and buy gacha spins</Button>
 
-      <div className="ow-revenue-streams">
-        <AnimatePresence initial={false}>
-          {REVENUE_STREAMS.map((m) => {
-            const s = state?.streams.find((x) => x.id === m.id);
-            const cfg = state?.config[m.id];
-            return (
-              <motion.div
-                key={m.id}
-                className={`ow-rev-stream ${s?.enabled ? 'on' : 'off'}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                title={s?.recentCards.length ? `Recently bought: ${s.recentCards.map((c) => c.name).join(', ')}` : '→ buys real Pokémon cards'}
-              >
-                <div className="ow-rev-head">
-                  <button className="ow-rev-toggle" onClick={() => toggle(m.id, !s?.enabled)} disabled={busy}>
-                    {s?.enabled ? '●' : '○'}
-                  </button>
-                  <span className="ow-rev-name">{m.name}</span>
-                  <span className="ow-rev-short">{m.short}</span>
-                </div>
-                <p className="ow-rev-desc">{m.description}</p>
-                <div className="ow-rev-acc">
-                  <span>accrued: ${s?.accruedUsd.toFixed(2) ?? '0.00'}</span>
-                  <span>swept: ${s?.sweptUsd.toFixed(2) ?? '0.00'}</span>
-                </div>
-                <div className="ow-mech-actions">
-                  <button className="ow-btn ow-btn-ghost" onClick={() => accrue(m.id, cfg?.flatUsdc ?? 10)} disabled={busy || !s?.enabled}>
-                    + Accrue ${cfg?.flatUsdc ?? 10}
-                  </button>
-                </div>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
-      {err && <p className="ow-mech-status">{err}</p>}
+      <ul className="lab-streams">
+        {REVENUE_STREAMS.map((m) => {
+          const s = state?.streams.find((x) => x.id === m.id);
+          const cfg = state?.config[m.id];
+          return (
+            <li key={m.id} title={s?.recentCards.length ? `Recently bought: ${s.recentCards.map((c) => c.name).join(', ')}` : 'Buys real Pokémon cards'}>
+              <label className="pref-row">
+                <b>{m.name}</b>
+                <input type="checkbox" checked={!!s?.enabled} onChange={() => toggle(m.id, !s?.enabled)} disabled={busy} />
+              </label>
+              <p>{m.description}</p>
+              <div className="lab-stream-foot">
+                <span>{m.short}</span>
+                <span>Accrued ${s?.accruedUsd.toFixed(2) ?? '0.00'}</span>
+                <span>Swept ${s?.sweptUsd.toFixed(2) ?? '0.00'}</span>
+                <Button size="sm" variant="secondary" onClick={() => accrue(m.id, cfg?.flatUsdc ?? 10)} disabled={busy || !s?.enabled}>Accrue ${cfg?.flatUsdc ?? 10}</Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {err && <p className="alert danger" role="alert">{err}</p>}
     </section>
   );
 }

@@ -12,18 +12,13 @@ import './launch.css';
  */
 export default function LaunchPage() {
   return (
-    <div className="ow ow-launch">
-      <div className="ow-wrap">
-        <PadNav />
-
-        <LaunchHero />
-        <LaunchForm />
-
-        <footer className="ow-footer">
-          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain</span>
-          <span>Pools run on Meteora’s Dynamic Bonding Curve. <Link href="/launch-lab">See every launch mechanic</Link></span>
-        </footer>
-      </div>
+    <div className="pad">
+      <PadNav />
+      <LaunchHero />
+      <LaunchForm />
+      <p className="pad-note pad-end">
+        Pools run on Meteora’s Dynamic Bonding Curve. <Link href="/launch-lab">See every launch mechanic</Link>
+      </p>
     </div>
   );
 }

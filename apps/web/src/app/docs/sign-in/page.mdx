@@ -1,11 +1,11 @@
 export const metadata = {
   title: 'Sign in with your Solana wallet',
-  description: 'Pick a wallet from the Detected wallets pane, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.',
+  description: 'Pick your wallet, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.',
 };
 
 # Sign in with your Solana wallet
 
-<Lead>Pick a wallet from the Detected wallets pane, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.</Lead>
+<Lead>Pick your wallet, approve one free sign-in message, and switch between wallets. Each wallet keeps its own cards, team and history.</Lead>
 
 Pokémon Showdown Onchain has no usernames or passwords for signing in: your Solana wallet is your account. You prove the wallet is yours by signing one message, a standard called Sign In With Solana. Signing is free, sends no transaction and moves nothing.
 
@@ -16,11 +16,11 @@ Pokémon Showdown Onchain has no usernames or passwords for signing in: your Sol
     Select **Connect & play** on the home page, or **Sign in** at the top right.
   </Step>
   <Step title="Choose a wallet">
-    Select **Choose a wallet**. A **Detected wallets** pane opens and lists every Solana wallet extension your browser has. Wallet extensions announce themselves to the page through the Wallet Standard, so any compatible wallet shows up without extra setup.
+    The page lists every Solana wallet extension your browser has. Wallet extensions announce themselves to the page through the Wallet Standard, so any compatible wallet shows up without extra setup.
 
     - **Detected**: an extension installed in this browser. Select it to connect.
-    - **Also available** or **Use a wallet app**: a wallet that opens its own app or web wallet instead of an extension.
-    - **Install one** or **Install another**: links to Phantom, Solflare and Backpack when your browser does not have them.
+    - **Open app**: a wallet that opens its own app or web wallet instead of an extension.
+    - **Or install**: links to Phantom, Solflare and Backpack when your browser does not have them.
   </Step>
   <Step title="Approve the connection">
     Your wallet asks whether to connect to the site. Approve it. The wallet's row shows **Connecting…** while this happens.
@@ -36,7 +36,7 @@ If the wallet you pick already has a valid session in this browser, the app skip
 
 ## Sign in with email or Google
 
-The sign-in card also offers **Continue with email, Google or a wallet**, run by Privy:
+The sign-in page also offers **Continue with email, Google or a wallet**, run by Privy:
 
 - **Email**: type your address, then the one-time code Privy emails you.
 - **Google**: pick your Google account.
@@ -84,8 +84,8 @@ The app keeps a separate session for each wallet address you sign in with, in yo
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="No Solana wallet extension found in this browser">
-    The pane found no wallet extension. Install one from the links in the pane, refresh the page and select **Choose a wallet** again. If you just installed a wallet, finish creating or importing an account in it first.
+  <Accordion title="No Solana wallet found in this browser">
+    The page found no wallet extension. Install one from the links there, refresh the page and pick it from the list. If you just installed a wallet, finish creating or importing an account in it first.
   </Accordion>
   <Accordion title="You closed the request in your wallet">
     You dismissed the connection or the message. Pick the wallet again to retry.

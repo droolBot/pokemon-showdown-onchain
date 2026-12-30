@@ -1,10 +1,9 @@
+import LOOKS from './moveLooks.json'; // how a move looks -> its ids, for those that don't look like the usual one of their type (packages/battle-engine/scripts/move-looks.ts)
 import MOVES from './moves.json'; // type -> physical, special and status (z) move ids, from the simulator's own dex
 
 /**
- * DS-style battle playback. Instead of dumping the whole Showdown protocol at
- * once, the page feeds lines through `interpret()` one at a time and plays each
- * event with a delay — sprite animations, a typed message, then a pause — the
- * way the Gen-5 (Unova) games pace a turn.
+ * Battle playback, paced like the games. The page feeds the simulator's lines through `interpret()` one at a
+ * time: each changes the field and says what to show on the stage, what to write, and how long to wait.
  */
 
 export type SideId = 'p1' | 'p2';
@@ -34,6 +33,8 @@ export interface Field {
   ended: boolean;
   winner: string | null;
   tie: boolean;
+  /** what falls from the sky, as a type: Water for rain, Ground for sand; '' when nothing does */
+  weather: string;
 }
 
 export function emptyField(): Field {
@@ -47,6 +48,7 @@ export function emptyField(): Field {
     ended: false,
     winner: null,
     tie: false,
+    weather: '',
   };
 }
 
@@ -61,19 +63,35 @@ export function cloneField(f: Field): Field {
     ended: f.ended,
     winner: f.winner,
     tie: f.tie,
+    weather: f.weather,
   };
 }
 
-export type Sfx = 'move' | 'hit' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost' | 'ball' | 'cursor' | 'select' | 'win';
+export type Sfx = 'move' | 'hit' | 'heal' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost' | 'ball' | 'cursor' | 'select' | 'win';
 
-/** What plays on the field: a side attacks (with a move's type and category), is hit, or has a stat change. */
-export interface Fx { side: SideId; kind: 'attack' | 'hit' | 'up' | 'down'; type?: string; cat?: MoveCat }
-export type MoveCat = 'p' | 's' | 'z';
+/** How a move looks; components/battle/stage.ts plays each of them. */
+export type Look = keyof typeof LOOKS | 'warp' | 'curse' | 'gather';
+/** What plays on the stage: someone's move, what happens to them, or that they come or go. */
+export interface Fx {
+  side: SideId;
+  kind: 'attack' | 'hit' | 'hurt' | 'miss' | 'block' | 'up' | 'down' | 'status' | 'heal' | 'faint' | 'enter' | 'leave';
+  type?: string;
+  look?: Look;
+  /** how hard a blow lands; 1 is as usual */
+  power?: number;
+}
+type MoveCat = 'p' | 's' | 'z';
 
 const moveOf = new Map(Object.entries(MOVES as Record<string, Partial<Record<MoveCat, string>>>).flatMap(([type, byCat]) =>
   Object.entries(byCat).flatMap(([cat, ids]) => (ids ?? '').split(' ').map((id) => [id, { type, cat: cat as MoveCat }] as const))));
-/** A move's type and category by its name, as the protocol prints it. */
-export const moveInfo = (name: string) => moveOf.get(name.toLowerCase().replace(/[^a-z0-9]/g, '')) ?? { type: 'Normal', cat: 'p' as MoveCat };
+const lookOf = new Map(Object.entries(LOOKS).flatMap(([look, ids]) => ids.split(' ').map((id) => [id, look as Look] as const)));
+/** what a special move of a type usually looks like */
+const USUAL: Partial<Record<string, Look>> = { Water: 'stream', Grass: 'leaf', Ice: 'storm', Bug: 'storm', Psychic: 'warp', Ghost: 'warp', Dark: 'rings', Dragon: 'beam', Normal: 'beam', Poison: 'volley' };
+/** A move's type and look by its name, as the protocol prints it. */
+export function moveInfo(name: string): { type: string; look: Look } {
+  const id = name.toLowerCase().replace(/[^a-z0-9]/g, ''), { type, cat } = moveOf.get(id) ?? { type: 'Normal', cat: 'p' };
+  return { type, look: lookOf.get(id) ?? (cat === 'p' ? 'strike' : cat === 'z' ? 'curse' : USUAL[type] ?? 'ball') };
+}
 
 export interface PlayEvent {
   text?: string;
@@ -113,10 +131,38 @@ const STATUS_VERB: Record<string, string> = {
   par: 'was paralyzed', brn: 'was burned', psn: 'was poisoned', tox: 'was badly poisoned',
   slp: 'fell asleep', frz: 'was frozen solid',
 };
+const STATUS_TYPE: Record<string, string> = { par: 'Electric', brn: 'Fire', psn: 'Poison', tox: 'Poison', slp: 'Psychic', frz: 'Ice', confusion: 'Fairy' };
+const CANT: Record<string, string> = {
+  par: 'is paralyzed! It can’t move!', slp: 'is fast asleep.', frz: 'is frozen solid!', flinch: 'flinched and couldn’t move!',
+  recharge: 'must recharge!',
+};
+/** damage that isn't a blow: what it comes from, the type it looks like, and what the games say about it */
+const HURT: [RegExp, string, string?][] = [
+  [/psn|tox/, 'Poison', 'is hurt by poison!'], [/brn/, 'Fire', 'is hurt by its burn!'], [/recoil/i, 'Normal', 'is damaged by the recoil!'],
+  [/leech seed/i, 'Grass', '’s health is sapped by Leech Seed!'], [/sandstorm/i, 'Ground', 'is buffeted by the sandstorm!'], [/hail/i, 'Ice', 'is buffeted by the hail!'],
+  [/stealth rock/i, 'Rock', 'is hurt by pointed stones!'], [/spikes/i, 'Ground', 'is hurt by the spikes!'], [/confusion/i, 'Normal', 'hurt itself in its confusion!'], [/./, 'Normal'],
+];
+const WEATHER: Record<string, [string, string]> = {
+  raindance: ['Water', 'It started to rain!'], primordialsea: ['Water', 'A heavy rain began to fall!'], sunnyday: ['Fire', 'The sunlight turned harsh!'], desolateland: ['Fire', 'The sunlight turned extremely harsh!'],
+  sandstorm: ['Ground', 'A sandstorm kicked up!'], hail: ['Ice', 'It started to hail!'], snow: ['Ice', 'It started to snow!'], snowscape: ['Ice', 'It started to snow!'], deltastream: ['Flying', 'Mysterious winds are protecting Flying types!'],
+};
+const PROTECT = /protect|detect|spiky ?shield|king'?s ?shield|baneful ?bunker|silk ?trap|burning ?bulwark|obstruct|max ?guard|mat ?block|wide ?guard|quick ?guard|crafty ?shield/i;
 const STAT_NAME: Record<string, string> = {
   atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed',
   accuracy: 'accuracy', evasion: 'evasiveness',
 };
+
+/**
+ * The simulator says that a hit was critical or super effective before its damage; the games show the blow
+ * first. Moves the damage to the front of `lines` when that is what comes next, and says how hard it lands.
+ */
+export function blowFirst(lines: string[]): number {
+  const hit = lines.findIndex((l) => !/^\|-(crit|supereffective|resisted)\|/.test(l));
+  if (hit < 1 || !lines[hit]!.startsWith('|-damage|')) return 1;
+  const power = lines.slice(0, hit).reduce((p, l) => p * (l.startsWith('|-resisted') ? 0.7 : 1.3), 1);
+  lines.unshift(...lines.splice(hit, 1));
+  return power;
+}
 
 /** the protocol names a trainer by wallet address */
 const foeName = (n: string) => (n === 'BOT' ? 'The bot' : n.length > 20 ? `${n.slice(0, 4)}…${n.slice(-4)}` : n);
@@ -126,9 +172,9 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
   if (!line || line[0] !== '|') return { delay: 0 };
   const t = line.split('|');
   const cmd = t[1];
-  // names in capitals and "Foe", as the handheld games print them
-  const sp = (side: SideId): string => (f.active[side]?.species ?? 'Pokémon').toUpperCase();
-  const subj = (side: SideId): string => (side === myId ? sp(side) : `Foe ${sp(side)}`);
+  // "The opposing" is how the games tell the two sides apart
+  const sp = (side: SideId): string => f.active[side]?.species ?? 'Pokémon';
+  const subj = (side: SideId): string => (side === myId ? sp(side) : `The opposing ${sp(side)}`);
   const reveal = (side: SideId, species: string) => {
     if (species && !f.revealed[side].includes(species)) f.revealed[side].push(species);
   };
@@ -155,19 +201,22 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const c = parseCondition(t[4] ?? '');
       f.active[s] = { ident: t[2] ?? '', species: d.species, level: d.level, gender: d.gender, ...c };
       reveal(s, d.species);
+      const fx: Fx = { side: s, kind: 'enter' };
       if (cmd === 'replace') return { delay: 120 };
       const text = s === myId ? `Go! ${sp(s)}!` : `${foeName(f.names[s])} sent out ${sp(s)}!`;
-      return { text, cry: d.species, sfx: 'ball', delay: 850 };
+      return { text, fx, cry: d.species, sfx: 'ball', delay: 250 };
     }
 
     case 'move': {
       const s = sideOf(t[2] ?? '');
-      return { text: `${subj(s)} used ${(t[3] ?? '').toUpperCase()}!`, fx: { side: s, kind: 'attack', ...moveInfo(t[3] ?? '') }, sfx: 'move', delay: 600 };
+      const info = moveInfo(t[3] ?? '');
+      if (line.includes('[still]')) info.look = 'gather'; // it only gathers strength this turn (Solar Beam, Fly)
+      return { text: `${subj(s)} used ${t[3] ?? 'a move'}!`, fx: { side: s, kind: 'attack', ...info }, sfx: 'move', delay: 0 };
     }
 
     case 'cant': {
       const s = sideOf(t[2] ?? '');
-      return { text: `${subj(s)} can't move!`, delay: 700 };
+      return { text: `${subj(s)} ${CANT[t[3] ?? ''] ?? 'can’t move!'}`, fx: STATUS_TYPE[t[3] ?? ''] ? { side: s, kind: 'status', type: STATUS_TYPE[t[3] ?? ''] } : undefined, delay: 500 };
     }
 
     case '-damage':
@@ -176,14 +225,13 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const s = sideOf(t[2] ?? '');
       const c = parseCondition(t[3] ?? '');
       const m = f.active[s];
-      const dropped = m ? c.hpPct < m.hpPct : false;
+      const dropped = m ? c.hpPct < m.hpPct : false, rose = m ? c.hpPct > m.hpPct : false;
       if (m) { m.hpPct = c.hpPct; m.fainted = c.fainted; m.hp = c.hp; if (c.maxHp) m.maxHp = c.maxHp; if (c.status) m.status = c.status; }
       if (cmd === '-sethp') return { delay: 180 };
-      if (cmd === '-heal') return { delay: 520 };
-      // status-tick damage carries a "[from] xyz" tag → narrate it
-      const from = (t[4] ?? '').match(/\[from\]\s*(?:psn|tox)/) ? `${subj(s)} is hurt by poison!`
-        : (t[4] ?? '').includes('brn') ? `${subj(s)} is hurt by its burn!` : undefined;
-      return { text: from, fx: dropped ? { side: s, kind: 'hit' } : undefined, sfx: dropped ? 'hit' : undefined, delay: 680 };
+      if (cmd === '-heal') return { fx: rose ? { side: s, kind: 'heal' } : undefined, sfx: rose ? 'heal' : undefined, delay: 300 };
+      // damage that isn't a blow says where it is from
+      const from = t.find((p) => p.startsWith('[from]'))?.slice(6).trim(), [, type, says] = (from !== undefined && HURT.find(([is]) => is.test(from))) || [];
+      return { text: says && `${subj(s)}${says[0] === '’' ? '' : ' '}${says}`, fx: dropped ? (from ? { side: s, kind: 'hurt', type } : { side: s, kind: 'hit' }) : undefined, sfx: dropped ? 'hit' : undefined, delay: 420 };
     }
 
     case 'faint': {
@@ -192,14 +240,14 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const species = m?.species;
       f.fainted[s].push(t[2] ?? '');
       if (m) { m.fainted = true; m.hpPct = 0; m.hp = 0; }
-      return { text: `${subj(s)} fainted!`, cry: species, sfx: 'faint', delay: 950 };
+      return { text: `${subj(s)} fainted!`, fx: { side: s, kind: 'faint' }, cry: species, sfx: 'faint', delay: 500 };
     }
 
     case '-status': {
       const s = sideOf(t[2] ?? '');
       const m = f.active[s];
       if (m) m.status = t[3] ?? '';
-      return { text: `${subj(s)} ${STATUS_VERB[t[3] ?? ''] ?? 'was afflicted'}!`, sfx: 'status', delay: 720 };
+      return { text: `${subj(s)} ${STATUS_VERB[t[3] ?? ''] ?? 'was afflicted'}!`, fx: { side: s, kind: 'status', type: STATUS_TYPE[t[3] ?? ''] }, sfx: 'status', delay: 420 };
     }
     case '-curestatus': {
       const s = sideOf(t[2] ?? '');
@@ -208,18 +256,38 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       return { delay: 320 };
     }
 
-    case '-supereffective': return { text: "It's super effective!", sfx: 'super', delay: 680 };
-    case '-resisted': return { text: "It's not very effective…", sfx: 'resist', delay: 680 };
-    case '-crit': return { text: 'A critical hit!', sfx: 'crit', delay: 680 };
-    case '-immune': { const s = sideOf(t[2] ?? ''); return { text: `It doesn't affect ${sp(s)}…`, delay: 720 }; }
-    case '-miss': { const s = sideOf(t[2] ?? ''); return { text: `${subj(s)}'s attack missed!`, delay: 680 }; }
+    case '-supereffective': return { text: 'It’s super effective!', sfx: 'super', delay: 420 };
+    case '-resisted': return { text: 'It’s not very effective…', sfx: 'resist', delay: 420 };
+    case '-crit': return { text: 'A critical hit!', sfx: 'crit', delay: 420 };
+    case '-immune': { const s = sideOf(t[2] ?? ''); return { text: `It doesn’t affect ${sp(s)}…`, delay: 720 }; }
+    case '-miss': { const s = sideOf(t[2] ?? ''); return { text: `${subj(s)}’s attack missed!`, fx: { side: s === 'p1' ? 'p2' : 'p1', kind: 'miss' }, delay: 500 }; }
+    case '-fail': return { text: 'But it failed!', delay: 500 };
+    case '-hitcount': return { text: `Hit ${t[3]} time${t[3] === '1' ? '' : 's'}!`, delay: 420 };
+
+    case '-activate':
+    case '-singleturn': {
+      const s = sideOf(t[2] ?? ''), what = t[3] ?? '';
+      if (PROTECT.test(what)) return { text: `${subj(s)} protected itself!`, fx: cmd === '-activate' ? { side: s, kind: 'block', type: 'Psychic' } : undefined, delay: 420 };
+      return what === 'confusion' ? { text: `${subj(s)} is confused!`, fx: { side: s, kind: 'status', type: 'Fairy' }, delay: 420 } : { delay: 40 };
+    }
+    case '-start':
+    case '-end': {
+      const s = sideOf(t[2] ?? '');
+      if (t[3] !== 'confusion') return { delay: 40 };
+      return { text: `${subj(s)} ${cmd === '-end' ? 'snapped out of its confusion!' : 'became confused!'}`, fx: cmd === '-end' ? undefined : { side: s, kind: 'status', type: 'Fairy' }, delay: 420 };
+    }
+    case '-weather': {
+      const [type = '', says] = WEATHER[(t[2] ?? '').toLowerCase().replace(/[^a-z]/g, '')] ?? [], new_ = type !== f.weather;
+      f.weather = type;
+      return new_ ? { text: says ?? 'The sky cleared.', delay: 420 } : { delay: 40 };
+    }
 
     case '-boost':
     case '-unboost': {
       const s = sideOf(t[2] ?? '');
-      const stat = STAT_NAME[t[3] ?? ''] ?? (t[3] ?? 'stats');
-      const dir = cmd === '-boost' ? 'rose' : 'fell';
-      return { text: `${subj(s)}'s ${stat} ${dir}!`, fx: { side: s, kind: cmd === '-boost' ? 'up' : 'down' }, sfx: 'boost', delay: 620 };
+      const stat = STAT_NAME[t[3] ?? ''] ?? (t[3] ?? 'stats'), by = Number(t[4] ?? 1), up = cmd === '-boost';
+      const says = !by ? `won’t go any ${up ? 'higher' : 'lower'}!` : up ? ['rose!', 'rose sharply!', 'rose drastically!'][Math.min(by, 3) - 1] : ['fell!', 'harshly fell!', 'severely fell!'][Math.min(by, 3) - 1];
+      return { text: `${subj(s)}’s ${stat} ${says}`, fx: by ? { side: s, kind: up ? 'up' : 'down' } : undefined, sfx: by ? 'boost' : undefined, delay: 420 };
     }
 
     case 'turn':

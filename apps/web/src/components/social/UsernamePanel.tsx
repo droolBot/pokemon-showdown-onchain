@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
-import { Panel, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
 
-/** Claim/change a unique username linked to the wallet. Reused on Settings + Friends. */
+/** Claim or change the unique username linked to the wallet. On Settings and Friends. */
 export function UsernamePanel() {
   const [username, setUsername] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -34,35 +34,21 @@ export function UsernamePanel() {
 
   const v = input.trim();
   return (
-    <Panel variant="game" pad="lg" className="stack">
-      <div>
-        <h3 style={{ margin: '0 0 4px' }}>Trainer name</h3>
-        <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
-          Pick a unique username linked to your wallet. Friends see this name, and trainers can
-          challenge you by it, no wallet address needed.
-        </p>
-      </div>
-      <div className="field">
+    <section className="set">
+      <header>
+        <h2>{username ? 'Your trainer name' : 'Claim a trainer name'}</h2>
+        <p>Other trainers find you and challenge you by it, so nobody has to paste a wallet address.</p>
+      </header>
+      <form className="field" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label htmlFor="uname">Username</label>
-        <div className="row" style={{ gap: 8 }}>
-          <input
-            id="uname"
-            className="input"
-            placeholder="e.g. ash_ketchum"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            maxLength={20}
-            style={{ maxWidth: 280 }}
-          />
-          <Button variant="accent" onClick={() => void save()} disabled={saving || v.length < 3 || v === username}>
-            {saving ? 'Saving…' : username ? 'Update' : 'Claim'}
+        <div className="set-line">
+          <input id="uname" className="input" placeholder="ash_ketchum" value={input} onChange={(e) => setInput(e.target.value)} maxLength={20} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+          <Button type="submit" variant={username ? 'secondary' : 'accent'} disabled={saving || v.length < 3 || v === username}>
+            {saving ? 'Saving…' : username ? 'Change' : 'Claim'}
           </Button>
         </div>
-        <span className="muted" style={{ fontSize: 12 }}>
-          3–20 characters, start with a letter, letters/numbers/_ only.{username ? ` Current: @${username}` : ''}
-        </span>
-      </div>
-      {msg && <div className={`alert ${msg.ok ? 'good' : 'danger'}`}>{msg.text}</div>}
-    </Panel>
+        <span className={msg ? (msg.ok ? 'up fine' : 'down fine') : 'muted fine'} role="status">{msg?.text ?? '3 to 20 letters, numbers or _, starting with a letter.'}</span>
+      </form>
+    </section>
   );
 }

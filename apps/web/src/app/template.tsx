@@ -1,5 +1,5 @@
 /**
- * Re-mounts on every navigation, so each page fades in (theme-global.css: .page-in).
+ * Re-mounts on every navigation, so each page fades in (ui.css: .page-in).
  * Opacity only, and only while it runs: a transform or a lingering animation here would
  * make this wrapper the containing block of the pages' fixed overlays.
  */

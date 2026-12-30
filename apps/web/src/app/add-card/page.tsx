@@ -1,71 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Sprites } from '@pkmn/img';
+import { Search } from 'lucide-react';
+import { CardWall } from '@/components/CardWall';
 import { useSession } from '@/components/Providers';
-import { apiClient, type DasNetwork, type MockCard, type TcgCard } from '@/lib/api';
-import { Icon } from '@/components/Icon';
-import { SignInGate } from '@/components/ui';
+import { Scan } from '@/components/Scan';
+import { PageHero, PageShell, SignInGate } from '@/components/ui';
+import { apiClient, type DasNetwork, type MockCard } from '@/lib/api';
+import { cardTitle } from '@/lib/cardLook';
+import { cardNumber, usePokedex, type TcgCard } from '@/lib/usePokedex';
+import '@/components/market/market.css';
 
-const GRADERS = ['', 'PSA', 'BGS', 'CGC', 'SGC'];
-
-function spriteUrl(speciesId: string): string {
-  try {
-    return Sprites.getPokemon(speciesId, { gen: 'gen5ani' }).url;
-  } catch {
-    return '';
-  }
-}
+const GRADERS = [['', 'Ungraded'], ['PSA', 'PSA'], ['BGS', 'BGS'], ['CGC', 'CGC'], ['SGC', 'SGC']] as const;
+const levels = (grade: number) => Math.floor((grade / 10) * 8); // gradeBonus in battle-engine/tables.ts, where an ungraded card counts as a 5
+const trait = (c: MockCard, t: string) => c.attributes.find((a) => a.trait_type === t)?.value;
 
 export default function AddCardPage() {
   const { signedIn } = useSession();
   const [mode, setMode] = useState<DasNetwork | null>(null);
-
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<TcgCard[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState('');
+  const found = usePokedex(q, 'all', 2);
   const [picked, setPicked] = useState<TcgCard | null>(null);
-  const [grade, setGrade] = useState('9');
   const [grader, setGrader] = useState('PSA');
-
+  const [grade, setGrade] = useState(9);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [result, setResult] = useState<{ name: string; speciesId: string; level?: number; playable: boolean; reason?: string; image?: string } | null>(null);
-  const [list, setList] = useState<MockCard[]>([]);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [added, setAdded] = useState<{ id: string; name: string; species: string | null; level?: number } | null>(null);
+  const [mine, setMine] = useState<MockCard[]>([]);
 
-  const refreshList = useCallback(() => {
-    apiClient.listMockCards().then((r) => setList(r.cards)).catch(() => {});
+  const refresh = useCallback(() => {
+    apiClient.listMockCards().then((r) => setMine(r.cards)).catch(() => {});
   }, []);
-
   useEffect(() => {
     if (!signedIn) return;
     apiClient.getSettings().then((s) => setMode(s.mode)).catch(() => {});
-    refreshList();
-  }, [signedIn, refreshList]);
+    refresh();
+  }, [signedIn, refresh]);
 
-  // Debounced real-card search — you can only add cards that actually exist.
-  useEffect(() => {
-    if (debounce.current) clearTimeout(debounce.current);
-    const q = query.trim();
-    if (q.length < 2) { setResults([]); setSearching(false); return; }
-    setSearching(true);
-    debounce.current = setTimeout(() => {
-      apiClient
-        .tcgSearch(q)
-        .then((r) => setResults(r.cards))
-        .catch(() => setResults([]))
-        .finally(() => setSearching(false));
-    }, 280);
-    return () => { if (debounce.current) clearTimeout(debounce.current); };
-  }, [query]);
+  const pick = (card: TcgCard | null) => {
+    setPicked(card);
+    setErr(null);
+    setAdded(null);
+    window.scrollTo(0, 0);
+  };
 
-  const addPicked = async () => {
+  const add = async () => {
     if (!picked) return;
     setBusy(true);
     setErr(null);
-    setResult(null);
     try {
       const r = await apiClient.addMockCard({
         name: picked.name,
@@ -74,23 +57,18 @@ export default function AddCardPage() {
         set: picked.set ?? undefined,
         cardNumber: picked.number ?? undefined,
         image: picked.thumb || picked.image,
-        grade,
+        grade: grader ? String(grade) : undefined,
         gradingCompany: grader,
       });
-      if (!r.playable || !r.speciesId) {
-        setResult({ name: picked.name, speciesId: '', playable: false, reason: r.parseFailReason, image: picked.image });
-      } else {
-        const assets = await apiClient.assets();
-        const lvl = assets.profiles[r.card.assetId]?.level;
-        setResult({ name: picked.name, speciesId: r.speciesId, level: lvl, playable: true, image: picked.image });
-      }
-      setPicked(null);
-      setQuery('');
-      setResults([]);
-      refreshList();
+      const species = r.playable ? r.speciesId : null;
+      const level = species ? (await apiClient.assets()).profiles[r.card.assetId]?.level : undefined;
+      pick(null);
+      setQ('');
+      setAdded({ id: r.card.assetId, name: picked.name, species, level });
+      refresh();
       window.dispatchEvent(new Event('balance-refresh'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to add card');
+      setErr(e instanceof Error ? e.message : 'The card wasn’t added. Try again.');
     } finally {
       setBusy(false);
     }
@@ -98,152 +76,77 @@ export default function AddCardPage() {
 
   const remove = async (assetId: string) => {
     await apiClient.deleteMockCard(assetId).catch(() => {});
-    refreshList();
+    refresh();
   };
 
-  if (!signedIn) return <SignInGate title="Add a card" text="Sign in to add a test card to your collection." />;
+  if (!signedIn) return <SignInGate title="Add a card" text="Sign in to try any real card in your collection without buying it." />;
   const locked = !!mode && mode !== 'devnet';
 
   return (
-    <div className="stack" style={{ maxWidth: 920 }}>
-      <div className="row between">
-        <h2>Add a card</h2>
-        {mode && <span className={`pill ${mode}`}>{mode}</span>}
-      </div>
+    <PageShell>
+      <PageHero title="Add a card" subtitle="Try any real card without buying it. It gets a level and moves like the others, but it isn’t in your wallet and can’t be wagered." />
 
-      {locked && (
-        <div className="alert warn">
-          Adding cards only works in <strong>devnet</strong> mode. <Link href="/settings">Switch to devnet</Link>
-        </div>
+      {locked && <p className="alert warn mk-note">You can only add cards on devnet. <Link href="/settings">Change the network</Link></p>}
+      {added && (
+        <p className={`alert mk-note ${added.species ? 'good' : 'warn'}`} role="status">
+          {added.species
+            ? <>{added.name} is in your collection{added.level != null && <>, at level {added.level}</>}. <Link href={`/collection?card=${added.id}`}>See how it fights</Link> or <Link href="/team">put it in your team</Link>.</>
+            : <>{added.name} is in your collection, but it can’t battle: we don’t know which Pokémon it is.</>}
+        </p>
       )}
 
-      <div className="panel pad-lg stack">
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>Search the real Pokémon TCG</h3>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            Start typing a card name. Only real cards from the official database can be added, with their
-            real artwork. Grade and age set its battle level.
-          </p>
-        </div>
-
-        <div className="tcg-search">
-          <Icon name="search" size={18} className="tcg-search-ico" />
-          <input
-            className="input"
-            placeholder="Charizard, Pikachu, Mewtwo…"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
-            disabled={locked}
-            autoComplete="off"
-          />
-          {searching && <span className="spinner tcg-search-spin" />}
-
-          {!picked && query.trim().length >= 2 && (
-            <div className="tcg-results">
-              {searching && results.length === 0 ? (
-                <div className="tcg-empty">Searching the TCG database…</div>
-              ) : results.length === 0 ? (
-                <div className="tcg-empty">No real cards match “{query.trim()}”.</div>
-              ) : (
-                results.map((c) => (
-                  <button key={c.id} className="tcg-result" onClick={() => setPicked(c)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={c.thumb} alt={c.name} loading="lazy" />
-                    <span className="tcg-result-meta">
-                      <strong>{c.name}</strong>
-                      <span className="muted">
-                        {[c.set, c.number && `#${c.number}`, c.rarity].filter(Boolean).join(', ')}
-                      </span>
-                    </span>
-                    <Icon name="plus" size={16} className="muted-ico" />
-                  </button>
-                ))
-              )}
+      {picked ? (
+        <section className="ac">
+          <Scan url={picked.image} w={720} alt={picked.name} loading="eager" />
+          <div className="ac-form">
+            <div>
+              <h2>{picked.name}</h2>
+              <p className="muted">{[`${picked.set ?? ''} ${cardNumber(picked) ?? ''}`.trim(), picked.rarity, picked.year].filter(Boolean).join(', ')}</p>
             </div>
-          )}
-        </div>
-
-        {picked && (
-          <div className="tcg-pick">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="tcg-pick-img" src={picked.image} alt={picked.name} />
-            <div className="stack" style={{ gap: 12, flex: 1 }}>
-              <div>
-                <strong style={{ fontSize: 18 }}>{picked.name}</strong>
-                <div className="muted" style={{ fontSize: 13 }}>
-                  {[picked.set, picked.number && `#${picked.number}`, picked.rarity, picked.year].filter(Boolean).join(', ')}
-                </div>
-              </div>
-              <div className="form-grid">
-                <div className="field">
-                  <label>Grade (1–10)</label>
-                  <input className="input" type="number" min={1} max={10} step={0.5} value={grade} onChange={(e) => setGrade(e.target.value)} />
-                </div>
-                <div className="field">
-                  <label>Grading company</label>
-                  <select className="select" value={grader} onChange={(e) => setGrader(e.target.value)}>
-                    {GRADERS.map((g) => <option key={g} value={g}>{g || 'Raw (ungraded)'}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="row">
-                <button className="btn accent" onClick={() => void addPicked()} disabled={busy || locked}>
-                  {busy ? 'Adding…' : 'Add to collection'}
-                </button>
-                <button className="btn ghost" onClick={() => setPicked(null)}>Pick another</button>
-              </div>
+            <div className="segmented" role="group" aria-label="Who graded it">
+              {GRADERS.map(([id, label]) => <button key={label} type="button" className={grader === id ? 'on' : ''} aria-pressed={grader === id} onClick={() => setGrader(id)}>{label}</button>)}
             </div>
-          </div>
-        )}
-
-        {err && <div className="alert danger">{err}</div>}
-
-        {result && (result.playable ? (
-          <div className="alert good row" style={{ alignItems: 'center', gap: 12 }}>
-            {result.speciesId && spriteUrl(result.speciesId) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="sprite" src={spriteUrl(result.speciesId)} alt={result.speciesId} style={{ height: 56 }} />
+            {grader && (
+              <label className="ac-grade">
+                <span>Grade</span><b>{grade}</b>
+                <input type="range" min={1} max={10} step={0.5} value={grade} onChange={(e) => setGrade(Number(e.target.value))} />
+              </label>
             )}
-            <span>
-              Added <strong>{result.name}</strong>. It fights as <span style={{ textTransform: 'capitalize' }}>{result.speciesId}</span>
-              {result.level != null && <>, Lv {result.level}</>}. <Link href="/team">Add it to your team</Link>
-            </span>
+            <p className="muted">{grader ? `${grader} ${grade}` : 'An ungraded card'} adds {levels(grader ? grade : 5)} to its level. A 10 adds 8.</p>
+            {err && <p className="alert danger" role="alert">{err}</p>}
+            <div className="row">
+              <button type="button" className="btn accent" onClick={() => void add()} disabled={busy || locked}>{busy ? 'Adding…' : 'Add to your collection'}</button>
+              <button type="button" className="btn ghost" onClick={() => pick(null)} disabled={busy}>Pick another</button>
+            </div>
           </div>
-        ) : (
-          <div className="alert warn">
-            “{result.name}” isn’t a Pokémon we recognise ({result.reason ?? 'no species match'}). It was saved but can’t battle.
-          </div>
-        ))}
-      </div>
+        </section>
+      ) : (
+        <>
+          <label className="search">
+            <Search size={20} aria-hidden />
+            <input className="input" type="search" enterKeyHint="search" placeholder="Search a Pokémon" value={q} onChange={(e) => setQ(e.target.value)} disabled={locked} aria-label="Search cards by name" />
+          </label>
+          {q.trim().length > 1 && <div className="ac-found"><CardWall found={found} name={q.trim()} onPick={pick} /></div>}
+        </>
+      )}
 
-      <div className="panel stack">
-        <div className="row between">
-          <h3 style={{ margin: 0 }}>Your added cards</h3>
-          <span className="badge">{list.length}</span>
-        </div>
-        {list.length === 0 ? (
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>None yet. Search above, or buy one on the <Link href="/market">market</Link>.</p>
-        ) : (
-          <div className="added-grid">
-            {list.map((c) => (
-              <div key={c.assetId} className="added-card">
-                {c.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.image} alt={c.name} loading="lazy" />
-                ) : (
-                  <div className="added-noimg">{c.name}</div>
-                )}
-                <div className="added-meta">
-                  <strong title={c.name}>{c.name}</strong>
-                  <button className="btn danger sm" onClick={() => void remove(c.assetId)}>
-                    <Icon name="trash" size={14} /> Remove
-                  </button>
+      {mine.length > 0 && (
+        <section className="ac-mine">
+          <h2>Cards you added</h2>
+          <div className="tiles">
+            {mine.map((c) => (
+              <article className="tile" key={c.assetId}>
+                <Scan url={c.image} alt={c.name} />
+                <div>
+                  <strong className="tile-name" title={c.name}>{cardTitle(c.name)}</strong>
+                  <span className="tile-sub">{trait(c, 'Set') && <span>{trait(c, 'Set')}</span>}{trait(c, 'Grade') && <span>{trait(c, 'Grading Company')} {trait(c, 'Grade')}</span>}</span>
                 </div>
-              </div>
+                <div className="tile-foot"><button type="button" className="btn sm" onClick={() => void remove(c.assetId)} aria-label={`Remove ${c.name}`}>Remove</button></div>
+              </article>
             ))}
           </div>
-        )}
-      </div>
-    </div>
+        </section>
+      )}
+    </PageShell>
   );
 }

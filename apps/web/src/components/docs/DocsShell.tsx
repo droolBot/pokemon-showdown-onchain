@@ -2,11 +2,24 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DOCS_NAV, DOCS_PAGES } from './nav';
 
-/** Sidebar (tabs → groups → pages), the page's group above its title, and previous / next links. */
+/** The sections of the page being read, beside it on a wide screen. */
+function OnThisPage({ path }: { path: string }) {
+  const [heads, setHeads] = useState<{ id: string; text: string }[]>([]);
+  useEffect(() => setHeads([...document.querySelectorAll('.dx-prose h2')].map((h) => ({ id: h.id, text: h.textContent ?? '' }))), [path]);
+  if (heads.length < 2) return null;
+  return (
+    <nav className="dx-toc" aria-label="On this page">
+      <p>On this page</p>
+      {heads.map((h) => <a key={h.id} href={`#${h.id}`}>{h.text}</a>)}
+    </nav>
+  );
+}
+
+/** The menu (tabs, groups, pages), the page, and the way to the previous and next one. */
 export function DocsShell({ children }: { children: ReactNode }) {
   const path = usePathname().replace(/\/$/, '') || '/docs';
   const i = DOCS_PAGES.findIndex((p) => p.href === path);
@@ -36,18 +49,19 @@ export function DocsShell({ children }: { children: ReactNode }) {
   return (
     <div className="dx">
       <aside className="dx-side">{nav}</aside>
-      <details className="dx-mobile-nav">
-        <summary>{page ? page.title : 'Docs'}</summary>
-        {nav}
-      </details>
       <div className="dx-main">
-        {page && <p className="dx-eyebrow">{page.group}</p>}
+        {/* keyed: it closes when a page is picked */}
+        <details key={path} className="dx-mobile-nav">
+          <summary>{page ? page.title : 'Docs'} <ChevronDown size={18} aria-hidden /></summary>
+          {nav}
+        </details>
         <article className="dx-prose">{children}</article>
         <div className="dx-pager">
-          {prev ? <Link href={prev.href}><ChevronLeft size={16} aria-hidden /> {prev.title}</Link> : <span />}
-          {next && <Link href={next.href} className="is-next">{next.title} <ChevronRight size={16} aria-hidden /></Link>}
+          {prev && <Link href={prev.href}><ChevronLeft size={18} aria-hidden /> {prev.title}</Link>}
+          {next && <Link href={next.href} className="is-next">{next.title} <ChevronRight size={18} aria-hidden /></Link>}
         </div>
       </div>
+      <OnThisPage path={path} />
     </div>
   );
 }

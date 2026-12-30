@@ -1,55 +1,35 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { clientConfig } from '@/lib/clientConfig';
-import './battle.css';
+import { Room } from './Room';
 
-/** Deterministic pixel trainer sprite for a wallet (Showdown trainer art). */
-const TRAINERS = ['red', 'blue', 'lance', 'cynthia', 'steven', 'dawn', 'hilbert', 'hilda', 'rosa', 'nate', 'brendan', 'may'];
-export function trainerSprite(pubkey: string | null | undefined): string | null {
-  if (!pubkey || !clientConfig.enablePokemonArt) return null;
-  let h = 0;
-  for (const c of pubkey) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `${clientConfig.spriteHost}/trainers/${TRAINERS[h % TRAINERS.length]}.png`;
-}
-
-const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
-const label = (name: string | null, pubkey: string | null) => name?.toUpperCase() ?? (pubkey ? short(pubkey) : 'TRAINER');
-
-function Side({ side, sprite, name }: { side: 'me' | 'foe'; sprite: string | null; name: string }) {
-  return (
-    <div className={`vsov-side ${side}`}>
-      {sprite ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={sprite} alt="" />
-      ) : <span className="vsov-unknown">?</span>}
-      <b>{name}</b>
-    </div>
-  );
-}
+// \u2060 keeps a line from breaking at the dots
+const label = (name: string | null, pubkey: string | null) => name ?? (pubkey ? `${pubkey.slice(0, 4)}\u2060…\u2060${pubkey.slice(-4)}` : 'Trainer');
 
 /**
- * The versus screen: `searching` faces you with an unknown trainer while matchmaking looks for one;
- * `locked` is the challenge, shown for a few seconds while the battle starts underneath.
+ * Before the battle. `searching`: your light is on and the other platform is empty while matchmaking
+ * looks for someone. `locked`: both lights are on, shown for a few seconds while the battle loads under it.
  */
-export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, onCancel }: {
+export function VsOverlay({ mode, meName, mePubkey, oppName, oppPubkey, stake, pot, onCancel }: {
   mode: 'searching' | 'locked';
-  meName: string | null;
-  mePubkey: string | null;
-  oppName: string | null;
-  oppPubkey: string | null;
-  stake: string;
+  meName: string | null; mePubkey: string | null;
+  oppName: string | null; oppPubkey: string | null;
+  /** what each side puts in, and what that makes together */
+  stake: string | null; pot: string | null;
   onCancel?: () => void;
 }) {
   const searching = mode === 'searching';
   return createPortal(
-    <div className={`vsov ${mode}`} role="dialog" aria-label={searching ? 'Searching for opponent' : 'Battle starting'}>
-      <Side side="me" sprite={trainerSprite(mePubkey)} name={label(meName, mePubkey)} />
-      <Side side="foe" sprite={searching ? null : trainerSprite(oppPubkey)} name={searching ? '???' : label(oppName, oppPubkey)} />
-      {searching ? <span className="vsov-ball" /> : <span className="vsov-vs">VS</span>}
-      <div className="vsov-say">
-        <p>{searching ? 'Looking for a trainer with the same stake…' : `You are challenged by ${label(oppName, oppPubkey)}!`}<br />{stake}</p>
-        {searching && onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel search</button>}
+    <div className={`vs is-${mode}`} role="dialog" aria-modal="true" aria-label={searching ? 'Looking for an opponent' : 'The battle is starting'}>
+      <div className="vs-stage" data-lit={searching ? 'a' : undefined}>
+        <Room />
+        <div className="vs-side is-a"><b>{label(meName, mePubkey)}</b>{stake && <span>{stake}</span>}</div>
+        {!searching && <div className="vs-side is-b"><b>{label(oppName, oppPubkey)}</b>{stake && <span>{stake}</span>}</div>}
+        <div className="vs-say" role="status">
+          <b>{searching ? 'Looking for an opponent' : pot ?? 'Friendly battle'}</b>
+          <span className="muted">{searching ? 'They have to stake the same as you.' : pot ? 'in escrow for the winner' : 'Nothing is staked.'}</span>
+          {searching && onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
+        </div>
       </div>
     </div>,
     document.body,

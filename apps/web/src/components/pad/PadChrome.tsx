@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-// Every pad page renders through PadFrame and uses .ow-empty/.ow-form/… from
-// here; only /launch imported it, so direct visits to /markets etc. were unstyled.
+import { PageHero } from '@/components/ui';
 import '@/app/launch/launch.css';
+
+export * from '@/lib/launch/format';
 
 export const PAD_LINKS = [
   { href: '/markets', label: 'Markets' },
@@ -27,68 +28,44 @@ function active(pathname: string, href: string): boolean {
 
 export function PadNav() {
   const pathname = usePathname() ?? '';
+  const nav = useRef<HTMLElement>(null);
+  // on a phone the row scrolls sideways: start with the page you are on in view
+  useEffect(() => {
+    const on = nav.current?.querySelector<HTMLElement>('[aria-current]');
+    if (on) nav.current!.scrollLeft = on.offsetLeft - 60;
+  }, [pathname]);
   return (
-    <nav className="pad-nav" aria-label="Launchpad">
+    <nav className="pad-nav" aria-label="Launchpad" ref={nav}>
       {PAD_LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className={`pad-nav-link ${active(pathname, l.href) ? 'active' : ''}`}>
-          {l.label}
-        </Link>
+        <Link key={l.href} href={l.href} aria-current={active(pathname, l.href) ? 'page' : undefined}>{l.label}</Link>
       ))}
     </nav>
   );
 }
 
-export function PadFrame({
-  title,
-  lede,
-  children,
-}: {
-  title: string;
-  lede?: string;
-  children: React.ReactNode;
-}) {
+/** A launchpad page: its own links, then what the page is. `head` replaces the title for a page with a richer one. */
+export function PadFrame({ title, lede, head, children }: { title: string; lede?: string; head?: ReactNode; children: ReactNode }) {
   return (
-    <div className="ow ow-launch pad">
-      <div className="ow-wrap">
-        <PadNav />
-        <header className="ow-sec-head pad-head">
-          <h1 className="ow-h2">{title}</h1>
-          {lede ? <p className="pad-lede">{lede}</p> : null}
-        </header>
-        {children}
-      </div>
+    <div className="pad">
+      <PadNav />
+      {head ?? <PageHero title={title} subtitle={lede} />}
+      {children}
     </div>
   );
 }
 
-export function fmtUsd(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
-  if (Math.abs(n) >= 1_000) return `$${(n / 1_000).toFixed(2)}k`;
-  if (Math.abs(n) >= 1) return `$${n.toFixed(2)}`;
-  return `$${n.toPrecision(3)}`;
+/** One number at the top of a page: how much, what it is, and where it comes from. */
+export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+  return (
+    <div>
+      <b>{value}</b>
+      <span>{label}</span>
+      {note && <small>{note}</small>}
+    </div>
+  );
 }
 
-export function fmtQuote(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  if (Math.abs(n) >= 1) return n.toFixed(4);
-  return n.toPrecision(4);
-}
-
-/** Dollars when there is a USD print (mainnet SV151), otherwise the quote amount itself. */
-export function fmtMoney(usd: number | null | undefined, quote: number | null | undefined): string {
-  if (usd != null && Number.isFinite(usd)) return fmtUsd(usd);
-  return quote != null && Number.isFinite(quote) ? `${fmtQuote(quote)} ${QUOTE_SYMBOL}` : '—';
-}
-
-export function fmtPct(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const sign = n > 0 ? '+' : '';
-  return `${sign}${n.toFixed(2)}%`;
-}
-
-export function shortKey(value: string): string {
-  if (value.length < 12) return value;
-  return `${value.slice(0, 4)}…${value.slice(-4)}`;
+/** How full a coin's bonding curve is. */
+export function Curve({ filled, label }: { filled: number; label: string }) {
+  return <div className="pad-curve" title={label}><span style={{ width: `${Math.round(filled * 100)}%` }} /></div>;
 }

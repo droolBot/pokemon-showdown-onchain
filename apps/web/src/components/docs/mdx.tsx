@@ -1,17 +1,8 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import {
-  BookOpen, ChartLine, CircleCheck, Info as InfoIcon, Layers, Lightbulb, OctagonAlert, Play, Repeat, Rocket,
-  Scale, ShieldCheck, Store, Swords, Tag, TriangleAlert, UserPlus, Users, Vault, type LucideIcon,
-} from 'lucide-react';
+import { CircleCheck, Info as InfoIcon, Lightbulb, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
 
 /** The docs' MDX building blocks (same names as the components the pages were written with). */
-
-const ICONS: Record<string, LucideIcon> = {
-  'book-open': BookOpen, 'chart-line': ChartLine, layers: Layers, play: Play, repeat: Repeat, rocket: Rocket,
-  scale: Scale, 'shield-check': ShieldCheck, store: Store, swords: Swords, tag: Tag, 'user-plus': UserPlus,
-  users: Users, vault: Vault,
-};
 
 const text = (n: ReactNode): string =>
   typeof n === 'string' || typeof n === 'number'
@@ -52,7 +43,7 @@ function Pre({ children, ...rest }: ComponentProps<'pre'>) {
 const callout = (kind: string, Icon: LucideIcon) =>
   function Callout({ children }: { children?: ReactNode }) {
     return (
-      <aside className={`dx-callout is-${kind}`}>
+      <aside className={`alert ${kind} dx-callout`}>
         <Icon size={18} aria-hidden />
         <div>{children}</div>
       </aside>
@@ -66,12 +57,12 @@ export const docsComponents = {
   pre: Pre,
   table: (p: ComponentProps<'table'>) => <div className="dx-table"><table {...p} /></div>,
   Lead: ({ children }: { children?: ReactNode }) => <p className="dx-lead">{children}</p>,
-  Note: callout('note', InfoIcon),
-  Info: callout('info', InfoIcon),
-  Tip: callout('tip', Lightbulb),
-  Warning: callout('warning', TriangleAlert),
+  Note: callout('', InfoIcon),
+  Info: callout('', InfoIcon),
+  Tip: callout('', Lightbulb),
+  Warning: callout('warn', TriangleAlert),
   Danger: callout('danger', OctagonAlert),
-  Check: callout('check', CircleCheck),
+  Check: callout('good', CircleCheck),
   Steps: ({ children }: { children?: ReactNode }) => <ol className="dx-steps">{children}</ol>,
   Step: ({ title, children }: { title: string; children?: ReactNode }) => (
     <li>
@@ -82,16 +73,12 @@ export const docsComponents = {
   Columns: ({ cols = 2, children }: { cols?: number; children?: ReactNode }) => (
     <div className="dx-cols" style={{ '--cols': cols } as React.CSSProperties}>{children}</div>
   ),
-  Card: ({ title, icon, href, children }: { title: string; icon?: string; href: string; children?: ReactNode }) => {
-    const Icon = icon ? ICONS[icon] : undefined;
-    return (
-      <Link href={href} className="dx-card">
-        {Icon && <Icon size={20} aria-hidden />}
-        <strong>{title}</strong>
-        <span>{children}</span>
-      </Link>
-    );
-  },
+  Card: ({ title, href, children }: { title: string; href: string; children?: ReactNode }) => (
+    <Link href={href} className="dx-card">
+      <strong>{title}</strong>
+      <span>{children}</span>
+    </Link>
+  ),
   AccordionGroup: ({ children }: { children?: ReactNode }) => <div className="dx-accordions">{children}</div>,
   Accordion: ({ title, children }: { title: string; children?: ReactNode }) => (
     <details className="dx-accordion">

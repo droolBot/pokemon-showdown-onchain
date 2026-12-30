@@ -32,18 +32,16 @@ export function PoolList() {
   }, []);
 
   return (
-    <section id="pools" className="ow-sec">
-      <div className="ow-sec-head">
-        <h2 className="ow-h2">Live SV151 pools</h2>
-      </div>
-      {pools === null && <p className="ow-mech-status">Loading pools…</p>}
+    <section id="pools" className="lab-sec">
+      <h2>Live SV151 pools</h2>
+      {pools === null && <p className="muted">Loading pools…</p>}
       {pools !== null && pools.length === 0 && (
-        <p className="ow-mech-status">
+        <p className="muted">
           No SV151-quoted DBC pools indexed yet{error ? ` (${error})` : ''}. Open any mechanic page and use its DBC launch form.
         </p>
       )}
       {pools && pools.length > 0 && (
-        <div className="ow-pools">
+        <div className="lab-three">
           {pools.map((p) => <PoolCard key={p.pool} pool={p} />)}
         </div>
       )}

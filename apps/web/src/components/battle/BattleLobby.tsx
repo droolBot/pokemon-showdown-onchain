@@ -6,15 +6,18 @@ import { useConnection } from '@solana/wallet-adapter-react';
 import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import type { WagerTerms } from '@battler/core';
 import type { CollectionCard } from '@battler/das';
-import type { AssetsResponse, PublicUser } from '@/lib/api';
-import { Icon } from '@/components/Icon';
-import { PageHero } from '@/components/ui';
+import { useAppData } from '@/components/AppDataProvider';
+import { CardPicker } from '@/components/CardPicker';
+import { Fighter } from '@/components/Fighter';
+import { Num } from '@/components/Num';
+import { Scan } from '@/components/Scan';
 import { OpponentPicker } from '@/components/social/OpponentPicker';
-import { trainerSprite } from '@/components/battle/VsOverlay';
-import { iconSprite } from '@/lib/battle';
-import { WagerChip, formatCryptoWager } from './shared';
-import { WagerBanner } from './WagerBanner';
-import { CopyAddress } from '@/components/CopyAddress';
+import type { AssetsResponse, PublicUser } from '@/lib/api';
+import { cardTitle } from '@/lib/cardLook';
+import { payout } from '@/lib/payout';
+import { Room } from './Room';
+import { short } from './shared';
+import './lobby.css';
 
 export interface NegoView {
   status: string;
@@ -23,100 +26,29 @@ export interface NegoView {
   challengeeAccepted: boolean;
 }
 
-const shortKey = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
+type Mode = 'random' | 'specific' | 'wonder';
+const MODES: [Mode, string][] = [['random', 'Random match'], ['specific', 'Challenge'], ['wonder', 'Wonder Trade']];
+const STAKES = [0.01, 0.05, 0.1, 0.5];
+const sol = (n: number, max = 4) => `${n.toLocaleString('en-US', { maximumFractionDigits: max })} SOL`;
 
-/** Face-off strip: you vs the opposing trainer — shown while challenging + negotiating. */
-function VsPanel({ me, opp, oppFallbackKey, oppFallbackName }: {
-  me: PublicUser | null;
-  opp: PublicUser | null;
-  oppFallbackKey: string;
-  oppFallbackName: string | null;
-}) {
-  const oppName = opp?.username ?? oppFallbackName;
-  const oppLabel = oppName ? `@${oppName}` : oppFallbackKey ? shortKey(oppFallbackKey) : 'Opponent';
-  const meLabel = me?.username ? `@${me.username}` : me ? shortKey(me.pubkey) : 'You';
-  const meSprite = trainerSprite(me?.pubkey);
-  const oppSprite = trainerSprite(opp?.pubkey ?? oppFallbackKey);
-  return (
-    <div className="vs-panel">
-      <div className="vs-side">
-        {meSprite ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="vs-av-sprite" src={meSprite} alt="" />
-        ) : (
-          <span className="vs-av">{(me?.username ?? 'Y').slice(0, 1).toUpperCase()}</span>
-        )}
-        <span>
-          <span className="vs-name">{meLabel}</span>
-          <span className="vs-sub">You{me ? `, rating ${me.rating}` : ''}</span>
-        </span>
-      </div>
-      <span className="vs-x">VS</span>
-      <div className="vs-side foe">
-        {oppSprite ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="vs-av-sprite" src={oppSprite} alt="" />
-        ) : (
-          <span className="vs-av">{(oppName ?? '?').slice(0, 1).toUpperCase()}</span>
-        )}
-        <span>
-          <span className="vs-name">{oppLabel}</span>
-          <span className="vs-sub">Challenger{opp ? `, rating ${opp.rating}` : ''}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * Before a battle: the room it is fought in, with who is in it, what each side puts up and what is in the
+ * pot. Your light is on once your side is ready, theirs once they have said yes. Under it, one form for
+ * your stake and one ticket that says what happens to the money.
+ */
 export function BattleLobby({
-  pubkey,
-  status,
-  searching,
-  onCancelSearch,
-  oppKey,
-  onOppKey,
-  oppName,
-  onOppName,
-  wmode,
-  onWmode,
-  onFindWagerMatch,
-  wkind,
-  onWkind,
-  wamount,
-  onWamount,
-  wcard,
-  onWcard,
-  playableCards,
-  wagerReady,
-  busy,
-  onSendChallenge,
-  nego,
-  myAccepted,
-  oppAccepted,
-  incomingChallenge,
-  onAccept,
-  onCounter,
-  onReject,
-  assets,
-  me,
-  oppUser,
-  wonderCard,
-  onWonderCard,
-  onWonderJoin,
-  onWonderLeave,
-  wonderBusy,
-  wonderState,
+  pubkey, status, oppKey, onOppKey, oppName, onOppName, wmode, onWmode, onFindWagerMatch, wkind, onWkind, wamount, onWamount,
+  wcard, onWcard, playableCards, wagerReady, busy, onSendChallenge, nego, myAccepted, oppAccepted, incomingChallenge,
+  onAccept, onCounter, onReject, assets, me, oppUser, wonderCard, onWonderCard, onWonderJoin, onWonderLeave, wonderBusy, wonderState,
 }: {
   pubkey: string | null;
   status: string;
-  searching: boolean;
-  onCancelSearch: () => void;
   oppKey: string;
   onOppKey: (v: string) => void;
   oppName: string | null;
   onOppName: (v: string | null) => void;
-  wmode: 'random' | 'specific' | 'wonder';
-  onWmode: (m: 'random' | 'specific' | 'wonder') => void;
+  wmode: Mode;
+  onWmode: (m: Mode) => void;
   onFindWagerMatch: () => void;
   wkind: 'crypto' | 'card';
   onWkind: (k: 'crypto' | 'card') => void;
@@ -145,303 +77,188 @@ export function BattleLobby({
   wonderBusy: boolean;
   wonderState: { status: 'queued' | 'matched' | 'refunded' | 'error'; message?: string; receivedAssetId?: string } | null;
 }) {
+  const { teamIds } = useAppData();
   // the signed-in wallet's SOL, read from the cluster (the session wallet, so it works for any sign-in)
   const { connection } = useConnection();
-  const [sol, setSol] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
   useEffect(() => {
     if (!pubkey) return;
     let alive = true;
-    const load = () => { connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setSol(l / LAMPORTS_PER_SOL)).catch(() => {}); };
+    const load = () => { connection.getBalance(new PublicKey(pubkey), 'confirmed').then((l) => alive && setBalance(l / LAMPORTS_PER_SOL)).catch(() => {}); };
     load();
     window.addEventListener('balance-refresh', load);
     return () => { alive = false; window.removeEventListener('balance-refresh', load); };
   }, [connection, pubkey]);
 
-  return (
-    <div className="stack">
-      <PageHero
-        title="Arena"
-        host="leaguestaff"
-        subtitle="Stake SOL or a card. Play a random trainer, or challenge one you pick."
-        actions={
-          <span className="badge">
-            {searching ? (
-              <>
-                <span className="spinner" style={{ marginRight: 6 }} />
-                {status}
-              </>
-            ) : (
-              status
-            )}
-          </span>
-        }
-      />
+  const cardOf = (id: string | null | undefined) => assets?.cards.find((c) => c.assetId === id);
+  const mode: Mode = nego ? 'specific' : wmode; // a challenge on the table comes first
+  const wonder = mode === 'wonder';
+  const staked = nego ? (nego.wager.type === 'card' ? nego.wager.assetId : null) : wkind === 'card' ? wcard : null;
+  const card = cardOf(wonder ? wonderCard : staked);
+  const byCard = !wonder && (nego ? nego.wager.type === 'card' : wkind === 'card');
+  const theirCard = byCard && !!nego && !card;
+  const amount = nego?.wager.type === 'crypto' ? (nego.wager.amount ?? 0) / LAMPORTS_PER_SOL : wamount;
+  const pay = payout(byCard || !(amount > 0) ? 0 : amount);
 
-      <div className="lobby">
-        <div className="game-panel pad-lg wallet-card stack">
-          <div className="row between">
-            <h3 style={{ margin: 0 }}>
-              <Icon name="wallet" size={18} className="muted-ico" /> Your wallet
-            </h3>
-            {pubkey && <CopyAddress address={pubkey} className="muted" />}
+  const lead = cardOf(teamIds[0])?.speciesId;
+  const noTeam = !!assets && teamIds.length === 0;
+  const tooMuch = !byCard && balance !== null && wamount > balance; // more than the wallet holds
+  const foe = oppUser?.username ?? oppName ?? (oppKey ? short(oppKey) : null);
+  const mine = me?.username ?? (pubkey ? short(pubkey) : 'You');
+  const got = wonderState?.status === 'matched' ? cardOf(wonderState.receivedAssetId) : undefined;
+
+  const lit = nego ? (myAccepted ? (oppAccepted ? undefined : 'a') : oppAccepted ? 'b' : 'off')
+    : wonder ? (wonderState?.status === 'matched' ? undefined : card || wonderState?.status === 'queued' ? 'a' : 'off') : 'a';
+
+  const stake = (
+    <>
+      {mode === 'specific' && (
+        <div className="segmented" role="group" aria-label="What you stake">
+          <button type="button" className={wkind === 'crypto' ? 'on' : undefined} aria-pressed={wkind === 'crypto'} onClick={() => onWkind('crypto')}>Stake SOL</button>
+          <button type="button" className={wkind === 'card' ? 'on' : undefined} aria-pressed={wkind === 'card'} onClick={() => onWkind('card')}>Stake a card</button>
+        </div>
+      )}
+      {mode === 'specific' && wkind === 'card' ? <CardPicker cards={playableCards} value={wcard} onPick={onWcard} label="The card you stake" /> : (
+        <div className="field">
+          <label htmlFor="amt">Your stake</label>
+          <div className="lb-amt">
+            <input id="amt" className="input" type="number" inputMode="decimal" min={0.001} step={0.01} value={wamount} onChange={(e) => onWamount(Number(e.target.value))} aria-describedby="amt-b" />
+            <span aria-hidden>SOL</span>
           </div>
-          <div className="bigcredits">
-            {sol === null ? '…' : sol.toLocaleString(undefined, { maximumFractionDigits: 3 })}
-            <span className="muted" style={{ fontSize: 16 }}>SOL</span>
-          </div>
-          <span className="muted fine" style={{ fontSize: 12, marginTop: -6 }}>
-            On-chain SOL escrow. Both stakes are held until the winner is paid (2.5% fee).
-          </span>
-          <div className="row">
-            <Link href="/team" className="btn secondary">Edit team</Link>
+          <div className="lb-quick">
+            {STAKES.map((n) => <button key={n} type="button" className="btn sm" aria-pressed={wamount === n} onClick={() => onWamount(n)}>{n}</button>)}
+            <span id="amt-b" className={tooMuch ? 'down' : 'muted'}>{balance === null ? '' : tooMuch ? `You only have ${sol(balance, 3)}` : `You have ${sol(balance, 3)}`}</span>
           </div>
         </div>
+      )}
+    </>
+  );
 
-        <div className="game-panel pad-lg stack">
-          {incomingChallenge && nego && (
-            <div className="callout accent" style={{ marginBottom: 4 }}>
-              <strong>Incoming challenge.</strong>{' '}
-              Stake on the line:{' '}
-              <WagerChip w={nego.wager} assets={assets} onChain currency="SOL" />
-              . Review the terms below.
-            </div>
-          )}
-
-          <div className="segmented" role="tablist" aria-label="Wager mode">
-            <button type="button" className={wmode === 'random' ? 'on' : ''} onClick={() => { onWmode('random'); if (wkind === 'card') onWkind('crypto'); }}>
-              Random match
-            </button>
-            <button type="button" className={wmode === 'specific' ? 'on' : ''} onClick={() => onWmode('specific')}>
-              Challenge a trainer
-            </button>
-            <button type="button" className={wmode === 'wonder' ? 'on' : ''} onClick={() => onWmode('wonder')}>
-              Wonder Trade
-            </button>
+  return (
+    <div className="lb">
+      <header className="lb-head">
+        <h1>{nego ? (incomingChallenge ? `${foe ?? 'A trainer'} challenges you` : `You challenged ${foe ?? 'a trainer'}`) : 'Battle'}</h1>
+        {!nego && (
+          <div className="segmented" role="group" aria-label="Kind of battle">
+            {MODES.map(([m, name]) => (
+              <button key={m} type="button" className={wmode === m ? 'on' : undefined} aria-pressed={wmode === m}
+                onClick={() => { onWmode(m); if (m === 'random' && wkind === 'card') onWkind('crypto'); }}>{name}</button>
+            ))}
           </div>
+        )}
+      </header>
 
-          {wmode === 'random' && (
-            <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
-              Set your SOL stake. We&apos;ll pair you with a random trainer staking the same amount.
-            </p>
-          )}
-          {wmode === 'specific' && (
+      <section className="lb-room" aria-label={wonder ? 'The trade' : 'The battle'}>
+        <div className="lb-stage" data-lit={lit}>
+          <Room />
+          {wonder || (byCard && !theirCard)
+            ? card && <Scan key={card.assetId} className="scan lb-card is-a" url={card.cardImageUrl} w={720} alt={cardTitle(card.cardName, card.set)} loading="eager" />
+            : lead && <div key={lead} className="stands is-turned"><Fighter species={lead} /></div>}
+          {wonder && (got
+            ? <Scan className="scan lb-card is-b" url={got.cardImageUrl} w={720} alt={cardTitle(got.cardName, got.set)} loading="eager" />
+            : <span className="scan-none lb-card is-b"><span className="ball" aria-hidden /></span>)}
+        </div>
+        <dl className="lb-who">
+          <div>
+            <dt>{wonder ? (card ? cardTitle(card.cardName, card.set) : 'Your card') : mine}</dt>
+            <dd>{wonder ? (wonderState?.status === 'queued' ? 'in escrow' : 'the one you give away')
+              : nego ? (myAccepted ? 'You accepted' : 'You haven’t answered')
+              : byCard ? (card ? `stakes ${cardTitle(card.cardName, card.set)}` : 'stakes a card')
+              : `puts in ${sol(amount)}`}</dd>
+            {!wonder && !nego && lead && <dd><Link href="/team">Edit team</Link></dd>}
+          </div>
+          <div className="is-pot">
+            <dt>{wonder ? 'Swap' : byCard ? 'One card' : <><Num value={pay.pot} digits={4} /> SOL</>}</dt>
+            <dd>{wonder ? 'both at once' : 'the pot'}</dd>
+          </div>
+          <div>
+            <dt>{wonder ? (got ? cardTitle(got.cardName, got.set) : 'A card you can’t see yet') : foe ?? (mode === 'random' ? 'A random trainer' : 'Your opponent')}</dt>
+            <dd>{wonder ? (got ? 'is yours now' : 'from another trainer')
+              : nego ? (oppAccepted ? 'They accepted' : 'They haven’t answered')
+              : theirCard || !byCard ? (mode === 'random' ? 'stakes the same' : foe ? `puts in ${sol(amount)}${oppUser ? `, rating ${oppUser.rating}` : ''}` : 'pick one below')
+              : foe ? 'puts in nothing' : 'pick one below'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="lb-cols">
+        <div className="lb-form">
+          {wonder ? (
+            wonderState?.status === 'queued' ? <p className="lb-say">Your card is in escrow. The moment another trainer puts one in, the two swap and theirs arrives in your wallet.</p>
+              : wonderState?.status === 'matched' ? <p className="lb-say">The trade is done. <Link href="/collection">See your new card</Link></p>
+              : <div className="field"><label>The card you give away</label><CardPicker cards={playableCards} value={wonderCard} onPick={onWonderCard} label="The card you give away" /></div>
+          ) : (
             <>
-              <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
-                Challenge a specific trainer and negotiate stakes. Both must accept before the battle locks.
-              </p>
-              <OpponentPicker
-                selectedPubkey={oppKey}
-                selectedName={oppName}
-                onSelect={(pk, name) => { onOppKey(pk); onOppName(name); }}
-                onClear={() => { onOppKey(''); onOppName(null); }}
-              />
+              {mode === 'specific' && !nego && (
+                <OpponentPicker selectedPubkey={oppKey} selectedName={oppName} onSelect={(pk, name) => { onOppKey(pk); onOppName(name); }} onClear={() => { onOppKey(''); onOppName(null); }} />
+              )}
+              {nego ? (
+                <>
+                  <p className="lb-say">
+                    {byCard ? (theirCard ? <>{foe} puts up a card. Win, and it moves to your wallet. <a href={`https://explorer.solana.com/address/${nego.wager.assetId}?cluster=devnet`} target="_blank" rel="noopener noreferrer">See which card it is</a></> : 'Your card is at stake. Lose, and it goes to their wallet.')
+                      : `Both of you put in ${sol(amount)}. The winner gets the pot, less the fee.`}
+                  </p>
+                  <details className="lb-counter">
+                    <summary className="btn">Offer different terms</summary>
+                    {stake}
+                    <button type="button" className="btn accent" onClick={onCounter} disabled={wkind === 'card' ? !wcard : !(wamount > 0)}>Send new terms</button>
+                  </details>
+                </>
+              ) : stake}
             </>
           )}
-          {wmode === 'wonder' && (
-            <div className="stack" style={{ gap: 12 }}>
-              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                Send one of your cards into the void. It goes to escrow, and you get a{' '}
-                <strong>random card from another trainer</strong> the moment one is queued. No take-backs after the swap.
-              </p>
-              {wonderState?.status === 'queued' ? (
-                <>
-                  <div className="callout">
-                    <span className="spinner" style={{ marginRight: 8 }} />
-                    Your card is in escrow, waiting for another trainer to join the Wonder Trade…
-                  </div>
-                  <button type="button" className="btn secondary" onClick={onWonderLeave}>
-                    Leave queue (card is returned)
-                  </button>
-                </>
-              ) : wonderState?.status === 'matched' ? (
-                <div className="callout accent">
-                  <strong>Wonder Trade complete.</strong> You received a new card.{' '}
-                  <Link href="/collection">See it in your collection</Link>.
-                </div>
-              ) : (
-                <>
-                  <div className="field">
-                    <label>Pick the card to trade away</label>
-                    {playableCards.length === 0 ? (
-                      <span className="muted" style={{ fontSize: 13 }}>
-                        No cards yet. <Link href="/add-card">Add one</Link>.
-                      </span>
-                    ) : (
-                      <div className="mini-cards">
-                        {playableCards.map((c) => (
-                          <button
-                            key={c.assetId}
-                            type="button"
-                            className={`mini-card ${wonderCard === c.assetId ? 'on' : ''}`}
-                            onClick={() => onWonderCard(c.assetId)}
-                            title={c.cardName}
-                          >
-                            {iconSprite(c.speciesId!) && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={iconSprite(c.speciesId!)} alt={c.speciesId!} style={{ imageRendering: 'pixelated' }} />
-                            )}
-                            <span>{c.speciesId}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn accent block"
-                    onClick={onWonderJoin}
-                    disabled={!wonderCard || wonderBusy}
-                  >
-                    {wonderBusy ? 'Depositing…' : 'Deposit card & join Wonder Trade'}
-                  </button>
-                  {wonderState?.status === 'refunded' && (
-                    <span className="muted" style={{ fontSize: 12 }}>Your card was returned to your wallet.</span>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
-          {wmode !== 'wonder' && (<>
-          {wmode === 'specific' && (
-            <div className="field">
-              <label>Stake</label>
-              <div className="wager-kinds wager-kinds-two">
-                <button type="button" className={`wager-opt ${wkind === 'crypto' ? 'on' : ''}`} onClick={() => onWkind('crypto')}>
-                  <span className="coin" style={{ width: 22, height: 22 }} />
-                  SOL
-                </button>
-                <button type="button" className={`wager-opt ${wkind === 'card' ? 'on' : ''}`} onClick={() => onWkind('card')}>
-                  <Icon name="cards" size={22} />
-                  Stake card
-                </button>
-              </div>
-            </div>
-          )}
-
-          {wkind === 'crypto' && (
-            <div className="field">
-              <label htmlFor="amt">{wmode === 'random' ? 'Stake (SOL)' : 'Amount (SOL)'}</label>
-              <input
-                id="amt"
-                className="input"
-                type="number"
-                min={0.001}
-                step={0.01}
-                value={wamount}
-                onChange={(e) => onWamount(Number(e.target.value))}
-              />
-              <div className="stake-quick">
-                {[0.01, 0.05, 0.1, 0.5].map((n) => (
-                  <button key={n} type="button" className={`btn${wamount === n ? ' accent' : ''}`} aria-pressed={wamount === n} onClick={() => onWamount(n)}>{n}</button>
-                ))}
-              </div>
-              <span className="muted" style={{ fontSize: 12 }}>
-                Both players stake {wamount} SOL to escrow before the battle. Winner takes the pot minus 2.5%.
-                {wmode === 'random' && ' To stake a card, challenge a trainer.'}
-              </span>
-            </div>
-          )}
-
-          {wkind === 'card' && (
-            <div className="field">
-              <label>Pick a card to stake (you battle with it too)</label>
-              {playableCards.length === 0 ? (
-                <span className="muted" style={{ fontSize: 13 }}>
-                  No playable cards yet. <Link href="/add-card">Add one</Link>.
-                </span>
-              ) : (
-                <div className="mini-cards">
-                  {playableCards.map((c) => (
-                    <button
-                      key={c.assetId}
-                      type="button"
-                      className={`mini-card ${wcard === c.assetId ? 'on' : ''}`}
-                      onClick={() => onWcard(c.assetId)}
-                      title={c.cardName}
-                    >
-                      {iconSprite(c.speciesId!) && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={iconSprite(c.speciesId!)} alt={c.speciesId!} style={{ imageRendering: 'pixelated' }} />
-                      )}
-                      <span>{c.speciesId}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {wmode === 'random' ? (
-            searching ? (
-              <div className="row">
-                <button type="button" className="btn danger" onClick={onCancelSearch}>Cancel search</button>
-                <span className="badge"><span className="spinner" style={{ marginRight: 6 }} />Searching for an equal staker…</span>
-              </div>
-            ) : (
-              <button type="button" className="btn accent block glow" onClick={onFindWagerMatch} disabled={wamount <= 0}>
-                <Icon name="sword" size={16} /> Find wager match
-              </button>
-            )
-          ) : (
-            !nego && (
-              <button
-                type="button"
-                className="btn accent block"
-                onClick={onSendChallenge}
-                disabled={!wagerReady || busy}
-              >
-                {busy ? 'Sending…' : 'Send challenge'}
-              </button>
-            )
-          )}
-          </>)}
-
-          {(nego || (wmode === 'specific' && oppKey)) && (
-            <VsPanel me={me} opp={oppUser} oppFallbackKey={oppKey} oppFallbackName={oppName} />
-          )}
-
-          {nego && (
-            <div className="game-panel stack" style={{ gap: 12, background: 'var(--panel-2)' }}>
-              <div className="row between">
-                <strong>Negotiation</strong>
-                <span className="badge accent">{nego.status}</span>
-              </div>
-              <div className="row" style={{ gap: 8 }}>
-                <span className="muted" style={{ fontSize: 13 }}>On the line:</span>
-                <WagerChip w={nego.wager} assets={assets} onChain currency="SOL" />
-              </div>
-              {nego.wager.type === 'crypto' && (
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Each player stakes {formatCryptoWager(nego.wager.amount ?? 0, true, 'SOL')} to escrow before the battle starts.
-                </span>
-              )}
-              <div className="nego-accept">
-                <span className="accept-side">
-                  <span className={`accept-dot ${myAccepted ? 'yes' : ''}`} /> You {myAccepted ? 'accepted' : '—'}
-                </span>
-                <span className="accept-side">
-                  <span className={`accept-dot ${oppAccepted ? 'yes' : ''}`} /> Opponent {oppAccepted ? 'accepted' : '—'}
-                </span>
-              </div>
-              {nego.status !== 'REJECTED' && nego.status !== 'EXPIRED' && (
-                <div className="row">
-                  <button type="button" className="btn accent" onClick={onAccept} disabled={myAccepted}>
-                    {myAccepted ? 'Accepted' : 'Accept terms'}
-                  </button>
-                  <button type="button" className="btn secondary" onClick={onCounter}>Counter with current stake</button>
-                  <button type="button" className="btn ghost" onClick={onReject}>Reject</button>
-                </div>
-              )}
-              <span className="muted" style={{ fontSize: 12 }}>
-                Change the stake above, then <strong>Counter</strong> to send new terms. When both accept, the battle starts automatically.
-              </span>
-            </div>
-          )}
         </div>
-      </div>
 
-      <WagerBanner />
+        <aside className="lb-ticket">
+          {wonder ? (
+            <>
+              <dl>
+                <div><dt>You get</dt><dd>A random card</dd></div>
+                <div><dt>Our fee</dt><dd>None</dd></div>
+                <div><dt>Nobody comes</dt><dd>Leave, and it’s returned</dd></div>
+              </dl>
+              {wonderState?.status === 'queued'
+                ? <button type="button" className="btn xl block" onClick={onWonderLeave}>Take my card back</button>
+                : <button type="button" className="btn accent xl block" onClick={onWonderJoin} disabled={!wonderCard || wonderBusy}>{wonderBusy ? 'Putting it in escrow…' : 'Put it in escrow'}</button>}
+              <p className="fine muted">A swap can’t be undone. {wonderState?.status === 'refunded' && 'Your last card was returned to your wallet.'}</p>
+            </>
+          ) : (
+            <>
+              <dl>
+                {byCard ? (
+                  <>
+                    <div><dt>If you win</dt><dd>{theirCard ? 'The card is yours' : 'You keep your card'}</dd></div>
+                    <div><dt>If they win</dt><dd>{theirCard ? 'They keep it' : 'They get your card'}</dd></div>
+                    <div><dt>Our fee</dt><dd>None</dd></div>
+                  </>
+                ) : (
+                  <>
+                    <div><dt>The winner gets</dt><dd><Num value={pay.winner} digits={5} /> SOL</dd></div>
+                    <div><dt>Our fee, 2.5%</dt><dd><Num value={pay.fee} digits={5} /> SOL</dd></div>
+                    <div><dt>A tie</dt><dd>Stakes go back</dd></div>
+                  </>
+                )}
+              </dl>
+              {nego ? (
+                nego.status === 'REJECTED' || nego.status === 'EXPIRED' ? null : (
+                  <>
+                    <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted}>{myAccepted ? 'Waiting for their answer' : 'Accept and battle'}</button>
+                    <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
+                  </>
+                )
+              ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
+                : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={!(wamount > 0) || tooMuch}>Find a match</button>
+                : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}
+              <p className="fine muted">
+                {nego ? 'When you have both accepted, your wallet asks for the stake and the battle starts.'
+                  : mode === 'random' ? 'Your wallet asks for the stake once someone is found. Cards can be staked in a challenge.'
+                  : 'They need this page open and a saved team to answer you.'}
+              </p>
+            </>
+          )}
+          {status !== 'Ready' && status !== 'Connected to battle server' && <p className="lb-status" role="status">{status}</p>}
+        </aside>
+      </div>
     </div>
   );
 }

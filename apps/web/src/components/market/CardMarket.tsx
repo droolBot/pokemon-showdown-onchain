@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Transaction, type Connection } from '@solana/web3.js';
 import { apiClient, type MarketSale, type Offer, type PlayerListing } from '@/lib/api';
 import { LAMPORTS, MARKET_FEE_BPS, MAX_LIST_LAMPORTS, MIN_LIST_LAMPORTS, printPriceLamports, splitSale } from '@/lib/market/devnetOffers';
-import { Panel } from '@/components/ui';
+import { Search } from 'lucide-react';
+import { Scan } from '@/components/Scan';
+import { cardTitle } from '@/lib/cardLook';
 import type { Receipt } from '@/components/market/PurchaseReceipt';
+import './market.css';
 
 /**
  * Wait for a signature to reach confirmed/finalized by polling status ourselves.
@@ -34,15 +38,21 @@ export async function waitForConfirmation(connection: Connection, signature: str
 const sol = (lamports: number) => Math.round((lamports / 1e9) * 1000) / 1000;
 const short = (pk: string) => `${pk.slice(0, 4)}…${pk.slice(-4)}`;
 const txUrl = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
+const ago = (at?: string) => {
+  const m = at ? Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60_000)) : NaN;
+  return Number.isNaN(m) ? '' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+/** Names to start from. */
+const TRY = ['Charizard', 'Pikachu', 'Gengar', 'Umbreon', 'Mew', 'Rayquaza'];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Toast = { kind: 'good' | 'bad'; text: string };
 
 /**
  * The devnet card market: search ANY Pokémon card, buy a player's listing or a
  * fresh house print (payment + card in one transaction), manage your listings,
- * and see recent sales. Test SOL and test cards only.
+ * and see recent sales. Test SOL and test cards only. `children` is the rest of the shelf.
  */
-export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void; onBought: (r: Receipt) => void }) {
+export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast) => void; onBought: (r: Receipt) => void; children?: ReactNode }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const [q, setQ] = useState('');
@@ -52,16 +62,19 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
+  const asked = useRef(''); // the latest search: an answer to an older one is dropped
   const search = useCallback((term: string) => {
+    asked.current = term;
     setLoading(true);
     apiClient
       .marketOffers(term)
       .then((r) => {
+        if (asked.current !== term) return;
         setOffers(r.offers);
         setSales(r.sales);
       })
       .catch((e) => onToast({ kind: 'bad', text: e instanceof Error ? e.message : 'Search failed' }))
-      .finally(() => setLoading(false));
+      .finally(() => { if (asked.current === term) setLoading(false); });
   }, [onToast]);
   const loadMine = useCallback(() => {
     apiClient.myListings().then((r) => setMine(r.listings)).catch(() => {});
@@ -72,6 +85,8 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
     if (fromUrl) setQ(fromUrl.slice(0, 40));
   }, []);
   useEffect(() => {
+    asked.current = q;
+    setLoading(true); // from the first letter on, so “no card” only shows after an answer
     const t = setTimeout(() => search(q), 350);
     return () => clearTimeout(t);
   }, [q, search]);
@@ -100,7 +115,7 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
       }
       window.dispatchEvent(new Event('balance-refresh'));
       window.dispatchEvent(new Event('das-settings-changed'));
-      onToast({ kind: 'good', text: `Bought ${o.name}! It's in your collection.` });
+      onToast({ kind: 'good', text: `Bought ${o.name}. It's in your collection.` });
       onBought({ name: o.name, image: o.image, priceSol: o.priceLamports / 1e9, signature: sig, assetId });
       search(q);
     } catch (e) {
@@ -134,100 +149,90 @@ export function CardMarket({ onToast, onBought }: { onToast: (t: Toast) => void;
     }
   };
 
+  const searching = q.trim().length > 1;
   return (
-    <section className="cm">
-      <div className="cm-head">
-        <div>
-          <h2>Every Pokémon card</h2>
-          <p className="muted fine">
-            Search any card. Player listings come first; if nobody is selling, the house prints a fresh devnet copy for you.
-            Sell your own from the <a href="/collection">collection</a> page (2% market fee).
-          </p>
+    <div className="mk">
+      <div className="mk-main">
+        <div className="mk-find">
+          <label className="search">
+            <Search size={20} aria-hidden />
+            <input className="input" type="search" enterKeyHint="search" placeholder="Search any Pokémon card" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cards" />
+          </label>
+          <div className="picks">{TRY.map((t) => <button key={t} type="button" aria-pressed={q === t} onClick={() => setQ(q === t ? '' : t)}>{t}</button>)}</div>
         </div>
-        <input
-          className="input cm-search"
-          type="search"
-          placeholder="Search a card: Charizard, Mew…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Search cards"
-        />
+
+        {(searching || offers.length > 0) && (
+          <section>
+            <header className="mk-h"><h2>{searching ? `“${q.trim()}”` : 'For sale by players'}</h2>{searching && offers.length > 0 && <p className="muted">Nobody selling one? The house prints a new copy for you.</p>}</header>
+            {loading && offers.length === 0 ? (
+              <div className="tiles" aria-hidden>{Array.from({ length: 4 }, (_, i) => <span key={i} className="mk-wait skeleton" />)}</div>
+            ) : offers.length === 0 ? (
+              <p className="muted">No card by that name just now. Check the spelling, or try again in a minute: the card database is sometimes slow.</p>
+            ) : (
+              <div className="tiles" aria-busy={loading}>
+                {offers.map((o, i) => {
+                  const own = o.kind === 'player' && o.seller === publicKey?.toBase58();
+                  const wait = busy === o.kind + o.ref;
+                  return (
+                    <article className="tile" key={o.kind + o.ref}>
+                      <Scan url={o.image} alt={o.name} loading={i < 4 ? 'eager' : 'lazy'} />
+                      <div>
+                        <strong className="tile-name" title={o.name}>{cardTitle(o.name)}</strong>
+                        <span className="tile-sub">{o.kind === 'player' ? <span>From {own ? 'you' : o.seller ? short(o.seller) : 'a player'}</span> : <span>New print</span>}{o.rarity && <span>{o.rarity}</span>}</span>
+                      </div>
+                      <div className="tile-foot">
+                        <span className="price">{sol(o.priceLamports)} <small>SOL</small></span>
+                        <button type="button" className="btn sm" disabled={wait || own} onClick={() => void buy(o)}>{wait ? 'In your wallet…' : own ? 'Yours' : 'Buy'}</button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+        {children}
       </div>
 
-      {mine.length > 0 && (
-        <Panel className="cm-list">
-          <strong>My listings</strong>
-          {mine.map((l) => (
-            <div className="cm-row" key={l.id}>
-              <span className="cm-row-name">{l.name}</span>
-              <span>{sol(l.priceLamports)} ◎</span>
-              <span className="muted">{l.status === 'pending' ? 'waiting for the card to reach escrow' : 'listed'}</span>
-              <span className="cm-row-actions">
-                {l.status === 'pending' && (
-                  <button className="btn secondary sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'activate')}>Check</button>
-                )}
-                <button className="btn secondary sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'cancel')}>
-                  {busy === 'l' + l.id ? '…' : 'Cancel'}
-                </button>
-              </span>
-            </div>
-          ))}
-        </Panel>
-      )}
-
-      {loading && offers.length === 0 ? (
-        <div className="market-grid skeleton-grid" aria-hidden>
-          {Array.from({ length: 4 }, (_, i) => <div key={i} className="market-card skeleton" style={{ minHeight: 280 }} />)}
-        </div>
-      ) : offers.length === 0 ? (
-        <p className="muted">{q.trim().length < 2 ? 'No player listings yet. Search a Pokémon to see every card.' : 'No cards found.'}</p>
-      ) : (
-        <div className="market-grid">
-          {offers.map((o, i) => (
-            <article className="market-card" key={o.kind + o.ref}>
-              <div className="market-img">
-                {o.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={o.image} alt={o.name} loading={i < 4 ? 'eager' : 'lazy'} style={{ width: '100%', maxWidth: 150, height: 'auto', objectFit: 'contain' }} />
-                ) : (
-                  <div className="unsup-fallback" aria-hidden>{(o.name[0] ?? '?').toUpperCase()}</div>
-                )}
-              </div>
-              <div className="market-body">
-                <strong className="market-name" title={o.name}>{o.name}</strong>
-                <span className="muted market-sub">
-                  <span className={`cm-tag ${o.kind}`}>{o.kind === 'player' ? 'Player' : 'House print'}</span>
-                  {o.kind === 'player' && o.seller ? <span>{short(o.seller)}</span> : o.rarity ? <span>{o.rarity}</span> : null}
-                </span>
-                <div className="market-price"><span className="price-sol">{sol(o.priceLamports)} ◎</span></div>
-                <button
-                  type="button"
-                  className="btn secondary sm block market-buy"
-                  disabled={busy === o.kind + o.ref || (o.kind === 'player' && o.seller === publicKey?.toBase58())}
-                  onClick={() => void buy(o)}
-                >
-                  {busy === o.kind + o.ref ? 'Confirm in wallet…' : o.kind === 'player' && o.seller === publicKey?.toBase58() ? 'Your listing' : 'Buy'}
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {sales.length > 0 && (
-        <Panel className="cm-list cm-sales">
-          <strong>Recent sales</strong>
-          {sales.map((s) => (
-            <div className="cm-row" key={s.signature}>
-              <span className="cm-row-name">{s.name}</span>
-              <span>{sol(s.lamports)} ◎</span>
-              <span className="muted">{s.kind === 'player' ? 'from a player' : 'new print'} to {short(s.buyer)}</span>
-              <a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer">View</a>
-            </div>
-          ))}
-        </Panel>
-      )}
-    </section>
+      <aside className="mk-side">
+        {mine.length > 0 && (
+          <section>
+            <header className="mk-h"><h2>You’re selling</h2></header>
+            <ul className="mk-rows">
+              {mine.map((l) => (
+                <li key={l.id}>
+                  <Scan url={l.image} alt="" />
+                  <span><b>{cardTitle(l.name)}</b><small>{l.status === 'pending' ? 'Waiting for the card to reach escrow' : `${sol(l.priceLamports)} SOL`}</small></span>
+                  <span className="mk-do">
+                    {l.status === 'pending' && <button className="btn sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'activate')}>Check</button>}
+                    <button className="btn sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'cancel')} aria-label={`Take ${l.name} off the market`}>{busy === 'l' + l.id ? '…' : 'Cancel'}</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {sales.length > 0 && (
+          <section>
+            <header className="mk-h"><h2>Recent sales</h2></header>
+            <ul className="mk-rows">
+              {sales.map((s) => (
+                <li key={s.signature}>
+                  <Scan url={s.image} alt="" />
+                  <span><a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer" title="See the transaction">{cardTitle(s.name)}</a><small>{s.kind === 'player' ? 'From a player' : 'New print'} to {s.buyer === publicKey?.toBase58() ? 'you' : short(s.buyer)}</small></span>
+                  <span><b>{sol(s.lamports)} SOL</b><small>{ago(s.at)}</small></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className="mk-sell">
+          <h2>Selling a card?</h2>
+          <p className="muted">Open it in your collection and press Sell. It waits in escrow until someone buys it, and you get the price less {MARKET_FEE_BPS / 100}%.</p>
+          <Link href="/collection" className="btn">Open your collection</Link>
+        </section>
+      </aside>
+    </div>
   );
 }
 

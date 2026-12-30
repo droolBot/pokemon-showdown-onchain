@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkline } from '@/components/Sparkline';
-import { PadFrame, fmtMoney as money, fmtPct, fmtQuote, shortKey } from '@/components/pad/PadChrome';
+import { Button, EmptyState } from '@/components/ui';
+import { Curve, PadFrame, Stat, fmtMoney as money, fmtPct, fmtQuote, shortKey } from '@/components/pad/PadChrome';
 import { QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Market = {
@@ -46,6 +48,7 @@ export function MarketsBoard() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const router = useRouter();
 
   useEffect(() => {
     let live = true;
@@ -103,65 +106,62 @@ export function MarketsBoard() {
       lede={`Coins launched against ${QUOTE_SYMBOL}. Search, sort, and see which curves are filling.`}
     >
       {board && board.configSet === false && (
-        <p className="ow-empty">
-          Launches aren&apos;t open yet — coins will show up here as soon as the first pool goes live.
+        <p className="alert">
+          Launches aren&apos;t open yet. Coins will show up here as soon as the first pool goes live.
         </p>
       )}
-      {board?.indexNote && <p className="ow-empty">{board.indexNote}</p>}
-      {err && <p className="ow-empty">{err}</p>}
+      {board?.indexNote && <p className="alert">{board.indexNote}</p>}
+      {err && <p className="alert danger" role="alert">{err}</p>}
 
-      <div className="pad-stats">
+      <div className="pad-figs">
         <Stat label="Markets" value={totals ? String(totals.count) : '—'} note={`${QUOTE_SYMBOL} pairs`} />
         <Stat label="24h volume" value={money(totals?.volume24hUsd, totals?.volume24hQuote)} note="From indexed trades" />
         <Stat label="Value locked" value={money(totals?.tvlUsd, totals?.tvlQuote)} note="Quote sitting in curves" />
         <Stat label="Fees on pools" value={fmtQuote(totals?.feesQuote)} note={`${QUOTE_SYMBOL}, unclaimed`} />
       </div>
 
-      <div className="pad-toolbar">
-        <div className="pad-tabs" role="tablist" aria-label="Filter markets">
+      <div className="pad-tools">
+        <div className="segmented" role="group" aria-label="Filter markets">
           {([
             ['all', 'All'],
             ['new', 'New'],
             ['graduating', 'Graduating'],
             ['graduated', 'Graduated'],
           ] as const).map(([id, label]) => (
-            <button key={id} type="button" className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setPage(0); }}>
+            <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => { setTab(id); setPage(0); }}>
               {label}
             </button>
           ))}
         </div>
-        <label className="pad-search">
-          <span className="sr-only">Search markets</span>
-          <input
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(0); }}
-            placeholder="Search name, ticker, or mint"
-          />
-        </label>
-        <label className="pad-sort">
-          <span className="sr-only">Sort markets</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="new">Newest</option>
-            <option value="volume">Highest volume</option>
-            <option value="mcap-desc">Highest market cap</option>
-            <option value="mcap-asc">Lowest market cap</option>
-            <option value="progress">Closest to migration</option>
-          </select>
-        </label>
+        <input
+          className="input"
+          type="search"
+          aria-label="Search markets"
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setPage(0); }}
+          placeholder="Search name, ticker, or mint"
+        />
+        <select className="select" aria-label="Sort markets" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <option value="new">Newest</option>
+          <option value="volume">Highest volume</option>
+          <option value="mcap-desc">Highest market cap</option>
+          <option value="mcap-asc">Lowest market cap</option>
+          <option value="progress">Closest to migration</option>
+        </select>
       </div>
 
-      {!board && !err && <p className="ow-empty">Loading markets…</p>}
+      {!board && !err && <div className="pad-wait" role="status" aria-label="Loading markets">{[0, 1, 2].map((i) => <i key={i} className="skeleton" />)}</div>}
       {board && rows.length === 0 && (
-        <p className="ow-empty">
-          {q ? 'No markets match that search.' : `No launches yet. Be the first to launch a coin against ${QUOTE_SYMBOL}.`}
-          {' '}
-          <Link href="/launch">Launch a coin</Link>
-        </p>
+        <EmptyState
+          title={q ? 'No markets match that search' : 'No launches yet'}
+          description={q ? undefined : `Be the first to launch a coin against ${QUOTE_SYMBOL}.`}
+          actions={<Button href="/launch">Launch a coin</Button>}
+        />
       )}
 
       {slice.length > 0 && (
-        <div className="pad-table-scroll">
-          <table className="pad-table">
+        <div className="pad-scroll">
+          <table className="pad-table pad-markets">
             <thead>
               <tr>
                 <th>Market</th>
@@ -176,13 +176,14 @@ export function MarketsBoard() {
               {slice.map((m) => {
                 const progress = m.migrated ? 1 : m.curveProgress ?? 0;
                 return (
-                  <tr key={m.mint}>
+                  <tr key={m.mint} onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) router.push(`/token/${m.mint}`); }}>
                     <td>
                       <Link href={`/token/${m.mint}`} className="pad-id">
-                        {m.image ? <img src={m.image} alt="" width={36} height={36} /> : <span className="pad-avatar">{m.symbol.slice(0, 2)}</span>}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {m.image ? <img src={m.image} alt="" width={44} height={44} /> : <span className="pad-avatar" aria-hidden>{m.symbol.slice(0, 2)}</span>}
                         <span>
                           <b>{m.symbol}</b>
-                          <small>{m.name} · {shortKey(m.mint)}</small>
+                          <small>{m.name} <span className="mono">{shortKey(m.mint)}</span></small>
                         </span>
                       </Link>
                     </td>
@@ -191,9 +192,7 @@ export function MarketsBoard() {
                     <td>{money(m.marketCapUsd, m.marketCapQuote)}</td>
                     <td>{money(m.volume24hUsd, m.volume24hQuote)}</td>
                     <td>
-                      <div className="pad-curve" title={m.migrated ? 'Graduated' : 'Bonding curve'}>
-                        <span style={{ width: `${Math.round(progress * 100)}%` }} />
-                      </div>
+                      <Curve filled={progress} label={m.migrated ? 'Graduated' : 'Bonding curve'} />
                       <small>{m.migrated ? 'Graduated' : fmtPct((m.curveProgress ?? 0) * 100).replace('+', '')}</small>
                     </td>
                   </tr>
@@ -204,31 +203,21 @@ export function MarketsBoard() {
         </div>
       )}
 
-      {rows.length > 0 && (
+      {rows.length > 10 && (
         <div className="pad-pager">
           <span>Showing {slice.length} of {rows.length}</span>
           <label>
             Rows
-            <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}>
+            <select className="select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}>
               <option value={10}>10</option>
               <option value={20}>20</option>
               <option value={50}>50</option>
             </select>
           </label>
-          <button type="button" className="ow-btn ow-btn-ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button>
-          <button type="button" className="ow-btn ow-btn-ghost" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <Button variant="secondary" type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+          <Button variant="secondary" type="button" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
         </div>
       )}
     </PadFrame>
-  );
-}
-
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="pad-stat">
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{note}</small>
-    </div>
   );
 }

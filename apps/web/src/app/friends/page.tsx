@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/components/Providers';
 import { apiClient, type FriendItem } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, SignInGate } from '@/components/ui';
+import { X } from 'lucide-react';
+import { PageShell, PageHero, Button, SignInGate } from '@/components/ui';
 import { UsernamePanel } from '@/components/social/UsernamePanel';
-import { Icon } from '@/components/Icon';
-import { trainerSprite } from '@/components/battle/VsOverlay';
+import '@/components/account.css';
 
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
@@ -31,8 +31,8 @@ export default function FriendsPage() {
     setBusy(true);
     setErr(null);
     try {
-      // accept either a wallet address or a @username
-      const input = value.startsWith('@') ? { username: value.slice(1) } : { pubkey: value };
+      // a username is at most 20 characters, a wallet address at least 32
+      const input = value.length > 24 ? { pubkey: value } : { username: value.replace(/^@/, '') };
       await apiClient.addFriend(input);
       setAddr('');
       load();
@@ -51,81 +51,45 @@ export default function FriendsPage() {
   if (!signedIn) {
     return (
       <PageShell>
-        <SignInGate title="Friends"
-        host="celio" text="Sign in to add trainers by name and challenge them." />
+        <SignInGate title="Friends" text="Sign in to add trainers by name and challenge them." />
       </PageShell>
     );
   }
 
   return (
     <PageShell>
-      <PageHero
-        title="Friends"
-        host="celio"
-        subtitle="Add trainers by username or wallet address, then challenge them from your list."
-      />
+      <PageHero title="Friends" subtitle="The trainers you battle often. Challenge one and they get your terms right away." />
 
-      <div className="page-cols fr">
-      <div className="stack">
-      <UsernamePanel />
+      <div className="fr">
+        <section aria-busy={!loaded}>
+          <form className="fr-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+            <input className="input" placeholder="Username or wallet address" value={addr} onChange={(e) => setAddr(e.target.value)} aria-label="Add a friend by username or wallet address" autoCapitalize="none" autoComplete="off" spellCheck={false} />
+            <Button type="submit" disabled={busy || addr.trim().length < 2}>{busy ? 'Adding…' : 'Add friend'}</Button>
+          </form>
+          {err && <p className="down fine" role="alert">{err}</p>}
 
-      <Panel variant="game" pad="lg" className="stack">
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>Add a friend</h3>
-          <p className="muted fine" style={{ margin: 0, fontSize: 14 }}>
-            Their @username, or their wallet address if they haven&apos;t picked a name.
-          </p>
-        </div>
-        <div className="field">
-          <label htmlFor="addfriend">Wallet address or @username</label>
-          <div className="row" style={{ gap: 8 }}>
-            <input
-              id="addfriend"
-              className="input"
-              placeholder="@username or address"
-              value={addr}
-              onChange={(e) => setAddr(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void add()}
-            />
-            <Button variant="accent" onClick={() => void add()} disabled={busy || addr.trim().length < 2}>
-              {busy ? 'Adding…' : 'Add friend'}
-            </Button>
-          </div>
-          {err && <span className="muted" style={{ fontSize: 12, color: 'var(--danger)' }}>{err}</span>}
-        </div>
-      </Panel>
-      </div>
-
-      <Panel variant="game" pad="lg" className="stack">
-        <div className="row between">
-          <h3 style={{ margin: 0 }}>Your friends</h3>
-          <span className="badge">{friends.length}</span>
-        </div>
-        {!loaded ? (
-          <p className="muted"><span className="spinner" /> Loading…</p>
-        ) : friends.length === 0 ? (
-          <p className="muted" style={{ fontSize: 14 }}>No friends yet. Add a trainer by their username or wallet address.</p>
-        ) : (
-          <div className="stack" style={{ gap: 10 }}>
-            {friends.map((f) => (
-              <div className="friend-row" key={f.pubkey}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="friend-sprite" src={trainerSprite(f.pubkey) ?? ''} alt="" />
-                <span className="friend-meta">
-                  <span className="friend-name">{f.username ? `@${f.username}` : 'Unnamed trainer'}</span>
-                  <span className="friend-addr">{short(f.pubkey)}, rating {f.rating}</span>
-                </span>
-                <Link href={`/battle?opp=${encodeURIComponent(f.pubkey)}${f.username ? `&name=${encodeURIComponent(f.username)}` : ''}`} className="btn accent sm">
-                  <Icon name="sword" size={14} /> Battle
-                </Link>
-                <button type="button" className="btn ghost sm" onClick={() => void remove(f.pubkey)} aria-label="Remove friend">
-                  <Icon name="trash" size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Panel>
+          {!loaded ? (
+            <ul className="fr-list" aria-hidden>{[0, 1, 2].map((i) => <li key={i}><span className="skeleton fr-wait" /></li>)}</ul>
+          ) : friends.length === 0 ? (
+            <p className="fr-none">No friends yet. Ask a trainer for their username, then add them here.</p>
+          ) : (
+            <ul className="fr-list">
+              {friends.map((f) => {
+                const name = f.username ?? short(f.pubkey);
+                return (
+                  <li key={f.pubkey}>
+                    <span className="avatar" aria-hidden>{(f.username ?? '?')[0]!.toUpperCase()}</span>
+                    <span className="fr-who"><b>{name}</b><span>{f.username ? short(f.pubkey) : 'No username yet'}</span></span>
+                    <span className="fr-elo"><b>{f.rating}</b><span>rating</span></span>
+                    <Link href={`/battle?opp=${encodeURIComponent(f.pubkey)}${f.username ? `&name=${encodeURIComponent(f.username)}` : ''}`} className="btn">Challenge</Link>
+                    <button type="button" className="fr-x" onClick={() => void remove(f.pubkey)} aria-label={`Remove ${name}`} title="Remove"><X size={18} aria-hidden /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        <aside><UsernamePanel /></aside>
       </div>
     </PageShell>
   );

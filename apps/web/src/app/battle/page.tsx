@@ -8,10 +8,12 @@ import type { ClientToServerEvents, ServerToClientEvents, Negotiation, WagerTerm
 import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
 import { useSession } from '@/components/Providers';
+import { payout } from '@/lib/payout';
 import { useBattlePlayer } from '@/lib/useBattlePlayer';
+import { useLeaveQuestion } from '@/lib/useLeaveQuestion';
 import { BattleLobby } from '@/components/battle/BattleLobby';
-import { VsOverlay, trainerSprite } from '@/components/battle/VsOverlay';
-import { BattleScreen, placeOf } from '@/components/battle/BattleScreen';
+import { VsOverlay } from '@/components/battle/VsOverlay';
+import { BattleScreen } from '@/components/battle/BattleScreen';
 import { formatCryptoWager, short } from '@/components/battle/shared';
 import { PageShell, SignInGate } from '@/components/ui';
 
@@ -32,11 +34,11 @@ export default function BattlePage() {
   connRef.current = connection;
 
   // ---- battle playback ----
-  // messages name the other trainer the way the games do: BLUE sent out MEWTWO!
+  // messages name the other trainer: blue sent out Mewtwo!
   const foeLabel = useRef<string | null>(null);
-  const { feed, side, reset, ...playback } = useBattlePlayer((text, f, me) =>
-    foeLabel.current ? text.replace(short(f.names[me === 'p1' ? 'p2' : 'p1']), foeLabel.current.toUpperCase()) : text);
-  const { field, myId, log: logLines } = playback;
+  const { feed, side, reset, typing: _typing, ...playback } = useBattlePlayer((text, f, me) =>
+    foeLabel.current ? text.replace(short(f.names[me === 'p1' ? 'p2' : 'p1']), foeLabel.current) : text);
+  const { field, myId } = playback;
   const [request, setRequest] = useState<any | null>(null);
 
   const [status, setStatus] = useState('Ready');
@@ -61,6 +63,8 @@ export default function BattlePage() {
   const [activeWager, setActiveWager] = useState<WagerTerms>({ type: 'crypto', amount: 50_000_000 });
   const [busy, setBusy] = useState(false);
   const [battleWsUrl, setBattleWsUrl] = useState<string | null>(null);
+
+  useLeaveQuestion(playing && !ended, 'Leave this battle? If you aren’t back within 30 seconds, you lose it.');
 
   // True only after the client has mounted (see the signed-out gate below).
   const [hydrated, setHydrated] = useState(false);
@@ -384,7 +388,7 @@ export default function BattlePage() {
 
   async function findWagerMatch() {
     const socket = socketRef.current;
-    if (!socket) { setStatus('Reconnecting…'); return; }
+    if (!socket?.connected) { setStatus("Can't reach the battle server. Try again in a minute."); return; }
     const team = await apiClient.getTeam();
     if (team.assetIds.length === 0) { setStatus('Build a team first (Team tab)'); return; }
     const wager = buildWager();
@@ -476,7 +480,7 @@ export default function BattlePage() {
   if (!signedIn || !hydrated) {
     return (
       <PageShell>
-        <SignInGate title="Arena" host="leaguestaff" text="Sign in to stake SOL or a card against another trainer." />
+        <SignInGate title="Battle" text="Sign in to stake SOL or a card against another trainer." />
       </PageShell>
     );
   }
@@ -488,14 +492,10 @@ export default function BattlePage() {
   const oppAccepted = nego ? (iAmChallenger.current ? nego.challengeeAccepted : nego.challengerAccepted) : false;
   const incomingChallenge = !!nego && !iAmChallenger.current;
 
-  // Full-screen VS visuals: matchmaking radar while searching, clash splash on lock.
-  const stakeLabel =
-    activeWager.type === 'crypto' && (activeWager.amount ?? 0) > 0
-      ? `${(activeWager.amount ?? 0) / 1_000_000_000} SOL each is at stake.`
-      : activeWager.type === 'card'
-        ? 'A card is at stake.'
-        : 'FRIENDLY MATCH';
-  const searchStake = wkind === 'crypto' ? `You stake ${wamount} SOL.` : 'You stake a card.';
+  // what is staked, as said on the way in, during the battle and after it
+  const lamports = activeWager.type === 'crypto' ? activeWager.amount ?? 0 : 0;
+  const stake = lamports > 0 ? formatCryptoWager(lamports, true) : null;
+  const pot = lamports > 0 ? formatCryptoWager(lamports * 2, true) : activeWager.type === 'card' ? 'One card' : null;
   const vsOverlay = (
     <>
       {searching && !playing && (
@@ -505,7 +505,8 @@ export default function BattlePage() {
           mePubkey={pubkey}
           oppName={null}
           oppPubkey={null}
-          stake={searchStake}
+          stake={`${wamount} SOL`}
+          pot={null}
           onCancel={cancelSearch}
         />
       )}
@@ -516,7 +517,8 @@ export default function BattlePage() {
           mePubkey={pubkey}
           oppName={oppUser?.username ?? oppDisplayName}
           oppPubkey={oppKey || oppName}
-          stake={stakeLabel}
+          stake={stake}
+          pot={pot}
         />
       )}
     </>
@@ -530,8 +532,6 @@ export default function BattlePage() {
         <BattleLobby
           pubkey={pubkey}
           status={status}
-          searching={searching}
-          onCancelSearch={cancelSearch}
           oppKey={oppKey}
           onOppKey={setOppKey}
           oppName={oppDisplayName}
@@ -577,41 +577,25 @@ export default function BattlePage() {
   // ---------- BATTLE ----------
   const foe = foeLabel.current ?? (oppName ? short(oppName) : 'your opponent');
   const iWon = !!ended?.winner && ended.winner === field.names[myId];
-  const stake = activeWager.type === 'crypto' ? formatCryptoWager(activeWager.amount ?? 0, true) : null;
   const result = ended && {
     won: ended.winner ? iWon : null,
     record: ended.record,
     lines: [
-      !ended.winner ? 'It’s a draw!' : iWon ? `You defeated ${foe.toUpperCase()}!` : `You have no Pokémon left. ${foe.toUpperCase()} wins!`,
-      ...(activeWager.type === 'none' || !ended.winner ? [] : stake
-        ? [iWon ? `You got ${stake} for winning, minus the fee.` : `You paid out ${stake}.`]
+      !ended.winner ? 'It’s a tie' : iWon ? `You beat ${foe}` : `${foe} wins`,
+      ...(!pot ? [] : !ended.winner ? ['Both stakes go back.'] : stake
+        ? [iWon ? `You get ${formatCryptoWager(payout(lamports / 1e9).winner * 1e9, true)}: both stakes, less the fee.` : `Your ${stake} went to the winner.`]
         : [iWon ? 'The staked card is yours.' : 'The staked card goes to the winner.']),
     ],
   };
   return (
     <PageShell>
       {vsOverlay}
-      <div className="bs-wrap">
+      <div className="bs-live">
         <BattleScreen
-          {...playback} secs={request ? secs : null}
-          place={placeOf(roomId ?? ended?.roomId ?? null)} foeSprite={trainerSprite(oppKey || oppName)} request={request}
+          {...playback} secs={request && !ended ? secs : null} names={{ me: me?.username ?? 'You', foe }} pot={pot ?? undefined} request={request}
           waitText={request?.wait || (field.turn > 0 && !request) ? 'Waiting for your opponent…' : status} result={result}
           onChoose={choose} onLeave={leaveBattle}
         />
-        <aside className="bs-side">
-          <div className="bs-vs">
-            <strong>{me?.username ?? 'You'}</strong><span>vs</span><strong>{foe}</strong>
-            <dl>
-              {activeWager.type !== 'none' && <div><dt>Stake</dt><dd>{stake ?? 'A card'}</dd></div>}
-              <div><dt>Turn</dt><dd>{field.turn || '-'}</dd></div>
-              <div><dt>Time</dt><dd className={secs != null && secs <= 10 ? 'is-low' : undefined}>{secs == null || ended ? '-' : `${secs} s`}</dd></div>
-            </dl>
-          </div>
-          <div className="bs-history">
-            <h2>Battle log</h2>
-            <div>{[...logLines].reverse().map((l, i) => <p key={logLines.length - i}>{l}</p>)}</div>
-          </div>
-        </aside>
       </div>
     </PageShell>
   );

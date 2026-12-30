@@ -1,0 +1,59 @@
+/* Buying and selling cards: the market page, and Sell on a card in the collection. */
+.cm-sell { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.cm-sell label { position: relative; }
+.cm-sell label > :last-child { position: absolute; right: 13px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.cm-sell .input { padding-right: 52px; font-weight: 600; }
+.cm-sell p { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+.cm-sell .cm-sell-err { color: var(--down); }
+
+/* ---------- the market: cards on the left, what sold on the right ---------- */
+.mk { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 40px 48px; align-items: start; }
+.mk-main { display: grid; gap: 40px; min-width: 0; }
+.mk-note { margin-bottom: 20px; }
+.mk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 18px; }
+.mk-h h2 { overflow-wrap: anywhere; }
+.mk-main .tiles { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); }
+.mk-wait { aspect-ratio: 0.54; }
+.mk .tile:hover .btn:not(:disabled) { color: #0a0a0b; background: var(--ink); border-color: var(--ink); }
+
+.mk-side { display: grid; gap: 40px; }
+.mk-side h2 { font-size: 20px; }
+.mk-rows { margin: 0; padding: 0; list-style: none; }
+.mk-rows li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.mk-rows .scan, .mk-rows .scan-none { border-radius: 3px; padding: 0; font-size: 0; }
+.mk-rows :is(b, a) { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-rows li a { text-decoration: none; } .mk-rows li a:hover { text-decoration: underline; }
+.mk-rows small { display: block; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.mk-rows li > :last-child { text-align: right; white-space: nowrap; }
+.mk-do { display: flex; gap: 6px; }
+.mk-sell p { margin: 8px 0 14px; }
+.is-cut > :nth-child(n + 13) { display: none; }
+.mk-more { margin-top: 14px; }
+
+@media (max-width: 1040px) { .mk { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .mk-main { gap: 30px; }
+  .mk-find { display: contents; }
+  .mk .picks { margin-top: -18px; }
+  .mk-main .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- add a card: the one you picked, large, and its grade ---------- */
+.ac { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 460px); align-items: center; gap: 36px clamp(36px, 6vw, 88px); }
+.ac > .scan { box-shadow: var(--shade); animation: rc-card 0.62s var(--ease) both; }
+.ac-form { display: grid; gap: 22px; }
+.ac-form h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.02; }
+.ac-form h2 + p { margin-top: 8px; }
+.ac-form .segmented { grid-auto-columns: auto; }
+.ac-grade { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 10px; }
+.ac-grade b { font: 620 30px/1 var(--font); font-stretch: 110%; color: var(--ink); }
+.ac-grade input { grid-column: 1 / -1; width: 100%; }
+.ac-found { margin-top: 28px; }
+.ac-mine { margin-top: 64px; }
+.ac-mine h2 { margin-bottom: 18px; }
+@media (max-width: 760px) {
+  .ac { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ac > .scan { width: 44%; margin: 0 auto; }
+  .page-shell:has(.ac) .page-hero p { display: none; }
+  .ac-form .btn { flex: 1; }
+}

@@ -6,8 +6,6 @@ export interface Prefs {
   cardCries: boolean;
   reduceMotion: boolean;
   battleSpeed: 'slow' | 'normal' | 'fast';
-  showSprites: boolean;
-  compactCards: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -15,8 +13,6 @@ export const DEFAULT_PREFS: Prefs = {
   cardCries: true,
   reduceMotion: false,
   battleSpeed: 'normal',
-  showSprites: true,
-  compactCards: false,
 };
 
 const KEY = 'pkx-prefs';

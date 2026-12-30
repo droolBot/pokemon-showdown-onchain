@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useNetwork, useSession } from '@/components/Providers';
 import { FaucetLink } from '@/components/FaucetLink';
 import { apiClient, type Account } from '@/lib/api';
-import { PageShell, PageHero, Panel, Button, SignInGate } from '@/components/ui';
+import { PageShell, Button, SignInGate } from '@/components/ui';
+import '@/components/account.css';
 import { CopyAddress } from '@/components/CopyAddress';
 
 /** Sign-up, after the first Privy sign-in: pick a username, confirm the email, then the dashboard. */
@@ -67,14 +68,17 @@ export default function WelcomePage() {
 
   return (
     <PageShell>
-      <div className="welcome-col">
-      <PageHero host="oak" title="Pick your trainer name" subtitle="It's how other trainers find you and challenge you." />
-      <Panel variant="game" pad="lg" className="stack" aria-busy={!loaded}>
+      <form className="welcome-col" aria-busy={!loaded} onSubmit={(e) => { e.preventDefault(); void finish(); }}>
+        <header>
+          <span className="avatar" aria-hidden>{username.trim()[0]?.toUpperCase() ?? ''}</span>
+          <h1>Pick your trainer name</h1>
+          <p className="muted">It’s how other trainers find you and challenge you.</p>
+        </header>
         <div className="field">
           <label htmlFor="w-uname">Username</label>
-          <input id="w-uname" className="input" placeholder="e.g. ash_ketchum" value={username} maxLength={20}
-            onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-          <span className="muted" style={{ fontSize: 12 }}>3–20 characters, start with a letter, letters/numbers/_ only.</span>
+          <input id="w-uname" className="input" placeholder="ash_ketchum" value={username} maxLength={20}
+            onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+          <span className="muted fine">3 to 20 letters, numbers or _, starting with a letter.</span>
         </div>
         <div className="field">
           <label htmlFor="w-dname">Display name <span className="muted">(optional)</span></label>
@@ -82,45 +86,45 @@ export default function WelcomePage() {
             onChange={(e) => setDisplayName(e.target.value)} autoComplete="nickname" />
         </div>
         <div className="field">
-          <label>Email</label>
+          <span className="set-name">Email</span>
           {email ? (
             <>
-              <label className="pref-row">
-                <span>Send my emails to <strong>{email}</strong></span>
-                <input type="checkbox" checked={confirmEmail} onChange={(e) => setConfirmEmail(e.target.checked)} />
-              </label>
-              {confirmEmail && (
-                <>
-                  <label className="pref-row">
-                    <span>Battle results</span>
-                    <input type="checkbox" checked={emailBattles} onChange={(e) => setEmailBattles(e.target.checked)} />
-                  </label>
-                  <label className="pref-row">
-                    <span>Payout receipts</span>
-                    <input type="checkbox" checked={emailPayouts} onChange={(e) => setEmailPayouts(e.target.checked)} />
-                  </label>
-                </>
-              )}
-              <span className="muted" style={{ fontSize: 12 }}>Verified when you signed in. Change these any time in Settings.</span>
+              <div>
+                <label className="pref-row">
+                  <span>Send my emails to <strong>{email}</strong></span>
+                  <input type="checkbox" checked={confirmEmail} onChange={(e) => setConfirmEmail(e.target.checked)} />
+                </label>
+                {confirmEmail && (
+                  <>
+                    <label className="pref-row">
+                      <span>Battle results</span>
+                      <input type="checkbox" checked={emailBattles} onChange={(e) => setEmailBattles(e.target.checked)} />
+                    </label>
+                    <label className="pref-row">
+                      <span>Payout receipts</span>
+                      <input type="checkbox" checked={emailPayouts} onChange={(e) => setEmailPayouts(e.target.checked)} />
+                    </label>
+                  </>
+                )}
+              </div>
+              <span className="muted fine">Verified when you signed in. Change these any time in Settings.</span>
             </>
           ) : (
-            <span className="muted" style={{ fontSize: 13 }}>
-              No email on this sign-in, so we won&apos;t send any. Sign in with email or Google to add one.
-            </span>
+            <span className="muted fine">No email on this sign-in, so we won’t send any. Sign in with email or Google to add one.</span>
           )}
         </div>
         {pubkey && (
-          <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-            Your Solana wallet: <CopyAddress address={pubkey} className="addr-chip" />
-            {network?.mode !== 'mainnet' && <><br /><FaucetLink address={pubkey} /></>}
-          </p>
+          <div className="field">
+            <span className="set-name">Your Solana wallet</span>
+            <CopyAddress address={pubkey} className="addr-chip" />
+            {network?.mode !== 'mainnet' && <p className="muted fine"><FaucetLink address={pubkey} /></p>}
+          </div>
         )}
-        {err && <div className="alert danger">{err}</div>}
-        <Button variant="accent" onClick={() => void finish()} disabled={!loaded || saving || username.trim().length < 3}>
+        {err && <p className="alert danger" role="alert">{err}</p>}
+        <Button type="submit" size="xl" disabled={!loaded || saving || username.trim().length < 3}>
           {saving ? 'Saving…' : 'Finish sign-up'}
         </Button>
-      </Panel>
-      </div>
+      </form>
     </PageShell>
   );
 }

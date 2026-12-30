@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PadFrame, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
+import { PadFrame, Stat, fmtQuote, fmtUsd } from '@/components/pad/PadChrome';
 import { PAD_ON_DEVNET, QUOTE_SYMBOL } from '@/lib/launch/cluster';
 
 type Board = {
@@ -23,10 +23,10 @@ export default function RewardsPage() {
       title="Trading fees"
       lede="Fees on this pad follow the shared PoolConfig. They are not a commodity payout."
     >
-      <div className="pad-stats">
-        <div className="pad-stat"><span>Unclaimed fees</span><strong>{fmtQuote(fees)}</strong><small>{QUOTE_SYMBOL} on pools</small></div>
-        {!PAD_ON_DEVNET && <div className="pad-stat"><span>USD estimate</span><strong>{fmtUsd(usd)}</strong><small>At the latest {QUOTE_SYMBOL} print</small></div>}
-        <div className="pad-stat"><span>Markets</span><strong>{board?.totals?.count ?? '—'}</strong><small>Sharing one config</small></div>
+      <div className="pad-figs is-3">
+        <Stat label="Unclaimed fees" value={fmtQuote(fees)} note={`${QUOTE_SYMBOL} on pools`} />
+        {!PAD_ON_DEVNET && <Stat label="USD estimate" value={fmtUsd(usd)} note={`At the latest ${QUOTE_SYMBOL} print`} />}
+        <Stat label="Markets" value={board?.totals?.count ?? '—'} note="Sharing one config" />
       </div>
       <section className="pad-prose">
         <h2>Where a swap fee goes</h2>
@@ -38,7 +38,7 @@ export default function RewardsPage() {
           <li>At migration, liquidity is locked 50% partner and 50% creator.</li>
         </ul>
         <h2>Payout history</h2>
-        <p className="ow-empty">None. This config pays no holder distribution.</p>
+        <p>None. This config pays no holder distribution.</p>
         <h2>Your wallet</h2>
         <p>Connect on the portfolio page to see coins you hold. A claim button is not shown, because there is nothing to claim from a holder epoch.</p>
       </section>

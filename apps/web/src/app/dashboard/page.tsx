@@ -1,42 +1,42 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
-import { Check, Copy } from 'lucide-react';
 import { useNetwork, useSession } from '@/components/Providers';
 import { Tour, type TourStep } from '@/components/Tour';
 import { useAppData } from '@/components/AppDataProvider';
+import { CopyAddress } from '@/components/CopyAddress';
+import { Num } from '@/components/Num';
+import { Scan } from '@/components/Scan';
 import { Sparkline } from '@/components/Sparkline';
-import { trainerSprite } from '@/components/battle/VsOverlay';
-import { iconSprite, monSprite } from '@/lib/battle';
 import { apiClient, type Account } from '@/lib/api';
 import type { ActivityEvent, BattleRecord } from '@battler/repositories';
-import { printPriceLamports } from '@/lib/market/devnetOffers';
+import { cardTitle, scan } from '@/lib/cardLook';
+import { printPriceLamports, splitSale } from '@/lib/market/devnetOffers';
+import { payout } from '@/lib/payout';
 import { SignInGate } from '@/components/ui';
 import './dashboard.css';
 
 const TOUR_KEY = 'battler_tour_v1';
 /** The first-visit tour, in the order a new trainer needs it. Pairs like "desktop, phone" light whichever is on screen. */
 const TOUR: TourStep[] = [
-  { title: 'Welcome, trainer', text: 'A quick look at how everything works. Tap anywhere to move on, or press Esc to skip.' },
-  { sel: '.db-trainer-id', title: 'Your trainer card', text: 'Your name, wallet address and battle record. Tap the address to copy it.' },
-  { sel: '.db-money', video: 'faucet', title: 'Your wallet', text: 'Your test SOL, coins and cards added up. Out of SOL? The faucet link here gets you more, free.' },
-  { sel: '.db-party', video: 'team', title: 'Your party', text: 'The six cards you take into battle. Build it from the cards you own.' },
-  { sel: '[data-tour="cards"]', title: 'Your cards', text: 'Every Pokémon card in your wallet. Each one fights as that Pokémon.' },
-  { sel: '.db-actions a[href="/market"]', video: 'buy', title: 'The market', text: 'Buy any Pokémon card with test SOL, or sell yours to other players. Every buy shows an on-chain receipt.' },
-  { sel: '.db-actions a[href="/battle"]', video: 'battle', title: 'Battle', text: '6v6 against another trainer. Stake test SOL or a card: escrow holds both and pays the winner.' },
+  { title: 'Welcome', text: 'A quick look at how everything works.' },
+  { sel: '.db-worth', title: 'What you own', text: 'Your test SOL, cards and coins added up. Each slice of the bar is one of your cards, as wide as its share. Out of SOL? The faucet link here gets you more, free.' },
+  { sel: '.db-record', title: 'Your record', text: 'Your rating and results. Every battle you finish counts here.' },
+  { sel: '.db-team', title: 'Your team', text: 'The six cards you take into battle. Each one fights as the Pokémon on it.' },
+  { sel: '[data-tour="cards"]', title: 'Your other cards', text: 'Everything else in your wallet. Swap any of them into your team.' },
+  { sel: '.db-actions a[href="/battle"]', title: 'Battle', text: 'Six against six, against another player. You both put in SOL, or one of you stakes a card. Escrow holds it and pays the winner.' },
+  { sel: '.db-actions a[href="/market"]', title: 'The market', text: 'Buy a card with test SOL, or sell yours to other players. Every purchase comes with its on-chain receipt.' },
   { sel: '.db-actions a[href="/launch"]', title: 'Launch a coin', text: 'Start a Pokémon-themed coin. Its trading fees buy the card you pick and keep it on show.' },
   { sel: '.nv-links, .bottom-nav', title: 'Everything else', text: 'Team, friends, the Pokédex, the launchpad and the docs live here. On a phone, tap More.' },
-  { sel: '.nv-me, .nv-mobile-me', title: 'Your account', text: 'Settings and sign out. Replay this tour any time from your trainer card.' },
+  { sel: '.nv-me, .nv-mobile-me', title: 'Your account', text: 'Settings and sign out. You can replay this tour from the bottom of this page.' },
 ];
 
-/**
- * Where you land after signing in: who you are (a trainer card with your party), your money,
- * your cards, the coins you hold and launched, and a way into every part of the app.
- */
+/** The most slices the bar shows; the rest of a big collection is one slice more. */
+const SLICES = 24;
 
 type Coin = {
   mint: string; name: string; symbol: string; image: string;
@@ -47,8 +47,6 @@ type Coin = {
 const sol = (n: number | null | undefined, digits = 4) =>
   n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? digits : 2 });
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
-/** a Showdown species id ("pikachu") as a name */
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ago = (sec: number | null | undefined) => {
   if (!sec) return 'pending';
   const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
@@ -57,7 +55,7 @@ const ago = (sec: number | null | undefined) => {
 const change = (spark: number[]) =>
   spark.length > 1 && spark[0] ? ((spark[spark.length - 1]! - spark[0]) / spark[0]) * 100 : null;
 
-const who = (e: ActivityEvent) => (e.otherName ? `@${e.otherName}` : e.other === 'BOT' ? 'the bot' : e.other ? short(e.other) : 'a trainer');
+const who = (e: ActivityEvent) => e.otherName ?? (e.other === 'BOT' ? 'the bot' : e.other ? short(e.other) : 'another player');
 const isBattle = (e: ActivityEvent) => e.kind === 'won' || e.kind === 'lost' || e.kind === 'tie';
 /** an activity row in words: what happened, then what it was about */
 const what = (e: ActivityEvent) =>
@@ -68,17 +66,16 @@ const what = (e: ActivityEvent) =>
   : e.kind === 'sold' ? `Sold ${e.name}`
   : `Got ${e.card ?? 'a card'}`;
 const about = (e: ActivityEvent) =>
-  e.kind === 'bought' ? (e.other ? `From ${who(e)}` : 'House print')
+  e.kind === 'bought' ? (e.other ? `From ${who(e)}` : 'A house print')
   : e.kind === 'sold' ? `To ${who(e)}`
   : e.kind === 'traded' ? `Wonder Trade for your ${e.name ?? 'card'}`
-  : e.lamports ? `Staked ${sol(e.lamports / LAMPORTS_PER_SOL)} SOL each` : e.card ? `${e.card} at stake` : 'No stake';
-
-/** the start menu: every place in the app, each with the Pokémon that keeps it */
-const MENU = [
-  ['/battle', 'Battle', 'machamp'], ['/team', 'Team', 'eevee'], ['/collection', 'Cards', 'snorlax'], ['/market', 'Market', 'meowth'],
-  ['/pokedex', 'Pokédex', 'porygon'], ['/friends', 'Friends', 'jigglypuff'], ['/launch', 'Launch a coin', 'charizard'], ['/portfolio', 'Your coins', 'gholdengo'],
-  ['/docs', 'Docs', 'alakazam'], ['/settings', 'Settings', 'rotom'],
-] as const;
+  : e.lamports ? `${sol(e.lamports / LAMPORTS_PER_SOL)} SOL each` : e.card ? `${e.card} at stake` : 'No stake';
+/** what it did to your balance, in SOL, after fees; 0 when nothing moved */
+const moved = (e: ActivityEvent) => {
+  const n = (e.lamports ?? 0) / LAMPORTS_PER_SOL;
+  return e.kind === 'won' ? payout(n).winner - n : e.kind === 'sold' ? splitSale(e.lamports ?? 0).seller / LAMPORTS_PER_SOL
+    : e.kind === 'lost' || e.kind === 'bought' ? -n : 0;
+};
 
 export default function DashboardPage() {
   const { signedIn, pubkey } = useSession();
@@ -88,7 +85,7 @@ export default function DashboardPage() {
   if (!mounted) return <div className="db" aria-busy="true" />;
   if (!signedIn || !pubkey) {
     return (
-      <SignInGate title="Your dashboard" text="Sign in to see your cards, your SOL, the coins you hold and everything you can do." />
+      <SignInGate title="Your dashboard" text="Sign in to see your cards, your SOL, your battles and the coins you hold, all in one place." />
     );
   }
   return <Dashboard pubkey={pubkey} />;
@@ -103,7 +100,6 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const [balance, setBalance] = useState<number | null>(null);
   const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
   const [listed, setListed] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
   const [tour, setTour] = useState(false);
   const [act, setAct] = useState<{ record: BattleRecord | null; events: ActivityEvent[] } | null>(null);
   const devnet = network?.mode !== 'mainnet';
@@ -134,214 +130,186 @@ function Dashboard({ pubkey }: { pubkey: string }) {
 
   const cards = assets?.cards ?? [];
   const ready = cards.filter((c) => assets?.profiles[c.assetId]);
-  const party = teamIds.map((id) => assets?.profiles[id]).filter(Boolean);
-  const coinValue = useMemo(
-    () => (coins?.holdings ?? []).reduce((s, c) => s + (c.uiAmount ?? 0) * (c.priceQuote ?? 0), 0),
-    [coins],
-  );
+  const team = teamIds.flatMap((id) => ready.find((c) => c.assetId === id) ?? []);
+  const bench = ready.filter((c) => !teamIds.includes(c.assetId));
   // valuation basis, stated on the page: cards at their house-print price (by rarity), coins at their current price
-  const cardsValue = ready.reduce((s, c) => s + printPriceLamports(c.rarity), 0) / LAMPORTS_PER_SOL;
-  const worth = balance == null ? null : balance + coinValue + cardsValue;
-  const parts = worth ? [balance ?? 0, coinValue, cardsValue].map((v) => (v / worth) * 100) : [0, 0, 0];
-  const trainer = trainerSprite(pubkey);
+  const priced = ready.map((c) => ({ c, v: printPriceLamports(c.rarity) / LAMPORTS_PER_SOL })).sort((a, b) => b.v - a.v);
+  const cardsValue = priced.reduce((s, { v }) => s + v, 0);
+  const restValue = priced.slice(SLICES).reduce((s, { v }) => s + v, 0);
+  const held = coins?.holdings.map((c) => ({ c, v: (c.uiAmount ?? 0) * (c.priceQuote ?? 0) })).filter(({ v }) => v > 0) ?? [];
+  const coinValue = held.reduce((s, { v }) => s + v, 0);
+  const worth = balance == null || !assets || !coins ? null : balance + coinValue + cardsValue;
+  const share = (v: number) => (worth ? ` ${Math.round((v / worth) * 100)}%` : '');
   const account = profile?.account ?? null;
-  const name = account?.displayName ?? profile?.username ?? 'Trainer';
-
-  const copy = () => {
-    void navigator.clipboard.writeText(pubkey).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1400); });
-  };
+  const name = account?.displayName ?? profile?.username ?? short(pubkey);
+  const record = act?.record;
 
   return (
     <div className="db">
       <Tour steps={TOUR} open={tour} onClose={endTour} />
-      <section className="db-top">
-        {/* the trainer card: who you are, what you have, and the party you fight with */}
-        <div className="db-trainer">
-          <header className="db-tc-head">
-            <span>Trainer card</span>
-            <button type="button" className="db-addr" onClick={copy} title="Copy wallet address">
-              ID {short(pubkey)} {copied ? <Check size={14} aria-label="Copied" /> : <Copy size={14} aria-hidden />}
-            </button>
-          </header>
-          <div className="db-trainer-id">
-            <dl>
-              <div><dt>Name</dt><dd><h1>{name}</h1></dd></div>
-              <div><dt>Money</dt><dd>{sol(balance)} SOL</dd></div>
-              <div><dt>Cards</dt><dd>{assets ? ready.length : '…'}</dd></div>
-              <div><dt>Rating</dt><dd>{profile ? profile.rating : '…'}</dd></div>
-              <div><dt>Battles</dt><dd>{act ? `${act.record?.won ?? 0} won, ${act.record?.lost ?? 0} lost${act.record?.tied ? `, ${act.record.tied} tied` : ''}` : '…'}</dd></div>
-            </dl>
-            {trainer && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="db-trainer-sprite" src={trainer} alt="" width={160} height={160} />
-            )}
+
+      <header className="db-top">
+        <div className="db-me">
+          <span className="avatar" aria-hidden>{name.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <h1>{name}</h1>
+            <p>
+              {account?.displayName && profile?.username && <span>@{profile.username}</span>}
+              <CopyAddress address={pubkey} />
+              {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
+            </p>
           </div>
-          <div className="db-party">
-            <ol>
-              {Array.from({ length: 6 }, (_, i) => {
-                const p = party[i];
-                const src = p ? monSprite(p.species, false) : '';
+        </div>
+        <nav className="db-actions" aria-label="Things to do">
+          <Link href="/battle" className="btn accent">Battle</Link>
+          <Link href="/market" className="btn">Buy a card</Link>
+          <Link href="/launch" className="btn">Launch a coin</Link>
+        </nav>
+      </header>
+
+      <section className="db-worth">
+        <div className="db-sum">
+          <h2 className="db-total">{worth == null ? <span className="skeleton" aria-label="Adding it up" role="img" /> : <Num value={worth} digits={worth < 1 ? 3 : 2} />} <small>SOL net worth</small></h2>
+          <dl className="db-record">
+            <div><dt>Rating</dt><dd>{profile?.rating ?? '…'}</dd></div>
+            <div><dt>Won</dt><dd>{act ? record?.won ?? 0 : '…'}</dd></div>
+            <div><dt>Lost</dt><dd>{act ? record?.lost ?? 0 : '…'}</dd></div>
+            {!!record?.tied && <div><dt>Tied</dt><dd>{record.tied}</dd></div>}
+          </dl>
+        </div>
+        <div className="db-strip" aria-busy={worth == null}>
+          {!!worth && (
+            <>
+              {!!balance && <span className="is-sol" style={{ flexGrow: balance / worth }} title={`${sol(balance)} SOL in your wallet`}><b>SOL</b></span>}
+              {priced.slice(0, SLICES).map(({ c, v }) => (
+                <Link
+                  key={c.assetId} href={`/collection?card=${c.assetId}`} className="is-card" title={`${cardTitle(c.cardName, c.set)}, ${sol(v)} SOL`}
+                  aria-label={`${cardTitle(c.cardName, c.set)}, ${sol(v)} SOL`} style={{ flexGrow: v / worth, backgroundImage: c.cardImageUrl ? `url("${scan(c.cardImageUrl, 480)}")` : undefined }}
+                />
+              ))}
+              {restValue > 0 && <span style={{ flexGrow: restValue / worth }} title={`${priced.length - SLICES} more cards, ${sol(restValue)} SOL`} />}
+              {held.map(({ c, v }) => (
+                <Link
+                  key={c.mint} href={`/token/${c.mint}`} className="is-coin" title={`${c.name}, ${sol(v)} SOL`} aria-label={`${c.name}, ${sol(v)} SOL`}
+                  style={{ flexGrow: v / worth, backgroundImage: c.image ? `url("${c.image}")` : undefined }}
+                />
+              ))}
+            </>
+          )}
+        </div>
+        <dl className="db-parts">
+          <div><dt>SOL in your wallet</dt><dd>{sol(balance)}<small>{share(balance ?? 0)}</small></dd></div>
+          <div><dt>{assets ? `${ready.length} ${ready.length === 1 ? 'card' : 'cards'}` : 'Cards'}</dt><dd>{assets ? sol(cardsValue) : '…'}<small>{share(cardsValue)}</small></dd></div>
+          <div><dt>Coins you hold</dt><dd>{coins ? sol(coinValue) : '…'}<small>{share(coinValue)}</small></dd></div>
+          <div><dt>Cards you’re selling</dt><dd>{listed ?? '…'}</dd></div>
+        </dl>
+        <p className="db-note">
+          Cards count at what a house print of the same rarity costs, coins at their current price.
+          {devnet && <> This is test SOL on Solana devnet. You can <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">get more for free</a>.</>}
+        </p>
+      </section>
+
+      <section className="db-sec">
+        <header><h2>Your team</h2><Link href="/team">{team.length ? 'Edit team' : 'Build your team'}</Link></header>
+        <ol className="db-team">
+          {Array.from({ length: 6 }, (_, i) => {
+            const c = team[i];
+            if (!assets) return <li key={i}><span className="scan-none skeleton" aria-hidden /></li>;
+            if (!c) return <li key={i}><Link href={ready.length ? '/team' : '/market'}><span className="db-slot">{ready.length > team.length ? 'Add a card' : 'Get a card'}</span></Link></li>;
+            const t = cardTitle(c.cardName, c.set);
+            return (
+              <li key={c.assetId}>
+                <Link href={`/collection?card=${c.assetId}`}><Scan url={c.cardImageUrl} alt="" /><b>{t}</b><span>Level {assets.profiles[c.assetId]?.level}</span></Link>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="db-bench" data-tour="cards">
+          {!assets ? <p>{syncing ? 'Reading your wallet…' : 'Loading your cards…'}</p>
+            : bench.length === 0 ? <p>{ready.length ? 'Every card you own is in your team.' : <>No cards yet. <Link href="/market">Buy your first one</Link> for 0.01 test SOL.</>}</p> : (
+              <>
+                <p>Also in your wallet</p>
+                <ul>{bench.map((c) => <li key={c.assetId}><Link href={`/collection?card=${c.assetId}`} aria-label={cardTitle(c.cardName, c.set)} title={cardTitle(c.cardName, c.set)}><Scan url={c.cardImageUrl} alt="" /></Link></li>)}</ul>
+              </>
+            )}
+          {ready.length > 0 && <Link href="/collection" className="db-more">See all {ready.length}</Link>}
+        </div>
+      </section>
+
+      <div className="db-cols">
+        <section className="db-sec">
+          <header>
+            <h2>Activity</h2>
+            <a href={`https://solscan.io/account/${pubkey}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">All on Solscan</a>
+          </header>
+          {!act ? <Loading /> : !act.events.length ? (
+            <p className="db-empty">Nothing yet. <Link href="/battle">Start a battle</Link> or <Link href="/market">buy a card</Link>.</p>
+          ) : (
+            <ol className="db-list">
+              {act.events.map((e, i) => {
+                const pic = e.kind === 'traded' ? cards.find((c) => c.cardName === e.card)?.cardImageUrl : e.image;
+                const n = moved(e);
                 return (
-                  <li key={i} className={p ? undefined : 'is-empty'} title={p ? `${cap(p.species)} Lv ${p.level}` : 'Empty slot'}>
-                    {src && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={src} alt={p!.species} loading="lazy" />
-                    )}
-                    <span>{p ? `Lv${p.level}` : ''}</span>
+                  <li key={`${e.at}-${i}`} className="db-item">
+                    {isBattle(e) || !pic ? <span className="avatar" aria-hidden>{(isBattle(e) ? who(e) : what(e)).replace('the ', '').slice(0, 1).toUpperCase()}</span> : <Scan url={pic} alt="" />}
+                    <span>
+                      {e.sig ? <a href={`https://solscan.io/tx/${e.sig}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">{what(e)}</a> : <b>{what(e)}</b>}
+                      <small>{about(e)}</small>
+                    </span>
+                    <span>
+                      {n !== 0 && <b className={n > 0 ? 'up' : 'down'}>{n > 0 ? '+' : '−'}{sol(Math.abs(n))} SOL</b>}
+                      <small><time dateTime={e.at}>{ago(Date.parse(e.at) / 1000)}</time></small>
+                    </span>
                   </li>
                 );
               })}
             </ol>
-          </div>
-          <div className="db-facts">
-            <Link href="/team">{party.length ? 'Edit team' : 'Build your team'}</Link>
-            {account?.displayName && profile?.username && <span>@{profile.username}</span>}
-            {profile && !profile.username && <Link href="/friends">Claim a username</Link>}
-            {account?.email && <span title="Battle results and payout receipts go here">{account.email}</span>}
-            <button type="button" className="link-btn" onClick={() => setTour(true)}>Take the tour</button>
-            {account && <span>Since {new Date(account.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
-          </div>
+          )}
+        </section>
+
+        <div className="stack">
+          <section className="db-sec">
+            <header><h2>Coins you hold</h2><Link href="/portfolio">Open</Link></header>
+            <CoinRows coins={coins?.holdings} empty={<>None yet. <Link href="/markets">See what’s trading</Link>.</>} held />
+          </section>
+          <section className="db-sec">
+            <header><h2>Coins you launched</h2>{!!coins?.created.length && <Link href="/launch">Launch another</Link>}</header>
+            <CoinRows coins={coins?.created} empty={<>None yet. <Link href="/launch">Launch one</Link>: its fees buy the card you pick.</>} />
+          </section>
+          <p className="muted">New here? <button type="button" className="link-btn" onClick={() => { window.scrollTo(0, 0); setTour(true); }}>Take the tour</button></p>
         </div>
-
-        <nav className="db-actions" aria-label="Start menu">
-          {MENU.map(([href, label, icon]) => (
-            <Link key={href} href={href}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={iconSprite(icon)} alt="" />{label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="db-money">
-          <h2>Net worth</h2>
-          <p className="db-sol"><b>{sol(worth)}</b> SOL</p>
-          <div className="db-mix" aria-hidden>
-            <i style={{ width: `${parts[0]}%` }} /><i style={{ width: `${parts[1]}%` }} /><i style={{ width: `${parts[2]}%` }} />
-          </div>
-          <dl>
-            <div><dt><span className="db-dot is-sol" />SOL in your wallet</dt><dd>{sol(balance)}</dd></div>
-            <div><dt><span className="db-dot is-coin" />Coins you hold</dt><dd>{coins ? sol(coinValue) : '…'}</dd></div>
-            <div><dt><span className="db-dot is-card" />{assets ? ready.length : '…'} cards</dt><dd>{sol(cardsValue)}</dd></div>
-            <div><dt>Cards on sale</dt><dd>{listed ?? '…'}</dd></div>
-          </dl>
-          <p className="db-note">
-            Cards count at their house-print price, coins at their current price.
-            {devnet && <> This is test SOL on Solana devnet, and you can <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer">get more free</a>.</>}
-          </p>
-        </div>
-      </section>
-
-      <section className="db-sec" data-tour="cards">
-        <header>
-          <h2>Your cards</h2>
-          <span>{assets ? `${ready.length} battle-ready of ${cards.length}` : syncing ? 'Reading your wallet…' : ''}</span>
-          <Link href="/collection" className="db-more">Open collection</Link>
-        </header>
-        {assets && ready.length === 0 ? (
-          <p className="db-empty">No battle-ready cards yet. <Link href="/market">Buy your first card</Link> for 0.01 test SOL.</p>
-        ) : (
-          <div className="db-cards">
-            {(assets ? ready.slice(0, 8) : Array.from({ length: 6 }, () => null)).map((c, i) =>
-              c ? (
-                <Link key={c.assetId} href="/collection" className="db-card" title={c.cardName}>
-                  {c.cardImageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.cardImageUrl} alt={c.cardName} loading="lazy" />
-                  )}
-                  <span>{cap(assets?.profiles[c.assetId]?.species ?? '')} Lv {assets?.profiles[c.assetId]?.level}</span>
-                </Link>
-              ) : <span key={i} className="db-card is-loading" />,
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="db-sec is-extra">
-        <header>
-          <h2>Coins you hold</h2>
-          <span>{coins ? `${coins.holdings.length} ${coins.holdings.length === 1 ? 'coin' : 'coins'}` : ''}</span>
-          <Link href="/portfolio" className="db-more">Your coins</Link>
-        </header>
-        <CoinRows coins={coins?.holdings} empty={<>You don&apos;t hold any coins yet. <Link href="/markets">Browse launches</Link>.</>} held />
-      </section>
-
-      <section className="db-sec is-extra">
-        <header>
-          <h2>Your launches</h2>
-          <span>{coins ? `${coins.created.length} launched` : ''}</span>
-          <Link href="/launch" className="db-more">Launch a coin</Link>
-        </header>
-        <CoinRows coins={coins?.created} empty={<>You haven&apos;t launched a coin. <Link href="/launch">Launch one</Link>: its fees buy the card you pick.</>} />
-      </section>
-
-      <section className="db-sec">
-        <header>
-          <h2>Recent activity</h2>
-          <span>Your battles, card buys and sales, and Wonder Trades</span>
-          <a href={`https://solscan.io/account/${pubkey}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer" className="db-more">All on Solscan</a>
-        </header>
-        {!act ? (
-          <div className="db-rows"><span className="db-row is-loading" /></div>
-        ) : !act.events.length ? (
-          <p className="db-empty">Nothing yet. <Link href="/battle">Start a battle</Link> or <Link href="/market">buy a card</Link>.</p>
-        ) : (
-          <ol className="db-act">
-            {act.events.map((e, i) => {
-              const pic = isBattle(e) ? trainerSprite(e.other)
-                : e.kind === 'traded' ? cards.find((c) => c.cardName === e.card)?.cardImageUrl
-                : e.image && `/api/cardimg?w=480&u=${encodeURIComponent(e.image)}`;
-              return (
-                <li key={`${e.at}-${i}`}>
-                  <span className={`db-act-pic ${isBattle(e) ? 'is-sprite' : ''}`}>
-                    {pic && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={pic} alt="" loading="lazy" />
-                    )}
-                  </span>
-                  <span className="db-act-what">
-                    {e.sig
-                      ? <a href={`https://solscan.io/tx/${e.sig}${devnet ? '?cluster=devnet' : ''}`} target="_blank" rel="noopener noreferrer">{what(e)}</a>
-                      : <b>{what(e)}</b>}
-                    <small>{about(e)}</small>
-                  </span>
-                  <span className="db-act-sol">{!isBattle(e) && e.lamports ? `${sol(e.lamports / LAMPORTS_PER_SOL)} SOL` : ''}</span>
-                  <time dateTime={e.at}>{ago(Date.parse(e.at) / 1000)}</time>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
+      </div>
     </div>
   );
 }
 
+const Loading = () => <ol className="db-list" aria-hidden>{[0, 1, 2].map((i) => <li key={i} className="db-item"><span className="avatar" /><span className="skeleton" style={{ height: 18, width: '60%', borderRadius: 6 }} /><span /></li>)}</ol>;
+
 function CoinRows({ coins, empty, held = false }: { coins?: Coin[]; empty: React.ReactNode; held?: boolean }) {
-  if (!coins) return <div className="db-rows"><span className="db-row is-loading" /><span className="db-row is-loading" /></div>;
+  if (!coins) return <Loading />;
   if (!coins.length) return <p className="db-empty">{empty}</p>;
   return (
-    <div className="db-rows">
+    <ul className="db-list">
       {coins.map((c) => {
         const pct = change(c.spark);
         const up = pct == null || pct >= 0;
         return (
-          <Link key={c.mint} href={`/token/${c.mint}`} className="db-row">
-            {c.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={c.image} alt="" width={36} height={36} loading="lazy" />
-            ) : <span className="db-coin-ph" aria-hidden>{c.symbol.slice(0, 1)}</span>}
-            <span className="db-row-name"><b>{c.name}</b><small>{c.symbol}</small></span>
-            {held ? (
-              <span className="db-row-num"><b>{sol((c.uiAmount ?? 0) * (c.priceQuote ?? 0))} SOL</b><small>{(c.uiAmount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {c.symbol}</small></span>
-            ) : (
-              <span className="db-row-num"><b>{sol(c.marketCapQuote, 2)} SOL</b><small>market cap{c.curveProgress == null ? '' : `, ${Math.round(c.curveProgress * 100)}% of curve`}</small></span>
-            )}
-            <Sparkline data={c.spark} width={120} height={36} positive={up} />
-            <span className={`db-row-pct ${up ? 'is-up' : 'is-down'}`}>{pct == null ? '—' : `${up ? '+' : ''}${pct.toFixed(1)}%`}</span>
-          </Link>
+          <li key={c.mint}>
+            <Link href={`/token/${c.mint}`} className="db-item db-coin">
+              {c.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.image} alt="" width={40} height={40} loading="lazy" />
+              ) : <span className="avatar" aria-hidden>{c.symbol.slice(0, 1)}</span>}
+              <span><b>{c.name}</b><small>{held ? `${(c.uiAmount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} ${c.symbol}` : c.symbol}</small></span>
+              <Sparkline data={c.spark} width={92} height={32} positive={up} />
+              <span>
+                <b>{held ? sol((c.uiAmount ?? 0) * (c.priceQuote ?? 0)) : sol(c.marketCapQuote, 2)} SOL</b>
+                {pct != null ? <small className={up ? 'up' : 'down'}>{up ? '+' : ''}{pct.toFixed(1)}%</small> : <small>{held ? '' : 'market cap'}</small>}
+              </span>
+            </Link>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

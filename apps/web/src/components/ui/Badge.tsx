@@ -16,15 +16,6 @@ export function Badge({
   );
 }
 
-export function Pill({
-  children,
-  mode,
-  className = '',
-  ...props
-}: HTMLAttributes<HTMLSpanElement> & { mode?: 'devnet' | 'mainnet' }) {
-  return (
-    <span className={`pill ${mode ?? ''} ${className}`.trim()} {...props}>
-      {children}
-    </span>
-  );
+export function Pill({ children, className = '', ...props }: HTMLAttributes<HTMLSpanElement>) {
+  return <span className={`pill ${className}`.trim()} {...props}>{children}</span>;
 }

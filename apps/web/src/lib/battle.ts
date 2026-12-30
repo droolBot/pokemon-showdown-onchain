@@ -1,4 +1,5 @@
 import { Sprites } from '@pkmn/img';
+import FEET from './spriteFeet.json';
 
 export type SideId = 'p1' | 'p2';
 
@@ -161,6 +162,10 @@ export function monSprite(species: string, mine: boolean): string {
     return '';
   }
 }
+
+/** Empty rows under a sprite's feet: most are cropped to the Pokémon, the others are listed in spriteFeet.json as folder -> "name:rows". */
+const feet = new Map<string, number>(Object.entries(FEET).flatMap(([folder, names]) => names.split(' ').map((n) => { const [name, rows] = n.split(':'); return [`${folder}/${name}`, Number(rows)] as const; })));
+export const spriteFeet = (url: string) => feet.get(url.split('/').slice(-2).join('/').replace(/\.\w+$/, '')) ?? 0;
 
 export function iconSprite(species: string): string {
   try {

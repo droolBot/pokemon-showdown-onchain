@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiClient, type Account } from '@/lib/api';
-import { Panel, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { CopyAddress } from '@/components/CopyAddress';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -39,50 +39,48 @@ export function AccountPanel() {
   };
 
   return (
-    <Panel variant="game" pad="lg" className="stack">
-      <div>
-        <h3 style={{ margin: '0 0 4px' }}>Account</h3>
-        <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-          {!loaded ? 'Loading…' : account?.privyUserId ? 'Signed in with email, Google or a wallet through Privy.' : 'Signed in with your wallet.'}
-          {account && <> Member since {day(account.createdAt)}, last signed in {day(account.lastLoginAt)}.</>}
+    <section className="set">
+      <header>
+        <h2>Account</h2>
+        <p>
+          {!loaded ? 'Loading…' : account?.privyUserId ? 'You sign in with email, Google or a wallet.' : 'You sign in with your wallet.'}
+          {account && <> Member since {day(account.createdAt)}.</>}
         </p>
-      </div>
-      <div className="field">
-        <label>Wallet</label>
-        {pubkey && <CopyAddress address={pubkey} className="addr-chip" />}
-      </div>
-      <div className="field">
-        <label htmlFor="acct-name">Display name</label>
-        <div className="row" style={{ gap: 8 }}>
-          <input id="acct-name" className="input" placeholder="Ash" value={name} maxLength={32}
-            onChange={(e) => setName(e.target.value)} style={{ maxWidth: 280 }} />
-          <Button variant="secondary" disabled={saving || name.trim() === (account?.displayName ?? '')}
-            onClick={() => void save({ displayName: name.trim() || null })}>
-            Save
-          </Button>
+      </header>
+      <div className="set-body">
+        <div className="field">
+          <span className="set-name">Wallet</span>
+          {pubkey ? <CopyAddress address={pubkey} className="addr-chip" /> : <span className="muted">…</span>}
+        </div>
+        <form className="field" onSubmit={(e) => { e.preventDefault(); void save({ displayName: name.trim() || null }); }}>
+          <label htmlFor="acct-name">Display name</label>
+          <div className="set-line">
+            <input id="acct-name" className="input" placeholder="Ash" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+            <Button type="submit" variant="secondary" disabled={saving || name.trim() === (account?.displayName ?? '')}>Save</Button>
+          </div>
+          {msg && <span className={msg.ok ? 'up fine' : 'down fine'} role="status">{msg.text}</span>}
+        </form>
+        <div className="field">
+          <span className="set-name">Email</span>
+          {!loaded ? null : account?.email ? (
+            <>
+              <span>{account.email} <span className="muted">(verified)</span></span>
+              <div>
+                <label className="pref-row">
+                  <span>Email me battle results</span>
+                  <input type="checkbox" checked={account.emailBattles} disabled={saving} onChange={(e) => void save({ emailBattles: e.target.checked })} />
+                </label>
+                <label className="pref-row">
+                  <span>Email me payout receipts</span>
+                  <input type="checkbox" checked={account.emailPayouts} disabled={saving} onChange={(e) => void save({ emailPayouts: e.target.checked })} />
+                </label>
+              </div>
+            </>
+          ) : (
+            <span className="muted fine">None. Sign in with email or Google to get battle results and payout receipts by email.</span>
+          )}
         </div>
       </div>
-      <div className="field">
-        <label>Email</label>
-        {!loaded ? null : account?.email ? (
-          <>
-            <span><strong>{account.email}</strong> <span className="muted" style={{ fontSize: 12 }}>(verified)</span></span>
-            <label className="pref-row">
-              <span>Battle results</span>
-              <input type="checkbox" checked={account.emailBattles} disabled={saving}
-                onChange={(e) => void save({ emailBattles: e.target.checked })} />
-            </label>
-            <label className="pref-row">
-              <span>Payout receipts</span>
-              <input type="checkbox" checked={account.emailPayouts} disabled={saving}
-                onChange={(e) => void save({ emailPayouts: e.target.checked })} />
-            </label>
-          </>
-        ) : (
-          <span className="muted" style={{ fontSize: 13 }}>None. Sign in with email or Google to get battle results and payout receipts by email.</span>
-        )}
-      </div>
-      {msg && <div className={`alert ${msg.ok ? 'good' : 'danger'}`}>{msg.text}</div>}
-    </Panel>
+    </section>
   );
 }

@@ -149,17 +149,6 @@ export interface AddCardInput {
   image?: string;
 }
 
-export interface TcgCard {
-  id: string;
-  name: string;
-  number: string | null;
-  rarity: string | null;
-  set: string | null;
-  year: string | null;
-  image: string;
-  thumb: string;
-}
-
 /** Marketplace card — devnet catalog or mainnet-owned inventory. */
 export type { Offer, OfferKind } from '@/lib/market/devnetOffers';
 import type { Offer, OfferKind } from '@/lib/market/devnetOffers';
@@ -260,7 +249,6 @@ export const apiClient = {
     api<{ ok: boolean }>(`/api/game/mock-card?assetId=${encodeURIComponent(assetId)}`, {
       method: 'DELETE',
     }),
-  tcgSearch: (q: string) => api<{ cards: TcgCard[] }>(`/api/tcg/search?q=${encodeURIComponent(q)}`),
   marketList: (page = 1) =>
     api<{ page: number; cluster: string; cards: RosterCard[]; listedCount: number; marketMode: 'devnet' | 'mainnet-owned' }>(
       `/api/market/list?page=${page}`,
