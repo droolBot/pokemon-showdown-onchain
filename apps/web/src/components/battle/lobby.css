@@ -30,9 +30,9 @@
 .lb-quick .btn { padding: 0; }
 .lb-quick [aria-pressed='true'] { background: var(--hover); border-color: rgb(255 255 255 / 0.5); }
 .lb-counter summary { list-style: none; } .lb-counter summary::-webkit-details-marker { display: none; }
-.lb-counter[open] > :not(summary) { margin-top: 18px; }
+.lb-counter .lb-form { margin-top: 18px; }
 .lb-counter:not([open]) summary span + span, .lb-counter[open] summary span:first-child { display: none; }
-.lb-form:has(.lb-counter[open]) + .lb-ticket { display: none; } /* the numbers there are those of the terms on the table */
+.lb-ticket:has(+ .lb-counter[open]) { display: none; } /* the numbers there are those of the terms on the table */
 
 .lb-ticket { display: grid; gap: 14px; }
 .lb-ticket dl { margin: 0 0 4px; }
@@ -81,5 +81,6 @@
   .lb-who { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: -14px; }
   .lb-who div { padding: 0 4px; } .lb-who dt { font-size: 16.5px; } .lb-who .is-pot dt { font-size: 20px; } .lb-who dd { font-size: 13.5px; }
   .lb-amt .input { min-height: 72px; font-size: 32px; }
+  .lb-ticket:has(+ .lb-counter) dl { order: 1; } /* a challenge: the answer first, so that it is on screen */
   .cardpick { grid: auto / auto-flow clamp(92px, 28%, 120px); gap: 9px; max-height: none; margin: -4px calc(-1 * var(--gut)); padding: 4px var(--gut); overflow: auto hidden; scrollbar-width: none; } /* one row, moved sideways */
 }

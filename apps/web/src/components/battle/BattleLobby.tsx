@@ -144,7 +144,7 @@ export function BattleLobby({
     <p className={said ? 'lb-status' : 'fine muted'} role="status">
       {said ? status
         : wonder ? 'A swap can’t be undone.'
-        : nego ? (cantPay ? `This stake is more than the ${sol(balance!, 3)} you have. Offer different terms.` : 'When you have both accepted, your wallet asks for the stake and the battle starts.')
+        : nego ? (cantPay ? `This stake is more than the ${sol(balance!, 3)} you have. Offer different terms.` : `When you have both accepted, ${theirCard ? 'their card goes into escrow' : `your wallet asks for ${byCard ? 'the card' : sol(amount)}`} and the battle starts.`)
         : mode === 'random' ? 'Your wallet asks for the stake once someone is found. Cards can be staked in a challenge.'
         : 'They need this page open and a saved team to answer you.'}
     </p>
@@ -198,33 +198,20 @@ export function BattleLobby({
       </section>
 
       <div className="lb-cols">
-        <div className="lb-form">
+        {!nego && <div className="lb-form">
           {wonder ? (
             wonderState?.status === 'queued' ? <p className="lb-say">Your card is in escrow. The moment another trainer puts one in, the two swap and theirs arrives in your wallet.</p>
               : wonderState?.status === 'matched' ? <p className="lb-say">The trade is done. <Link href="/collection">See your new card</Link></p>
               : <div className="field"><label>The card you give away</label><CardPicker cards={playableCards} value={wonderCard} onPick={onWonderCard} label="The card you give away" /></div>
           ) : (
             <>
-              {mode === 'specific' && !nego && (
+              {mode === 'specific' && (
                 <OpponentPicker selectedPubkey={oppKey} selectedName={oppName} onSelect={onOpponent} onClear={() => onOpponent('', null)} />
               )}
-              {nego ? (
-                <>
-                  <p className="lb-say">
-                    {byCard ? (theirCard ? <>{foe} puts up a card. Win, and it moves to your wallet. <a href={`https://explorer.solana.com/address/${nego.wager.assetId}?cluster=devnet`} target="_blank" rel="noopener noreferrer">See which card it is</a></> : 'Your card is at stake. Lose, and it goes to their wallet.')
-                      : `Both of you put in ${sol(amount)}. The winner gets the pot, less the fee.`}
-                  </p>
-                  <details className="lb-counter">
-                    <summary className="btn"><span>Offer different terms</span><span>Keep the terms</span></summary>
-                    {stake}
-                    <button type="button" className="btn accent xl block" disabled={wkind === 'card' ? !wcard : !(wamount > 0) || tooMuch}
-                      onClick={(e) => { onCounter(); const d = e.currentTarget.closest('details')!; d.open = false; d.querySelector('summary')!.focus(); }}>Send new terms</button>
-                  </details>
-                </>
-              ) : stake}
+              {stake}
             </>
           )}
-        </div>
+        </div>}
 
         <aside className="lb-ticket">
           {wonder ? (
@@ -244,6 +231,7 @@ export function BattleLobby({
               <dl>
                 {byCard ? (
                   <>
+                    {theirCard && <div><dt>Their card</dt><dd><a href={`https://explorer.solana.com/address/${nego.wager.assetId}?cluster=devnet`} target="_blank" rel="noopener noreferrer">See which one it is</a></dd></div>}
                     <div><dt>If you win</dt><dd>{theirCard ? 'The card is yours' : 'You keep your card'}</dd></div>
                     <div><dt>If they win</dt><dd>{theirCard ? 'They keep it' : 'They get your card'}</dd></div>
                     <div><dt>Our fee</dt><dd>None</dd></div>
@@ -257,17 +245,25 @@ export function BattleLobby({
                 )}
               </dl>
               {line}
-              {nego ? (
-                <>
-                  <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted || cantPay}>{myAccepted ? 'Accepted' : 'Accept and battle'}</button>
-                  <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
-                </>
-              ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
+              {noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
+                : nego ? <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted || cantPay}>{myAccepted ? 'Accepted' : 'Accept and battle'}</button>
                 : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={busy || staking || !(wamount > 0) || tooMuch}>Find a match</button>
                 : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || staking || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}
+              {nego && <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>}
             </>
           )}
         </aside>
+
+        {nego && (
+          <details className="lb-counter">
+            <summary className="btn block"><span>Offer different terms</span><span>Keep the terms</span></summary>
+            <div className="lb-form">
+              {stake}
+              <button type="button" className="btn accent xl block" disabled={wkind === 'card' ? !wcard : !(wamount > 0) || tooMuch}
+                onClick={(e) => { onCounter(); const d = e.currentTarget.closest('details')!; d.open = false; d.querySelector('summary')!.focus(); }}>Send new terms</button>
+            </div>
+          </details>
+        )}
       </div>
     </div>
   );
