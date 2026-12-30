@@ -38,7 +38,7 @@ const sol = (n: number, max = 4) => `${n.toLocaleString('en-US', { maximumFracti
  */
 export function BattleLobby({
   pubkey, status, oppKey, oppName, onOpponent, wmode, onWmode, onFindWagerMatch, wkind, onWkind, wamount, onWamount,
-  wcard, onWcard, playableCards, wagerReady, busy, onSendChallenge, nego, myAccepted, oppAccepted, incomingChallenge,
+  wcard, onWcard, playableCards, wagerReady, busy, staking, onSendChallenge, nego, myAccepted, oppAccepted, incomingChallenge,
   onAccept, onCounter, onReject, assets, me, oppUser, wonderCard, onWonderCard, onWonderJoin, onWonderLeave, wonderBusy, wonderState,
 }: {
   pubkey: string | null;
@@ -58,6 +58,8 @@ export function BattleLobby({
   playableCards: CollectionCard[];
   wagerReady: boolean;
   busy: boolean;
+  /** a stake is still being put in: no second battle until that one is settled */
+  staking: boolean;
   onSendChallenge: () => void;
   nego: NegoView | null;
   myAccepted: boolean;
@@ -259,8 +261,8 @@ export function BattleLobby({
                   <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
                 </>
               ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
-                : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={busy || !(wamount > 0) || tooMuch}>Find a match</button>
-                : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}
+                : mode === 'random' ? <button type="button" className="btn accent xl block" onClick={onFindWagerMatch} disabled={busy || staking || !(wamount > 0) || tooMuch}>Find a match</button>
+                : <button type="button" className="btn accent xl block" onClick={onSendChallenge} disabled={!wagerReady || busy || staking || tooMuch}>{busy ? 'Sending…' : 'Send the challenge'}</button>}
             </>
           )}
         </aside>

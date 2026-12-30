@@ -291,7 +291,6 @@ export default function BattlePage() {
     socket.on('connect_error', () => {
       setStatus("Can't reach the battle server. Try again in a minute.");
     });
-    socket.on('queue:waiting', () => setStatus('Searching for an opponent…'));
     socket.on('battle:matched', (p) => {
       setSearching(false);
       setActiveWager(p.wager);
@@ -541,6 +540,7 @@ export default function BattlePage() {
           playableCards={playableCards}
           wagerReady={wagerReady}
           busy={busy}
+          staking={!!staking}
           onSendChallenge={() => void sendChallenge()}
           nego={nego}
           myAccepted={myAccepted}
