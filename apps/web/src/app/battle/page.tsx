@@ -279,7 +279,7 @@ export default function BattlePage() {
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      setStatus('Connected to battle server');
+      setStatus('Connected to battle server'); setStaking(null); // the server says again which stakes are open
       if (pubkey) void pollPendingChallenges(pubkey);
     });
 
@@ -393,13 +393,15 @@ export default function BattlePage() {
     return () => clearInterval(id);
   }, [signedIn, pubkey, playing, pollPendingChallenges]);
 
-  // The server drops a search together with the connection: ask again as soon as it is back.
+  // The server drops a search together with the connection: ask again once it is back. Not at once: it may have found
+  // someone just before, and it pairs whoever is in the queue, so nobody may be in it with a match already (two stakes).
   useEffect(() => {
     const socket = socketRef.current;
     if (!searching || !socket) return;
-    const again = () => { socket.emit('queue:joinWager', { wager: activeWager }); };
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const again = () => { clearTimeout(t); t = setTimeout(() => { socket.emit('queue:joinWager', { wager: activeWager }); }, 3000); };
     socket.on('connect', again);
-    return () => { socket.off('connect', again); };
+    return () => { socket.off('connect', again); clearTimeout(t); if (t) socket.emit('queue:leaveWager'); };
   }, [searching, activeWager]);
 
   async function findWagerMatch() {
