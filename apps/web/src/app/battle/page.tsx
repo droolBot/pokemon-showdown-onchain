@@ -21,6 +21,9 @@ import { PageShell, SignInGate } from '@/components/ui';
 type BattleSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 /* eslint-disable @typescript-eslint/no-explicit-any */ // sim request is dynamic JSON
 
+/** the server asks for a stake that isn't in again on every page load */
+const ASK_AGAIN = 'Reload the page to be asked again.';
+
 interface NegoView { status: string; wager: WagerTerms; challengerAccepted: boolean; challengeeAccepted: boolean }
 
 export default function BattlePage() {
@@ -222,7 +225,7 @@ export default function BattlePage() {
       // the server's own verdict (wager:deposit-update) may already be showing — keep it
       setStatus((s) => (s === confirming ? 'Stake sent. Waiting for your opponent…' : s));
     } catch (e) {
-      setStatus(txError(e, 'You declined the stake. Reload the page to be asked again.', 'Stake failed: '));
+      setStatus(txError(e, `You declined the stake. ${ASK_AGAIN}`, 'Stake failed: ', ASK_AGAIN));
     }
   }, []);
 
@@ -238,7 +241,7 @@ export default function BattlePage() {
       socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
       setStatus('Card sent. Confirming it is in escrow…');
     } catch (e) {
-      setStatus(txError(e, 'You declined the stake. Reload the page to be asked again.', 'Stake failed: '));
+      setStatus(txError(e, `You declined the stake. ${ASK_AGAIN}`, 'Stake failed: ', ASK_AGAIN));
     }
   }, []);
 

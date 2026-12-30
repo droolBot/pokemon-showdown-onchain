@@ -13,12 +13,12 @@ describe('txError', () => {
     ['Transaction simulation failed: Attempt to debit an account but found no record of a prior credit.', 'There isn’t enough SOL in your wallet.'],
     ['Simulation failed. \nMessage: … custom program error: 0x1. \nLogs: ["Transfer: insufficient lamports 100, need 50000000"]', 'There isn’t enough SOL in your wallet.'],
     ['Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1', 'There isn’t enough in your wallet for this.'],
-    ['Simulation failed. \nMessage: … custom program error: 0x1771. \nLogs: ["consumed 504 of 200000 compute units"]', 'Solana turned the transaction down, so nothing was charged. Try again.'],
+    ['Simulation failed. \nMessage: … custom program error: 0x1771. \nLogs: ["consumed 504 of 200000 compute units"]', 'Solana turned the transaction down, so nothing was charged. Check your wallet before you try again.'],
     ['transaction 5xYz was not confirmed in time', 'transaction 5xYz was not confirmed in time'],
   ])('%s', (said, words) => expect(txError(new Error(said))).toBe(words));
 
   it('puts what failed in front, but not when the player declined', () => {
-    expect(txError(new Error('Failed to fetch'), 'No stake.', 'Stake failed: ')).toBe('Stake failed: ' + NO_ANSWER);
+    expect(txError(new Error('Failed to fetch'), 'No stake.', 'Stake failed: ', 'Reload.')).toBe('Stake failed: Solana didn’t answer. Reload.');
     expect(txError(new Error('User rejected the request.'), 'No stake.', 'Stake failed: ')).toBe('No stake.');
   });
 });
