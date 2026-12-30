@@ -162,7 +162,7 @@ else:
         area('back', (s * 1.7, 2.7, .5), (s * 1.5, 4, .9), 1.4, 5, col, sy=.5)                                                                                # the wall behind it
         area('onball', (s * 1.3, -.7, .9), (0, by, r), .5, 2.6, col, sy=.9, spread=70)                                                                         # each stake lights its side of the pot
     if mode == 'pot' and arena:
-        only(area('spot', (px - .2, by - .9, 2.2), (px, by, r), .8, 5 if fight else 13, sy=.5, spread=80), [pot, table]); area('ceiling', (0, 1.6, 2.9), (0, .3, 0), 3.4, 4.5, sy=.8)
+        only(area('spot', (px - .2, by - .9, 2.2), (px, by, r), .8, 5 if fight else 13, sy=.5, spread=80), [pot, table]); area('ceiling', (0, 1.6, 2.9), (0, .3, 0), 3.4, 4.5, sy=.8).visible_glossy = view != 'fighttall'   # there the floor would mirror it, as a pale square in front of you
     elif mode == 'pot':
         only(area('spot', (-.25, by - .9, 2.3), (0, by, r), .8, 15, sy=.5, spread=80), [pot, table]); only(area('fill', (.4, -3.4, 1.0), (0, by, r), 1.4, 5, sy=.8), [pot])
         area('ceiling', (0, 1.6, 2.9), (0, .3, 0), 3.4, 3.2, sy=.8)

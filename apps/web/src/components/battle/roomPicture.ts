@@ -39,7 +39,7 @@ void main() {
   c = mix(c, .72 + .28 * (1. - exp(-(c - .72) / .28)), step(.72, c));
   c = mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c));
   vec2 e = s * .5 + .5; // into the page at the edges
-  float m = smoothstep(0., .05, e.x * open + (1. - open)) * smoothstep(0., .05, (1. - e.x) * open + (1. - open)) * smoothstep(0., .2, 1. - e.y) * smoothstep(0., .02, e.y) * smoothstep(0., .03, uv.x) * smoothstep(0., .03, 1. - uv.x);
+  float m = smoothstep(0., .05, e.x * open + (1. - open)) * smoothstep(0., .05, (1. - e.x) * open + (1. - open)) * smoothstep(0., .2, 1. - e.y) * smoothstep(0., .08, e.y) * smoothstep(0., .03, uv.x) * smoothstep(0., .03, 1. - uv.x) * smoothstep(0., .07, uv.y); // and where the picture ends
   vec3 page = vec3(10, 10, 11) / 255.;
   c = mix(page, max(c, page), m) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.; // a grain finer than the screen's own steps, so the dark walls don't band
   o = vec4(c, 1);
@@ -57,7 +57,7 @@ export function drawRoom(canvas: HTMLCanvasElement, view: View) {
     if (!g.getProgramParameter(program, g.LINK_STATUS)) { gone = true; return; }
     where = Object.fromEntries(['left', 'right', 'pot', 'at', 'fwd', 'side', 'up', 'at0', 'fwd0', 'side0', 'up0', 'light', 'stand', 'lampAt', 'lampOf', 'lens', 'feet', 'R', 'open'].map((k) => [k, g.getUniformLocation(program, k)]));
     g.uniform3fv(where.at0!, at); g.uniform3fv(where.fwd0!, f); g.uniform3f(where.side0!, 1, 0, 0); g.uniform3f(where.up0!, 0, -f[2], f[1]);
-    g.uniform3fv(where.stand!, [...a, ...b]); g.uniform1f(where.R!, R); g.uniform1f(where.open!, aspect > 1.5 ? 1 : 0);
+    g.uniform3fv(where.stand!, [...a, ...b]); g.uniform1f(where.R!, R); g.uniform1f(where.open!, canvas.clientWidth < innerWidth ? 1 : 0);
     sheets = ['a', 'b', 'pot'].map((_, i) => { const t = g.createTexture()!; g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); g.uniform1i(where[['left', 'right', 'pot'][i]!]!, i); return t; });
   };
   const load = () => Promise.all(['a', 'b', 'pot'].map(async (n, i) => {

@@ -72,14 +72,16 @@
   .lb-room { position: static; }
   .lb-cols { gap: 24px; margin-top: 12px; padding: 24px 0 0; background: none; border-width: 1px 0 0; border-radius: 0; }
 }
-@media (max-width: 760px) {
-  .lb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .lb-head .segmented { width: auto; }
-  .lb-head .segmented button { min-height: 44px; font-size: clamp(12.5px, 3.75vw, 14px); }
+@media (max-width: 760px) and (orientation: portrait) { /* the upright room (Room.tsx) */
   .lb-stage { aspect-ratio: 1.42; margin-inline: calc(var(--gut) * -1); }
   .lb-stage .room { -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
   .lb-stage .room img { object-position: 50% 78%; }
   .lb-stage .stands { left: 23.8%; top: 74%; } .lb-stage .stands img { --px: max(1px, round(down, min(0.55cqw, 48cqw / var(--h, 100)), 1px)); }
   .lb-card { bottom: 27%; height: 58%; } .lb-card.is-a { left: 23.8%; } .lb-card.is-b { left: 76.2%; }
+}
+@media (max-width: 760px) {
+  .lb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .lb-head .segmented { width: auto; }
+  .lb-head .segmented button { min-height: 44px; font-size: clamp(12.5px, 3.75vw, 14px); }
   .lb-who { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: -14px; }
   .lb-who div { padding: 0 4px; } .lb-who dt { font-size: 16.5px; } .lb-who .is-pot dt { font-size: 20px; } .lb-who dd { font-size: 13.5px; }
   .lb-amt .input { min-height: 72px; font-size: 32px; }

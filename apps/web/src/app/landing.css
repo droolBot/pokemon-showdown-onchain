@@ -126,6 +126,14 @@ html.lenis, html.lenis body { height: auto; }
 .try-shelf button { border-radius: var(--r-card); opacity: 0.5; transition: opacity 0.18s, transform 0.25s var(--ease); }
 .try-shelf button:hover { opacity: 1; }
 .try-shelf [aria-pressed='true'] { opacity: 1; transform: translateY(-6px); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+/* upright windows get the tall picture (battle.css): places are counted from its middle */
+@media (orientation: portrait) {
+  .try-stage .bs-pot { left: 51.2%; top: calc(50% + 4.5cqw); --r: 3.7cqw; }
+  .try-stage .stands { left: 67.9%; top: calc(50% - 3.1cqw); } .try-stage .stands img { --px: round(100cqw / 234, 0.5px); }
+  .try-card { left: 28.1%; top: calc(50% + 18.7cqw); height: 50cqw; }
+  .try-who.is-a { left: 28.1%; top: calc(50% + 33cqw); } .try-who.is-b { left: 73%; top: calc(50% + 10cqw); }
+  .try-go { display: flex; position: static; translate: none; width: fit-content; margin: 24px auto 0; }
+}
 
 /* ---------- 5. the market, live ---------- */
 .lm { padding-block: clamp(64px, 9vw, 120px); }
@@ -200,10 +208,7 @@ html.lenis, html.lenis body { height: auto; }
 
   .try { padding-block: 48px; }
   .try-head p { font-size: 16px; }
-  .try-stage .bs-pot { left: 51.2%; top: 54.5%; --r: 3.7cqw; }
-  .try-stage .stands { left: 67.9%; top: 46.9%; } .try-stage .stands img { --px: round(100cqw / 234, 0.5px); }
-  .try-card { left: 28.1%; top: 68.7%; height: 50%; }
-  .try-who { width: 44%; font-size: 14px; } .try-who b { font-size: 18px; } .try-who.is-a { left: 28.1%; top: 83%; } .try-who.is-b { left: 73%; top: 60%; }
+  .try-who { width: 44%; font-size: 14px; } .try-who b { font-size: 18px; }
   .try .bs-deck { min-height: 150px; }
   .try-go { position: static; translate: none; margin: 18px var(--gut) 0; width: calc(100% - var(--gut) * 2); min-height: 52px; }
   .try .try-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; min-height: 0; }

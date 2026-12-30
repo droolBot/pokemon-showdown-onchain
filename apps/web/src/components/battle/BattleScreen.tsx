@@ -158,7 +158,7 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
         <canvas className="bs-gl" aria-hidden />
         <canvas className="bs-low" aria-hidden />
         <div className="bs-mon is-b">{foe && <Fighter key={foe.ident + foe.species} species={foe.species} alt={foe.species} />}</div>
-        <div className="bs-pot"><img src="/art/ball-640.webp" alt="" />{pot && !over && <p><b>{pot}</b> in escrow</p>}</div>
+        <div className="bs-pot"><img src="/art/ball-640.webp" alt="" />{pot && !over && <p className={animating ? 'is-away' : undefined}><b>{pot}</b> in escrow</p>}</div>
         <div className="bs-mon is-a">{me && <Fighter key={me.ident + me.species} species={me.species} back alt={me.species} />}</div>
         <img className="bs-throw" src="/art/ball-160.webp" alt="" />
         <canvas className="bs-fx" aria-hidden />
