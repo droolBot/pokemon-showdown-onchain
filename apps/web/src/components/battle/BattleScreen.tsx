@@ -112,7 +112,7 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
   const canMove = ready && !mustSwitch && !preview && !!active;
   const canSwitch = ready && (mustSwitch || preview || (canMove && !trapped));
 
-  const theirs = field.preview[foeId].length || 6;
+  const theirs = field.preview[foeId].length || (field.turn > 0 ? 6 : 0); // no dots until their team is known
   const team = {
     mine: Array.from({ length: 6 }, (_, i): Mate => { const c = bench[i]?.condition as string | undefined; return !c ? 'none' : c.includes('fnt') ? 'out' : / (brn|par|slp|frz|psn|tox)/.test(c) ? 'hurt' : 'ok'; }),
     foe: Array.from({ length: 6 }, (_, i): Mate => (i < field.fainted[foeId].length ? 'out' : i < theirs ? 'ok' : 'none')),

@@ -300,7 +300,7 @@ export default function BattlePage() {
       setOppKey(p.opponent);
       setRoomId(p.roomId);
       resetBattleState();
-      setStatus(`Matched vs ${short(p.opponent)}`);
+      setStatus('The battle is starting…');
       flashVs();
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
