@@ -31,6 +31,8 @@
 .lb-quick [aria-pressed='true'] { background: var(--hover); border-color: rgb(255 255 255 / 0.5); }
 .lb-counter summary { list-style: none; } .lb-counter summary::-webkit-details-marker { display: none; }
 .lb-counter[open] > :not(summary) { margin-top: 18px; }
+.lb-counter:not([open]) summary span + span, .lb-counter[open] summary span:first-child { display: none; }
+.lb-form:has(.lb-counter[open]) + .lb-ticket { display: none; } /* the numbers there are those of the terms on the table */
 
 .lb-ticket { display: grid; gap: 14px; }
 .lb-ticket dl { margin: 0 0 4px; }

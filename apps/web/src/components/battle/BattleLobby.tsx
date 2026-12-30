@@ -103,7 +103,8 @@ export function BattleLobby({
 
   const lead = cardOf(teamIds[0])?.speciesId;
   const noTeam = !!assets && teamIds.length === 0;
-  const tooMuch = !byCard && balance !== null && wamount > balance; // more than the wallet holds
+  const over = (n: number) => balance !== null && n > balance; // more than the wallet holds
+  const tooMuch = wkind === 'crypto' && over(wamount), cantPay = !byCard && over(amount);
   const foe = oppUser?.username ?? oppName ?? (oppKey ? short(oppKey) : null);
   const mine = me?.username ?? (pubkey ? short(pubkey) : 'You');
   const got = wonderState?.status === 'matched' ? cardOf(wonderState.receivedAssetId) : undefined;
@@ -143,7 +144,7 @@ export function BattleLobby({
     <p className={said ? 'lb-status' : 'fine muted'} role="status">
       {said ? status
         : wonder ? 'A swap can’t be undone.'
-        : nego ? 'When you have both accepted, your wallet asks for the stake and the battle starts.'
+        : nego ? (cantPay ? `This stake is more than the ${sol(balance!, 3)} you have. Offer different terms.` : 'When you have both accepted, your wallet asks for the stake and the battle starts.')
         : mode === 'random' ? 'Your wallet asks for the stake once someone is found. Cards can be staked in a challenge.'
         : 'They need this page open and a saved team to answer you.'}
     </p>
@@ -214,9 +215,10 @@ export function BattleLobby({
                       : `Both of you put in ${sol(amount)}. The winner gets the pot, less the fee.`}
                   </p>
                   <details className="lb-counter">
-                    <summary className="btn">Offer different terms</summary>
+                    <summary className="btn"><span>Offer different terms</span><span>Keep the terms</span></summary>
                     {stake}
-                    <button type="button" className="btn accent" onClick={onCounter} disabled={wkind === 'card' ? !wcard : !(wamount > 0)}>Send new terms</button>
+                    <button type="button" className="btn accent xl block" disabled={wkind === 'card' ? !wcard : !(wamount > 0) || tooMuch}
+                      onClick={(e) => { onCounter(); const d = e.currentTarget.closest('details')!; d.open = false; d.querySelector('summary')!.focus(); }}>Send new terms</button>
                   </details>
                 </>
               ) : stake}
@@ -257,7 +259,7 @@ export function BattleLobby({
               {line}
               {nego ? (
                 <>
-                  <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted}>{myAccepted ? 'Accepted' : 'Accept and battle'}</button>
+                  <button type="button" className="btn accent xl block" onClick={onAccept} disabled={myAccepted || cantPay}>{myAccepted ? 'Accepted' : 'Accept and battle'}</button>
                   <button type="button" className="btn block" onClick={onReject}>{incomingChallenge ? 'Decline' : 'Take it back'}</button>
                 </>
               ) : noTeam ? <Link href="/team" className="btn accent xl block">Choose your team first</Link>
