@@ -88,7 +88,7 @@ export interface VerifyTransferResult {
  */
 export async function verifySolTransfer(
   connection: Connection,
-  opts: { signature: string; from: string; to: string; minLamports: number },
+  opts: { signature: string; from: string; to: string; minLamports: number; maxAgeSec?: number },
 ): Promise<VerifyTransferResult> {
   let tx;
   try {
@@ -101,6 +101,9 @@ export async function verifySolTransfer(
   }
   if (!tx) return { ok: false, lamports: 0, reason: 'Transaction not found or not confirmed', pending: true };
   if (tx.meta?.err) return { ok: false, lamports: 0, reason: 'Transaction failed on-chain' };
+  if (opts.maxAgeSec && tx.blockTime && Date.now() / 1000 - tx.blockTime > opts.maxAgeSec) {
+    return { ok: false, lamports: 0, reason: 'That deposit transaction is too old to use' };
+  }
 
   const keys = tx.transaction.message.getAccountKeys();
   const idxOf = (pk: string): number => {

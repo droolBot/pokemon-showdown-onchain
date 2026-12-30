@@ -306,6 +306,14 @@ export async function confirmCnftOwner(
   }
 }
 
+/** The latest transaction of this card, per DAS. With `verifyCnftDeposit` it tells who put the card where it is now. */
+export async function latestCnftSignature(rpcUrl: string, assetId: string, fetchImpl: FetchLike = fetch): Promise<string> {
+  const { items } = await dasRpc<{ items: [signature: string, type: string][] }>(
+    rpcUrl, 'getSignaturesForAsset', { id: assetId, page: 1, limit: 1, sortDirection: 'desc' }, fetchImpl,
+  );
+  return items[0]?.[0] ?? '';
+}
+
 /**
  * Verify `signature` is a recent, successful Bubblegum transfer of exactly `assetId` from `from`
  * to `to`. Custody alone (`confirmCnftOwner`) is not proof of a deposit: the escrow also holds the

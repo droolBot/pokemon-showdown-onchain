@@ -33,8 +33,12 @@ In a card wager only the staked card moves. If its owner wins, the card comes ba
 
 A deposit only counts after the server reads your transaction from the chain:
 
-- **SOL**: the transaction succeeded, sent at least the stake from your wallet to escrow, and has not been used for any other stake. Reusing an old deposit is refused with "That transaction was already used for another stake."
+- **SOL**: the transaction succeeded, is recent, sent at least the stake from your wallet to escrow, and has not been used for any other stake. Reusing an old deposit is refused with "That transaction was already used for another stake."
 - **Card**: the transaction moved exactly the staked card from your wallet to escrow, and it is recent. Escrow merely holding the card is not enough.
+
+### If the page reloads or the connection drops
+
+As long as the deposit window is open, the battle page asks for your stake again when you come back, and also when you reload after declining it. A stake you already approved is not asked for twice: your browser remembers the payment and reports it again. If you have the page open in two tabs, only one of them opens your wallet.
 
 ## Payout
 
@@ -50,7 +54,8 @@ For example, two players stake 0.002 SOL each. The pot is 0.004 SOL, the fee is 
 |---|---|
 | The 2-minute deposit window closes before every stake arrives | The match is cancelled and each deposit that arrived is refunded. A staked card is sent back to its owner. |
 | The battle ends in a tie | Each SOL stake goes back to its depositor and a staked card back to its owner. No fee is taken. |
-| Your deposit lands after the match was cancelled | It is returned to you automatically. |
+| Your deposit lands after the match was cancelled | It is returned to you automatically. If you closed the page while paying, open the battle page in the same browser within a day. |
+| You pay the same stake twice, for example on your phone and your computer | The first payment counts and the second is returned to you automatically. |
 | The match is cancelled before deposits are requested | Nothing was collected. The message says "stakes were NOT collected". |
 
 Refunds and payouts are paid by the escrow wallet, including the network fee.

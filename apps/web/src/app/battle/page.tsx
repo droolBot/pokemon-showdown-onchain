@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
+import { PublicKey, SendTransactionError, SystemProgram, Transaction } from '@solana/web3.js';
+import bs58 from 'bs58';
 import type { ClientToServerEvents, ServerToClientEvents, Negotiation, WagerTerms } from '@battler/core';
 import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
@@ -19,6 +20,12 @@ type BattleSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 /* eslint-disable @typescript-eslint/no-explicit-any */ // sim request is dynamic JSON
 
 interface NegoView { status: string; wager: WagerTerms; challengerAccepted: boolean; challengeeAccepted: boolean }
+
+// A signed stake stays in this browser until the server has said what became of it. A page that is loaded again in
+// the middle of paying, or another tab, reports that payment instead of asking the wallet for a second one.
+// Without `raw` it is a stake that counted.
+const stakeKey = (pubkey: string, roomId: string) => `battler_stake:${pubkey}:${roomId}`;
+const savedStake = (key: string): { signature: string; raw?: string } | null => JSON.parse(localStorage.getItem(key) ?? 'null');
 
 export default function BattlePage() {
   const { signedIn, pubkey } = useSession();
@@ -192,21 +199,46 @@ export default function BattlePage() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { setWamount(0.05); }, []);
 
+  /** The wagers this page still has to pay for, as the server last said. */
+  const [unpaid] = useState(() => new Set<string>());
+
+  /** Sign a stake, keep it, send it and report it. Null: by the time the wallet answered, it was no longer wanted. */
+  const sendStake = useCallback(async (rid: string, tx: Transaction) => {
+    const w = walletRef.current;
+    const signed = await w.signTransaction!(tx);
+    if (!unpaid.has(rid)) return null; // paid elsewhere, cancelled, or the page was left: nothing goes out
+    const signature = bs58.encode(signed.signature!);
+    const raw = signed.serialize().toString('base64');
+    const key = stakeKey(w.publicKey!.toBase58(), rid);
+    localStorage.setItem(key, JSON.stringify({ signature, raw }));
+    try {
+      await connRef.current.sendEncodedTransaction(raw);
+    } catch (e) {
+      // The network turned it down, so it did not go out. After any other error it may have: keep it and report it.
+      if (e instanceof SendTransactionError && !/already been processed/.test(e.message)) {
+        localStorage.removeItem(key);
+        throw new Error(e.transactionError.message);
+      }
+    }
+    // Report straight away — the server verifies on-chain itself (and keeps
+    // polling), so a slow/timed-out confirm here can't strand a paid stake.
+    socketRef.current?.emit('wager:deposit', { roomId: rid, signature });
+    return signature;
+  }, [unpaid]);
+
   /** On-chain wager: stake `lamports` SOL to the escrow wallet, then notify the server. */
   const depositToEscrow = useCallback(async (rid: string, escrow: string, lamports: number) => {
     const w = walletRef.current;
     const conn = connRef.current;
-    if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
+    if (!w.publicKey || !w.signTransaction) { setStatus('Connect your wallet to stake.'); return; }
     try {
       setStatus(`Staking ${(lamports / 1e9).toFixed(3)} SOL. Approve in your wallet…`);
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
       const tx = new Transaction({ feePayer: w.publicKey, blockhash, lastValidBlockHeight }).add(
         SystemProgram.transfer({ fromPubkey: w.publicKey, toPubkey: new PublicKey(escrow), lamports }),
       );
-      const sig = await w.sendTransaction(tx, conn);
-      // Report straight away — the server verifies on-chain itself (and keeps
-      // polling), so a slow/timed-out confirm here can't strand a paid stake.
-      socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
+      const sig = await sendStake(rid, tx);
+      if (!sig) return;
       const confirming = 'Stake sent. Confirming on-chain…';
       setStatus(confirming);
       await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed').catch(() => {});
@@ -214,26 +246,55 @@ export default function BattlePage() {
       setStatus((s) => (s === confirming ? 'Stake sent. Waiting for your opponent…' : s));
     } catch (e) {
       const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Reload the page to be asked again.' : 'Stake failed: ' + m);
     }
-  }, []);
+  }, [sendStake]);
 
   /** Card wager: sign + send the server-built deposit of your staked card, then report it. */
   const stakeCard = useCallback(async (rid: string, txBase64: string) => {
     const w = walletRef.current;
     const conn = connRef.current;
-    if (!w.publicKey || !w.sendTransaction) { setStatus('Connect your wallet to stake.'); return; }
+    if (!w.publicKey || !w.signTransaction) { setStatus('Connect your wallet to stake.'); return; }
     try {
       setStatus('Putting your card in escrow. Approve in your wallet…');
       const tx = Transaction.from(Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0)));
-      const sig = await w.sendTransaction(tx, conn);
-      socketRef.current?.emit('wager:deposit', { roomId: rid, signature: sig });
+      tx.recentBlockhash = (await conn.getLatestBlockhash('confirmed')).blockhash; // built when the terms locked
+      if (!(await sendStake(rid, tx))) return;
       setStatus('Card sent. Confirming it is in escrow…');
     } catch (e) {
       const m = e instanceof Error ? e.message : 'error';
-      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Wager cancelled.' : 'Stake failed: ' + m);
+      setStatus(/user rejected|rejected the request/i.test(m) ? 'You declined the stake. Reload the page to be asked again.' : 'Stake failed: ' + m);
     }
-  }, []);
+  }, [sendStake]);
+
+  /** The server asks for a stake, maybe not for the first time: pay it once, whatever was reloaded or opened since. */
+  const payStake = useCallback(async (p: Parameters<ServerToClientEvents['wager:awaiting-deposit']>[0]) => {
+    const key = stakeKey(pubkey!, p.roomId);
+    const sentBefore = () => {
+      const stake = savedStake(key);
+      if (stake?.raw) {
+        setStatus('Stake sent. Confirming on-chain…');
+        connRef.current.sendEncodedTransaction(stake.raw).catch(() => {}); // the same payment again: it can only land once
+      }
+      return !!stake;
+    };
+    if (sentBefore()) return;
+    unpaid.add(p.roomId);
+    // on a page that was just loaded, the wallet is back a moment after the server
+    while (walletRef.current.publicKey?.toBase58() !== pubkey) {
+      setStatus('Connect your wallet to stake.');
+      await new Promise((r) => setTimeout(r, 300));
+      if (!unpaid.has(p.roomId)) return;
+    }
+    // one wallet window at a time over all tabs; the next in line only opens one if the stake is still to be paid
+    setStatus('Approve the stake in your wallet…');
+    const pay = async () => {
+      if (!unpaid.has(p.roomId) || sentBefore()) return;
+      await (p.cardTx ? stakeCard(p.roomId, p.cardTx) : depositToEscrow(p.roomId, p.escrow, p.lamports));
+      unpaid.delete(p.roomId); // sent, declined or failed: not again until the server asks again
+    };
+    await (navigator.locks ? navigator.locks.request(key, pay) : pay());
+  }, [pubkey, unpaid, stakeCard, depositToEscrow]);
 
   /** Wonder Trade: sign + send the server-built cNFT deposit, then hand the sig back. */
   const wonderDeposit = useCallback(async (p: { assetId: string; txBase64: string }) => {
@@ -277,6 +338,14 @@ export default function BattlePage() {
       // the connection dropped mid-battle: take the seat back, or hear how it ended
       if (battleRef.current) socket.emit('battle:reconnect', { roomId: battleRef.current });
       if (pubkey) void pollPendingChallenges(pubkey);
+      // the server asks again for what is still open, and may not have heard of every stake that was sent
+      unpaid.clear();
+      const mine = stakeKey(pubkey!, '');
+      for (const key of Object.keys(localStorage).filter((k) => k.startsWith(mine))) {
+        const stake = savedStake(key)!;
+        if (stake.raw) socket.emit('wager:deposit', { roomId: key.slice(mine.length), signature: stake.signature });
+        else localStorage.removeItem(key);
+      }
     });
 
     socket.on('disconnect', (reason) => {
@@ -320,7 +389,10 @@ export default function BattlePage() {
       refreshBalance();
     });
     socket.on('battle:record', (p) => setEnded((e) => (e?.roomId === p.roomId ? { ...e, record: p.record } : e)));
-    socket.on('battle:error', (p) => { setStatus(p.message); setSearching(false); });
+    socket.on('battle:error', (p) => {
+      if (p.roomId) unpaid.delete(p.roomId);
+      setStatus(p.message); setSearching(false);
+    });
 
     socket.on('negotiation:update', (p) => {
       if (pubkey) {
@@ -361,11 +433,16 @@ export default function BattlePage() {
     socket.on('wager:awaiting-deposit', (p) => {
       setSearching(false);
       setNego(null); setChallengeId(null);
-      if (p.cardTx) void stakeCard(p.roomId, p.cardTx);
-      else if (p.assetId) setStatus('Waiting for your opponent to put their card in escrow…');
-      else void depositToEscrow(p.roomId, p.escrow, p.lamports);
+      if (p.assetId && !p.cardTx) setStatus('Waiting for your opponent to put their card in escrow…');
+      else void payStake(p);
     });
     socket.on('wager:deposit-update', (p) => {
+      if (p.youDeposited) unpaid.delete(p.roomId);
+      const key = stakeKey(pubkey!, p.roomId);
+      if (p.signature && savedStake(key)?.signature === p.signature) {
+        if (p.youDeposited) localStorage.setItem(key, JSON.stringify({ signature: p.signature }));
+        else localStorage.removeItem(key);
+      }
       if (p.message) setStatus('Stake not accepted: ' + p.message);
       else if (p.bothDeposited) setStatus('Both staked. Battle starting…');
       else if (p.youDeposited) setStatus('Stake confirmed. Waiting for your opponent…');
@@ -382,7 +459,7 @@ export default function BattlePage() {
       else if (p.status === 'refunded') setStatus('Your card was returned to your wallet.');
     });
 
-    return () => { socket.disconnect(); socketRef.current = null; };
+    return () => { socket.disconnect(); socketRef.current = null; unpaid.clear(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, battleWsUrl, pubkey, pollPendingChallenges, wonderDeposit, flashVs]);
 

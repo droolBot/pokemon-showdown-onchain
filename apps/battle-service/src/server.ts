@@ -19,14 +19,15 @@ import {
   pingRedis,
   clusterForNetwork,
 } from '@battler/server-kit';
-import { assets, challenges, matches as matchRepo, teams } from '@battler/repositories';
+import { assets, challenges, matches as matchRepo, teams, wonderTrades } from '@battler/repositories';
 import { buildPackedTeam, reverifyTeam, getEffectiveDasSettings } from '@battler/ingest';
 import {
   verifySolTransfer,
-  refundFromEscrow,
+  OnChainSettlementService,
   getAssetWithProof,
   buildCnftDepositTx,
   verifyCnftDeposit,
+  latestCnftSignature,
   confirmCnftOwner,
   transferCnftFromEscrow,
 } from '@battler/settlement';
@@ -165,6 +166,8 @@ export async function createServer() {
       const opponent = room.p1Pubkey === pubkey ? room.p2Pubkey : room.p1Pubkey;
       socket.emit('battle:matched', { roomId: room.id, opponent, wager: room.wager });
     } else void emitPendingChallenges(pubkey);
+    // terms locked, battle not started: ask for the stake again, or say that it is in
+    for (const p of pendingEscrow.values()) if (!p.closed && (p.p1 === pubkey || p.p2 === pubkey)) askForStake(p, pubkey, socket.id);
 
     // Per-socket flood guard: a hostile client can otherwise spam events (queue
     // churn, negotiation/choice floods). Drop events past ~40/sec for this socket.
@@ -184,6 +187,8 @@ export async function createServer() {
     socket.on('queue:joinWager', guard((p) => {
       const err = validateWagerTerms(p.wager);
       if (err) { io.to(`user:${pubkey}`).emit('battle:error', { message: `Invalid wager: ${err}` }); return; }
+      // `queue:waiting` goes to every open tab: all of them show this search now
+      io.local.in(`user:${pubkey}`).socketsJoin(`searching:${pubkey}`);
       void matchmaker.joinWager(pubkey, p.wager);
     }));
     socket.on('queue:leaveWager', guard(() => void matchmaker.leaveWager(pubkey)));
@@ -212,11 +217,14 @@ export async function createServer() {
 
     socket.on('disconnect', () => {
       rooms.detach(pubkey, socket);
-      void matchmaker.leave(pubkey);
-      // Also drop them from the WAGER queue — otherwise a player who queues a
-      // stake then closes the tab lingers as a ghost, and the next player gets
-      // paired with a socket-less pubkey so the battle never locks for one side.
-      void matchmaker.leaveWager(pubkey);
+      // The last tab that shows a search takes it along; another tab keeps it.
+      if (!io.sockets.adapter.rooms.has(`searching:${pubkey}`)) {
+        void matchmaker.leave(pubkey);
+        // Also drop them from the WAGER queue — otherwise a player who queues a
+        // stake then closes the tab lingers as a ghost, and the next player gets
+        // paired with a socket-less pubkey so the battle never locks for one side.
+        void matchmaker.leaveWager(pubkey);
+      }
       logger.info({ pubkey }, 'socket disconnected');
     });
   });
@@ -271,17 +279,46 @@ export async function createServer() {
     p1: string;
     p2: string;
     lamports: number;
-    /** Card wager: only the card's owner deposits, and the deposit is the card itself. */
-    card?: { assetId: string; staker: string };
+    /**
+     * Card wager: only the card's owner deposits, and the deposit is the card itself. `tx` is that deposit, unsigned.
+     * `done`: given back, or staked again in a newer wager, so this wager must not move the card any more.
+     */
+    card?: { assetId: string; staker: string; tx: string; done?: boolean };
     wager: WagerTerms;
     cluster: string;
     rpcUrl: string;
     deposited: Set<string>;
     timer: NodeJS.Timeout;
+    opened: number;
+    /** The battle started or the wager was cancelled: a stake that is reported from now on goes back. */
+    closed?: boolean;
+    /** Counting a stake, cancelling and starting wait for each other here. */
+    turn: Promise<unknown>;
   }
   const pendingEscrow = new Map<string, PendingEscrow>();
-  /** `${roomId}:${pubkey}` deposit reports currently being verified (dedupe while polling). */
+  /** `${roomId}:${pubkey}:${signature}` deposit reports currently being verified (dedupe while polling). */
   const depositsInFlight = new Set<string>();
+  const reportsInFlight = (roomId: string, pubkey: string) =>
+    [...depositsInFlight].filter((k) => k.startsWith(`${roomId}:${pubkey}:`)).length;
+
+  function inTurn(p: PendingEscrow, step: () => Promise<void>): Promise<void> {
+    const mine = p.turn.then(step, step);
+    p.turn = mine;
+    return mine;
+  }
+
+  /** Ask for a stake, or say that it is in: when the terms lock, and on every new connection until the battle starts. */
+  function askForStake(p: PendingEscrow, who: string, to = `user:${who}`) {
+    const { roomId, lamports, cluster, card } = p;
+    if (p.deposited.has(who)) {
+      io.to(to).emit('wager:deposit-update', { roomId, youDeposited: true, bothDeposited: false });
+    } else if (!reportsInFlight(roomId, who)) { // not while a payment of theirs is being looked up
+      io.to(to).emit('wager:awaiting-deposit', {
+        roomId, escrow: escrowPubkey!, lamports, cluster,
+        ...(card ? { assetId: card.assetId, ...(who === card.staker ? { cardTx: card.tx } : {}) } : {}),
+      });
+    }
+  }
 
   function emitStart(challengeId: string, roomId: string, wager: WagerTerms) {
     const startsAt = Date.now() + 3_000;
@@ -440,19 +477,21 @@ export async function createServer() {
 
     if (onChainWager) {
       const lamports = cardTx ? 0 : n.wager.amount!;
-      const card = cardTx && staker ? { assetId: n.wager.assetId!, staker } : undefined;
-      const timer = setTimeout(() => voidEscrow(roomId, 'deposit timeout'), 120_000);
-      pendingEscrow.set(roomId, {
+      const card = cardTx && staker ? { assetId: n.wager.assetId!, staker, tx: cardTx } : undefined;
+      // its owner had the card just now, so an older wager for it has nothing left to give back
+      if (card) for (const older of pendingEscrow.values()) if (older.card?.assetId === card.assetId) older.card.done = true;
+      const p: PendingEscrow = {
         challengeId, matchId, roomId,
         p1: n.challengerPubkey, p2: n.challengeePubkey,
-        lamports, card, wager: n.wager, cluster, rpcUrl, deposited: new Set(), timer,
-      });
-      for (const who of [n.challengerPubkey, n.challengeePubkey]) {
-        io.to(`user:${who}`).emit('wager:awaiting-deposit', {
-          roomId, escrow: escrowPubkey!, lamports, cluster,
-          ...(card ? { assetId: card.assetId, ...(who === card.staker ? { cardTx } : {}) } : {}),
-        });
-      }
+        lamports, card, wager: n.wager, cluster, rpcUrl, deposited: new Set(),
+        timer: setTimeout(() => void inTurn(p, () => voidEscrow(roomId, 'deposit timeout')), 120_000),
+        opened: Date.now(), turn: Promise.resolve(),
+      };
+      pendingEscrow.set(roomId, p);
+      // kept for a day, also when it is over: a player who paid and lost the page may only come back later
+      // ponytail: in memory, so a restart forgets it; store open wagers in Postgres if that starts to matter
+      setTimeout(() => pendingEscrow.delete(roomId), 86_400_000).unref();
+      for (const who of [n.challengerPubkey, n.challengeePubkey]) askForStake(p, who);
       logger.info({ challengeId, roomId, matchId, lamports, cluster }, 'on-chain wager → awaiting escrow deposits');
       return;
     }
@@ -480,9 +519,9 @@ export async function createServer() {
   async function onWagerDepositInner(pubkey: string, roomId: string, signature: string) {
     const p = pendingEscrow.get(roomId);
     if (!p || (pubkey !== p.p1 && pubkey !== p.p2)) return;
-    if (p.deposited.has(pubkey)) return;
-    const flightKey = `${roomId}:${pubkey}`;
-    if (depositsInFlight.has(flightKey)) return; // duplicate report while we poll
+    const flightKey = `${roomId}:${pubkey}:${signature}`;
+    // duplicate report while we poll, or more payments at once than a player can have made
+    if (depositsInFlight.has(flightKey) || reportsInFlight(roomId, pubkey) >= 3) return;
     depositsInFlight.add(flightKey);
     try {
       await verifyAndRecordDeposit(p, pubkey, roomId, signature);
@@ -491,10 +530,22 @@ export async function createServer() {
     }
   }
 
+  /**
+   * Say where a stake stands. `signature` is set when this is the last word on that payment (counted, sent back or
+   * refused); until then the page keeps reporting it on every new connection.
+   */
+  function answer(p: PendingEscrow, pubkey: string, signature?: string, message?: string) {
+    const youDeposited = !p.closed && p.deposited.has(pubkey);
+    io.to(`user:${pubkey}`).emit('wager:deposit-update', {
+      roomId: p.roomId, youDeposited, bothDeposited: false, signature,
+      message: youDeposited || p.closed ? undefined : message,
+    });
+  }
+
   async function verifyAndRecordDeposit(p: PendingEscrow, pubkey: string, roomId: string, signature: string) {
     if (p.card) return verifyAndRecordCardDeposit(p, pubkey, roomId, signature);
     const conn = new Connection(p.rpcUrl, 'confirmed');
-    const opts = { signature, from: pubkey, to: escrowPubkey!, minLamports: p.lamports };
+    const opts = { signature, from: pubkey, to: escrowPubkey!, minLamports: p.lamports, maxAgeSec: maxAge(p) };
     // Clients report the signature as soon as the wallet sends it, and our RPC can
     // lag theirs — poll ~60s before calling a paid stake missing (it was rejected
     // on the first miss, stranding SOL that landed a moment later).
@@ -504,34 +555,37 @@ export async function createServer() {
       v = await verifySolTransfer(conn, opts);
     }
     if (!v.ok) {
-      io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: false, bothDeposited: false, message: v.reason });
-      return;
-    }
-    if (!pendingEscrow.has(roomId)) {
-      // The deposit window closed (and voidEscrow refunded only RECORDED deposits)
-      // before this stake landed — it was never recorded, so refund it here.
-      await refundLateDeposit(p, pubkey, v.lamports, signature);
+      answer(p, pubkey, v.pending ? undefined : signature, v.reason);
       return;
     }
     const store = new PgEscrowStore(p.cluster);
-    const fresh = await store.recordDeposit({ matchId: p.matchId, pubkey, signature, lamports: v.lamports });
-    // A signature already recorded counts only for this same match and player; otherwise one real
-    // deposit could be replayed to "stake" in every later match for free.
-    if (!fresh && !(await store.depositsFor(p.matchId)).some((d) => d.pubkey === pubkey)) {
-      io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: false, bothDeposited: false, message: 'That transaction was already used for another stake.' });
-      return;
-    }
-    await markDeposited(p, pubkey, roomId);
+    let extra = false;
+    await inTurn(p, async () => {
+      // One stake per seat, while the wager is open. Any other payment is recorded apart from the pot and goes back.
+      const stake = !p.closed && !p.deposited.has(pubkey);
+      const fresh = await store.recordDeposit({ matchId: stake ? p.matchId : `extra:${signature}`, pubkey, signature, lamports: v.lamports });
+      // A signature already recorded counts only for this same match and player; otherwise one real
+      // deposit could be replayed to "stake" in every later match for free.
+      if (stake && (fresh || (await store.depositsFor(p.matchId)).some((d) => d.pubkey === pubkey))) {
+        await markDeposited(p, pubkey, roomId, signature);
+        return;
+      }
+      extra = fresh;
+      answer(p, pubkey, signature, 'That transaction was already used for another stake.');
+    });
+    if (extra) await refundLateDeposit(p, pubkey, v.lamports, signature);
   }
 
-  async function markDeposited(p: PendingEscrow, pubkey: string, roomId: string) {
-    if (p.deposited.has(pubkey)) return; // recorded by a concurrent report
+  /** How old a deposit may be, in seconds: made for this wager, give or take a clock that is off. */
+  const maxAge = (p: PendingEscrow) => 900 + (Date.now() - p.opened) / 1000;
+
+  async function markDeposited(p: PendingEscrow, pubkey: string, roomId: string, signature: string) {
     p.deposited.add(pubkey);
     const both = p.card ? true : p.deposited.has(p.p1) && p.deposited.has(p.p2);
-    io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: true, bothDeposited: both });
+    io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: true, bothDeposited: both, signature });
     if (both) {
       clearTimeout(p.timer);
-      pendingEscrow.delete(roomId);
+      p.closed = true;
       await rooms.start(roomId);
       emitStart(p.challengeId, roomId, p.wager);
       logger.info({ roomId, matchId: p.matchId }, 'stakes in escrow → on-chain wager battle starting');
@@ -542,8 +596,14 @@ export async function createServer() {
   async function verifyAndRecordCardDeposit(p: PendingEscrow, pubkey: string, roomId: string, signature: string) {
     const card = p.card!;
     if (pubkey !== card.staker) return;
+    // counted or given back: whatever the escrow holds this card for now, it isn't this wager
+    const dealtWith = () => card.done || p.deposited.has(pubkey);
+    if (dealtWith()) {
+      answer(p, pubkey, signature);
+      return;
+    }
     const conn = new Connection(p.rpcUrl, 'confirmed');
-    const want = { signature, assetId: card.assetId, from: pubkey, to: escrowPubkey! };
+    const want = { signature, assetId: card.assetId, from: pubkey, to: escrowPubkey!, maxAgeSec: maxAge(p) };
     let v = await verifyCnftDeposit(conn, want);
     for (let i = 0; i < 12 && !v.ok && v.pending; i++) {
       await new Promise((r) => setTimeout(r, 5_000));
@@ -556,15 +616,19 @@ export async function createServer() {
       held = await confirmCnftOwner(p.rpcUrl, card.assetId, escrowPubkey!);
     }
     if (!v.ok || !held) {
-      io.to(`user:${pubkey}`).emit('wager:deposit-update', { roomId, youDeposited: false, bothDeposited: false, message: v.ok ? 'Your card is not visible in escrow yet.' : v.reason });
+      const final = dealtWith() || (!v.ok && !v.pending);
+      answer(p, pubkey, final ? signature : undefined, v.ok ? 'Your card is not visible in escrow yet.' : v.reason);
       return;
     }
-    if (!pendingEscrow.has(roomId)) {
-      await returnStakedCard(p, 'late');
-      return;
-    }
-    await new PgCardEscrowStore(p.cluster).recordDeposit({ matchId: p.matchId, assetId: card.assetId, staker: pubkey, depositSig: signature });
-    await markDeposited(p, pubkey, roomId);
+    await inTurn(p, async () => {
+      if (!p.closed && !dealtWith()) {
+        await new PgCardEscrowStore(p.cluster).recordDeposit({ matchId: p.matchId, assetId: card.assetId, staker: pubkey, depositSig: signature });
+        await markDeposited(p, pubkey, roomId, signature);
+        return;
+      }
+      if (!dealtWith()) await returnStakedCard(p, 'late');
+      answer(p, pubkey, dealtWith() ? signature : undefined);
+    });
   }
 
   /** Give a staked card back to its owner (cancelled or late); the player is told either way. */
@@ -573,8 +637,21 @@ export async function createServer() {
     const kp = loadEscrowKeypair();
     try {
       if (!kp) throw new Error('escrow not configured');
-      if (!(await confirmCnftOwner(p.rpcUrl, card.assetId, kp.publicKey.toBase58()))) return; // never deposited
-      const sig = await transferCnftFromEscrow({ connection: new Connection(p.rpcUrl, 'confirmed'), escrow: kp, rpcUrl: p.rpcUrl }, card.assetId, card.staker);
+      const to = kp.publicKey.toBase58();
+      const connection = new Connection(p.rpcUrl, 'confirmed');
+      if (!(await confirmCnftOwner(p.rpcUrl, card.assetId, to))) return; // never deposited
+      // The escrow holds cards for others too. This one goes back only if its owner sending it in is the last thing
+      // that happened to it, and if that was not for the Wonder Trade.
+      const signature = await latestCnftSignature(p.rpcUrl, card.assetId);
+      const sent = await verifyCnftDeposit(connection, { signature, assetId: card.assetId, from: card.staker, to, maxAgeSec: maxAge(p) });
+      if (!sent.ok && sent.pending) throw new Error(sent.reason);
+      const trade = await wonderTrades.activeFor(card.staker);
+      if (card.done || !sent.ok || (trade?.status === 'queued' && trade.assetId === card.assetId)) {
+        logger.warn({ roomId: p.roomId, assetId: card.assetId, signature, sent }, 'the escrow holds this card for something else, not returned');
+        return;
+      }
+      card.done = true;
+      const sig = await transferCnftFromEscrow({ connection, escrow: kp, rpcUrl: p.rpcUrl }, card.assetId, card.staker);
       await new PgCardEscrowStore(p.cluster).recordCardOutcome({ matchId: p.matchId, assetId: card.assetId, to: card.staker, signature: sig, voided: true }).catch(() => {});
       logger.warn({ roomId: p.roomId, assetId: card.assetId, sig, why }, 'staked card returned');
       if (why === 'late') io.to(`user:${card.staker}`).emit('battle:error', { message: 'Your card landed after the wager was cancelled — it has been returned.' });
@@ -584,47 +661,41 @@ export async function createServer() {
     }
   }
 
-  async function refundLateDeposit(p: PendingEscrow, pubkey: string, lamports: number, signature: string) {
+  /** Send the SOL recorded under `id` (a match, or one extra payment) back to whoever paid it. Once per id. */
+  async function sendBack(p: PendingEscrow, id: string) {
     const kp = loadEscrowKeypair();
     const cfg = loadServerConfig();
+    if (!kp || !cfg.treasuryWallet) throw new Error('escrow not configured');
+    await new OnChainSettlementService(
+      { connection: new Connection(p.rpcUrl, 'confirmed'), escrow: kp, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
+      new PgEscrowStore(p.cluster),
+    ).refund(id);
+  }
+
+  /** A payment that isn't the stake, already recorded as such: it was late, or the seat had been paid. */
+  async function refundLateDeposit(p: PendingEscrow, pubkey: string, lamports: number, signature: string) {
+    const twice = p.deposited.has(pubkey);
     try {
-      if (!kp || !cfg.treasuryWallet) throw new Error('escrow not configured');
-      const refundSig = await refundFromEscrow(
-        { connection: new Connection(p.rpcUrl, 'confirmed'), escrow: kp, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
-        [{ pubkey, lamports }],
-      );
-      logger.warn({ roomId: p.roomId, pubkey, lamports, signature, refundSig }, 'late wager deposit refunded');
-      io.to(`user:${pubkey}`).emit('battle:error', { message: 'Your stake landed after the wager was cancelled — it has been refunded.' });
+      await sendBack(p, `extra:${signature}`);
+      logger.warn({ roomId: p.roomId, pubkey, lamports, signature, twice }, 'late or second wager deposit refunded');
+      io.to(`user:${pubkey}`).emit('battle:error', { message: twice ? 'You paid this stake twice. The second payment has been refunded.' : 'Your stake landed after the wager was cancelled — it has been refunded.' });
     } catch (e) {
       logger.error({ err: e, roomId: p.roomId, pubkey, lamports, signature }, 'LATE DEPOSIT NOT REFUNDED — manual refund needed');
-      io.to(`user:${pubkey}`).emit('battle:error', { message: `Your stake landed after the wager was cancelled and the automatic refund failed — contact support with tx ${signature}.` });
+      io.to(`user:${pubkey}`).emit('battle:error', { message: `${twice ? 'You paid this stake twice' : 'Your stake landed after the wager was cancelled'} and the automatic refund failed — contact support with tx ${signature}.` });
     }
   }
 
   /** No-show / timeout: refund whoever deposited and discard the room. */
   async function voidEscrow(roomId: string, reason: string) {
     const p = pendingEscrow.get(roomId);
-    if (!p) return;
-    pendingEscrow.delete(roomId);
+    if (!p || p.closed) return;
+    p.closed = true;
     clearTimeout(p.timer);
     rooms.discard(roomId);
     if (p.card) await returnStakedCard(p, 'void');
-    else try {
-      const store = new PgEscrowStore(p.cluster);
-      const deposits = await store.depositsFor(p.matchId);
-      const kp = loadEscrowKeypair();
-      const cfg = loadServerConfig();
-      if (kp && deposits.length && cfg.treasuryWallet) {
-        await refundFromEscrow(
-          { connection: new Connection(p.rpcUrl, 'confirmed'), escrow: kp, treasury: new PublicKey(cfg.treasuryWallet), feeBps: cfg.platformFeeBps },
-          deposits,
-        );
-      }
-    } catch (e) {
-      logger.error({ err: e, roomId }, 'escrow refund failed');
-    }
+    else await sendBack(p, p.matchId).catch((e) => logger.error({ err: e, roomId }, 'escrow refund failed'));
     for (const who of [p.p1, p.p2]) {
-      io.to(`user:${who}`).emit('battle:error', { message: `Wager cancelled (${reason}). Any deposit was refunded.` });
+      io.to(`user:${who}`).emit('battle:error', { roomId, message: `Wager cancelled (${reason}). Any deposit was refunded.` });
     }
   }
 
