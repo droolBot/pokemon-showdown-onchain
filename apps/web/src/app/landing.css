@@ -5,7 +5,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
-body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(44px, 7.3vw, 150px); } /* the menu keeps the same edges */
+body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(44px, min(7.3vw, 12.4svh), 150px); } /* the menu keeps the same edges */
 .jp { --jp-nav: var(--nav); --edge: max(var(--gut), calc((100% - var(--wide)) / 2)); position: relative; overflow: clip; }
 .app-main:has(.jp) { max-width: none; padding: 0; } /* edge to edge; .jp-pad keeps the column */
 .app-main:has(.jp) > .shine-banner { display: none; }
@@ -24,7 +24,7 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 .hx-gl, .hx-still, .hx-still img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .hx-gl { opacity: 0; } .hx-gl.is-on { opacity: 1; }
 .hx-still img { object-fit: cover; } .hx-still:not(.is-on) { display: none; } .hx:has(.hx-still.is-on) { height: 100svh; } /* a still has nothing to play out */
-.hx-h { position: absolute; left: var(--edge); top: calc(var(--nav) + 3.4svh); font: 680 min(var(--s5), 12.4svh)/0.98 var(--font); font-stretch: 116%; letter-spacing: -0.045em; white-space: nowrap; }
+.hx-h { position: absolute; left: var(--edge); top: calc(var(--nav) + 3.4svh); font: 680 var(--s5)/0.98 var(--font); font-stretch: 116%; letter-spacing: -0.045em; white-space: nowrap; }
 .hx-h span { display: block; }
 .hx-say { position: absolute; right: var(--edge); bottom: 8svh; width: min(430px, 34vw); }
 .hx-say p { line-height: 1.45; color: var(--ink-2); }
@@ -79,8 +79,8 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 @media (max-width: 760px), (max-height: 500px) { .jp-lite { display: none; } }
 
 /* ---------- 3. a battle to play (TryBattle.tsx, on battle.css's stage) ---------- */
-.try { padding-block: clamp(64px, 6.6vw, 124px) clamp(56px, 6vw, 96px); scroll-margin-top: 0; }
-.try .lp-h { max-width: none; }
+.try { padding-block: clamp(64px, 6.6vw, 124px) clamp(56px, 6vw, 96px); }
+.try .lp-head { scroll-margin-top: clamp(8px, 2vw, 32px); } .try .lp-h { max-width: none; }
 .bs-stage.try-stage { --s3: 22px; }
 .try-stage .stands { left: 73.1%; top: 56.2%; } .try-stage .stands img { --px: round(100cqw / 404, 0.5px); }
 .try-card { position: absolute; z-index: 2; left: 22.4%; top: 83.6%; width: auto; height: 62%; translate: -50% -100%; box-shadow: 0 1.4cqw 2.4cqw -0.6cqw #150a03, 0 0 0 1px rgb(255 255 255 / 0.12); animation: try-card 0.45s var(--ease) backwards; }
@@ -88,10 +88,10 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 .try-who { position: absolute; z-index: 3; width: 32%; translate: -50% 0; text-shadow: 0 0 10px #000, 0 0 3px #000; text-align: center; font-size: var(--s1); line-height: 1.35; color: var(--muted); }
 .try-who.is-a { left: 22.4%; top: 87%; } .try-who.is-b { left: 73.1%; top: 69%; }
 .try-who b { display: block; font: 640 var(--s3)/1.2 var(--font); font-stretch: 110%; color: var(--ink); }
-.try .bs { position: relative; container-type: inline-size; }
-.try-go { position: absolute; z-index: 4; left: 73.1%; top: 41.6cqw; translate: -50% 0; }
+.try .bs { position: relative; container-type: inline-size; } .try-at { scroll-margin-top: -16px; } /* a battle starts right under the top bar */
+.try-go { position: absolute; z-index: 4; left: 73.1%; top: 41.6cqw; translate: -50% 0; } .lp-head .try-go { display: none; }
 .try-shelf { display: grid; grid-template-columns: repeat(6, clamp(56px, 4.4vw, 84px)); gap: 12px; }
-.try-shelf[inert] { visibility: hidden; } /* the battle has begun */
+.try-shelf[inert], .try-go[inert] { visibility: hidden; } /* the battle has begun */
 .try-shelf button { border-radius: var(--r-card); opacity: 0.5; transition: opacity 0.18s, transform 0.25s var(--ease); }
 .try-shelf button:hover { opacity: 1; }
 .try-shelf [aria-pressed='true'] { opacity: 1; transform: translateY(-6px); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
@@ -100,7 +100,22 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   .try-stage .stands { left: 67.9%; top: calc(50% - 3.1cqw); } .try-stage .stands img { --px: round(100cqw / 234, 0.5px); }
   .try-card { left: 28.1%; top: calc(50% + 18.7cqw); height: 50cqw; }
   .try-who.is-a { left: 28.1%; top: calc(50% + 33cqw); } .try-who.is-b { left: 73%; top: calc(50% + 10cqw); }
-  .try-go { display: flex; position: static; translate: none; width: fit-content; margin: 24px auto 0; }
+}
+/* upright and low windows: next to the cards, where the bottom bar can't cover it */
+@media (orientation: portrait), (max-height: 500px) {
+  .bs .try-go { display: none; } .lp-head .try-go { display: flex; position: static; translate: none; }
+  .try .lp-head > :first-child { flex-basis: 100%; }
+}
+@media (max-height: 500px) { .try .lp-head { column-gap: 14px; } .try-shelf { grid-template-columns: repeat(6, 44px); gap: 8px; } }
+@media (max-height: 500px) and (max-width: 960px) {
+  /* a battle on a phone held sideways takes the whole height, like a real one (nav.css) */
+  body:has(.try .bs-deck) :is(.nav, .bottom-nav) { display: none; } .try-at { scroll-margin-top: calc(-16px - var(--nav)); }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .try .bs-stage { height: clamp(100vw, 100svh - 284px, 116vw); } /* the moves fit between it and the bottom bar */
+  .try .bs-end { grid-template-columns: repeat(auto-fit, minmax(max(150px, 40%), 1fr)); gap: 8px; } .try .bs-end p { grid-column: 1 / -1; } .try .bs-end .btn { padding-inline: 8px; }
+  .lp-head .try-go { width: 100%; }
+  .try-shelf { width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 }
 
 /* ---------- 4. where the money goes (Payout.tsx) ---------- */
@@ -109,7 +124,7 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 .pay-rows { margin: clamp(28px, 4vw, 64px) 0 0; }
 .pay-rows > div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: clamp(84px, 10.4vw, 168px); }
 .pay-rows dt { font: 560 var(--s4)/1.05 var(--font); font-stretch: 108%; letter-spacing: -0.03em; color: var(--muted); }
-.pay-rows dd { display: flex; align-items: center; gap: 0.24em; margin: 0; font: 680 var(--s5)/1 var(--font); font-stretch: 112%; letter-spacing: -0.045em; color: var(--ink); white-space: nowrap; }
+.pay-rows dd { display: flex; align-items: center; gap: 0.24em; margin: 0 0.025em 0 0; /* the tight spacing would push the last letter past the line */ font: 680 var(--s5)/1 var(--font); font-stretch: 112%; letter-spacing: -0.045em; color: var(--ink); white-space: nowrap; }
 .pay-rows > :last-child dt { color: var(--ink); }
 .pay-rows img { width: auto; height: 1.16em; animation: page-in 0.3s ease-out; }
 /* the rule under each stake is its line of light, running in from that player's side */
@@ -186,7 +201,7 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 }
 @media (max-height: 500px) and (min-width: 561px) {
   /* a phone on its side: the words on the left, the same picture on the right */
-  .hx-room { min-height: calc(100svh - var(--nav)); padding: 6px 45% 0 0; } .hx-h { font-size: 5.6vw; }
+  .hx-room { min-height: calc(100svh - var(--nav)); padding: 6px 45% 0 0; } body:has(.jp) { --s5: 5.6vw; }
   .hx-say p { margin-top: 8px; } .hx-go { margin-top: 12px; } .hx-go .btn { min-height: 44px; }
   .hx-still { position: absolute; inset: 0 0 0 auto; width: 45%; height: 100%; margin: 0; aspect-ratio: auto; }
   .hx-still img { left: auto; right: 0; width: auto; mask: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.104) 3.2%, rgb(0 0 0 / 0.282) 5.6%, rgb(0 0 0 / 0.5) 8%, rgb(0 0 0 / 0.718) 10.4%, rgb(0 0 0 / 0.896) 12.8%, #000 16%); }
@@ -198,8 +213,6 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   .try, .lm, .rec, .pay { padding-block: 52px; }
   .try-who { width: 44%; }
   .try .bs-deck { min-height: 150px; }
-  .try-go { position: static; translate: none; margin: 18px var(--gut) 0; width: calc(100% - var(--gut) * 2); }
-  .try-shelf { width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 
   .pay-pick { width: 100%; } .pay-pick button { padding: 0 2px; } .pay-pick i { display: none; }
   .pay-rows > div { min-height: 78px; }

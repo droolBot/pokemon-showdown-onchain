@@ -26,12 +26,15 @@ export function TryBattle() {
   const root = useRef<HTMLElement>(null);
   const change = (on: boolean) => {
     setFighting(on);
-    root.current?.querySelector('.try-at')?.scrollIntoView({ block: 'start' });
+    root.current?.querySelector(on ? '.try-at' : '.lp-head')?.scrollIntoView({ block: 'start' });
   };
 
+  // shown once: on the stage, or next to the cards where the bottom bar would cover it (landing.css)
+  const go = <button type="button" className="btn accent xl try-go" inert={fighting} onClick={() => change(true)}>Battle with {card.species}</button>;
+
   return (
-    <section id="try" className="try jp-pad" ref={root} aria-labelledby="try-h">
-      <div className="lp-head">
+    <section className="try jp-pad" ref={root} aria-labelledby="try-h">
+      <div id="try" className="lp-head">
         <div>
           <h2 id="try-h" className="lp-h">Pick a card and fight</h2>
           <p>Each one turns into the Pokémon it fights as. No wallet needed.</p>
@@ -44,10 +47,12 @@ export function TryBattle() {
             </button>
           ))}
         </div>
+        {go}
       </div>
       <div className="try-at">
         {fighting ? <TryArena card={card} onLeave={() => change(false)} /> : (
           <div className="bs">
+            {go}
             <div className="bs-stage try-stage">
               <Arena lazy />
               <div key={card.foe} className="stands"><Fighter species={card.foe} alt={card.foe} loading="lazy" /></div>
@@ -56,7 +61,6 @@ export function TryBattle() {
               <p className="try-who is-a"><b>{card.species}</b><span>Level {card.level}</span></p>
               <p className="try-who is-b"><b>{trainerName(card)}</b><span>sends out {card.foe}</span></p>
             </div>
-            <button type="button" className="btn accent xl try-go" onClick={() => change(true)}>Battle with {card.species}</button>
           </div>
         )}
       </div>

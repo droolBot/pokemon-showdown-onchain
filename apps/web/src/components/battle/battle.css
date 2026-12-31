@@ -99,7 +99,7 @@
 .bs-foes > :first-child { color: var(--muted); }
 .bs-foe { display: inline-flex; align-items: center; gap: 7px; } .bs-foe img { width: 30px; height: 30px; object-fit: contain; } .bs-foe small { color: var(--muted); }
 .bs-end { grid-auto-flow: column; justify-content: center; align-items: center; align-content: center; gap: 14px; animation: page-in 0.4s ease-out; }
-.bs-end p { font-size: var(--s2); color: var(--ink-2); margin-right: 8px; }
+.bs-end p { font-size: var(--s2); color: var(--ink-2); margin-right: 8px; text-wrap: balance; }
 .bs-end p:empty { display: none; }
 
 /* ---------- before it starts ---------- */
