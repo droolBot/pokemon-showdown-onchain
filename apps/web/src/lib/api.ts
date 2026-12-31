@@ -207,6 +207,9 @@ export interface CollectionStats {
   fetchedAt: number;
 }
 
+/** Tells the top bar, which has the name on every page. The server only sends it back when it was in the request. */
+const renamed = <T extends { username: string | null }>(r: T) => { if (r.username) window.dispatchEvent(new CustomEvent('username', { detail: r.username })); return r; };
+
 export const apiClient = {
   nonce: (pubkey: string) =>
     api<{ nonce: string; message: string }>(
@@ -298,10 +301,10 @@ export const apiClient = {
   /** The dashboard's battle record and latest battles, market buys and sales, and Wonder Trades. */
   activity: () => api<{ record: BattleRecord; events: ActivityEvent[] }>('/api/activity'),
   setUsername: (username: string) =>
-    api<{ ok: boolean; username: string }>('/api/profile', { method: 'POST', body: JSON.stringify({ username }) }),
+    api<{ ok: boolean; username: string }>('/api/profile', { method: 'POST', body: JSON.stringify({ username }) }).then(renamed),
   /** Edit the account; `onboard` finishes sign-up (needs a username) and sends the welcome email. */
   updateAccount: (body: { username?: string; displayName?: string | null; emailBattles?: boolean; emailPayouts?: boolean; onboard?: boolean }) =>
-    api<{ ok: boolean; username: string | null; account: Account | null }>('/api/profile', { method: 'POST', body: JSON.stringify(body) }),
+    api<{ ok: boolean; username: string | null; account: Account | null }>('/api/profile', { method: 'POST', body: JSON.stringify(body) }).then(renamed),
   /** Swap a Privy sign-in (access + identity token) for the app's session for the user's Solana wallet. */
   privyLogin: (body: { accessToken: string; identityToken: string; wallet?: string }) =>
     api<{ token: string; pubkey: string; onboarded: boolean }>('/api/auth/privy', { method: 'POST', body: JSON.stringify(body) }),

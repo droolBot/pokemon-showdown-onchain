@@ -96,7 +96,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const network = useNetwork();
   const { assets, teamIds, syncing } = useAppData();
   const router = useRouter();
-  const [profile, setProfile] = useState<{ username: string | null; rating: number; account: Account | null } | null>(null);
+  const [profile, setProfile] = useState<{ username: string | null; rating: number; account: Account | null } | null>(); // null: it couldn't be loaded
   const [balance, setBalance] = useState<number | null>(null);
   const [coins, setCoins] = useState<{ holdings: Coin[]; created: Coin[] } | null>(null);
   const [listed, setListed] = useState<number | null>(null);
@@ -113,7 +113,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
       // a Privy sign-up that has not picked its username yet finishes on /welcome
       if (p.account?.privyUserId && !p.account.onboardedAt) router.replace('/welcome');
       setProfile(p);
-    }).catch(() => {});
+    }).catch(() => alive && setProfile(null));
     apiClient.myListings().then((r) => alive && setListed(r.listings.filter((l) => l.status === 'active').length)).catch(() => {});
     fetch(`/api/launch/portfolio?owner=${pubkey}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -141,7 +141,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
   const worth = balance == null || !assets || !coins ? null : balance + coinValue + cardsValue;
   const share = (v: number) => (worth ? ` ${Math.round((v / worth) * 100)}%` : '');
   const account = profile?.account ?? null;
-  const name = account?.displayName ?? profile?.username ?? short(pubkey);
+  const name = account?.displayName ?? profile?.username ?? (profile === undefined ? '' : short(pubkey));
   const record = act?.record;
 
   return (
@@ -152,7 +152,7 @@ function Dashboard({ pubkey }: { pubkey: string }) {
         <div className="db-me">
           <span className="avatar" aria-hidden>{name.slice(0, 1).toUpperCase()}</span>
           <div>
-            <h1>{name}</h1>
+            <h1>{name || <span className="skeleton" aria-label="Loading your name" role="img" />}</h1>
             <p>
               {account?.displayName && profile?.username && <span>@{profile.username}</span>}
               <CopyAddress address={pubkey} />

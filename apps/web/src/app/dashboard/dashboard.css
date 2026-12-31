@@ -11,7 +11,7 @@
 .db-worth { display: grid; gap: 24px; margin-top: -10px; }
 .db-sum { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 48px; }
 .db-total { font: 670 clamp(58px, 9.4vw, 124px) / 0.86 var(--font); font-stretch: 116%; letter-spacing: -0.052em; white-space: nowrap; }
-.db-total .skeleton { display: inline-block; width: 2.1em; height: 0.72em; border-radius: 0.12em; }
+.db-total .skeleton, .db-me h1 .skeleton { display: inline-block; width: 2.1em; height: 0.72em; border-radius: 0.12em; }
 .db-total small { font-size: var(--s4); font-weight: 600; font-stretch: 108%; letter-spacing: -0.02em; color: var(--muted); }
 .db-record { display: flex; gap: 30px; }
 .db-record div { display: flex; flex-direction: column-reverse; }

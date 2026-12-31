@@ -124,18 +124,21 @@ function MenuItem({ it, signedIn }: { it: Item; signedIn: boolean }) {
 export function NavBar() {
   const { signedIn, signOut, pubkey } = useSession();
   const pathname = usePathname();
-  const [name, setName] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(); // undefined: not known yet
   // signedIn comes from localStorage, unknown during SSR: render auth controls after mount only
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    setName(null);
-    if (signedIn) apiClient.getProfile().then((p) => setName(p.username)).catch(() => {});
+    setName(undefined);
+    if (signedIn) apiClient.getProfile().then((p) => setName(p.username)).catch(() => setName(null));
+    const renamed = (e: Event) => setName((e as CustomEvent<string | null>).detail);
+    window.addEventListener('username', renamed);
+    return () => window.removeEventListener('username', renamed);
   }, [signedIn, pubkey]);
 
   const home = mounted && signedIn ? '/dashboard' : '/';
-  const who = name ?? (pubkey ? short(pubkey) : 'Account');
+  const who = name ?? (name === null && pubkey ? short(pubkey) : '');
 
   return (
     <>
@@ -182,7 +185,7 @@ export function NavBar() {
               align="end"
               className="nv-me"
               active={pathname === '/settings'}
-              label={<><span className="avatar sm" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span><span className="nv-who">{who}</span></>}
+              label={<><span className="avatar sm" aria-hidden>{who.slice(0, 1).toUpperCase()}</span><span className="sr-only">Your account</span><span className="nv-who">{who}</span></>}
             >
               <div className="nv-me-head">
                 <strong>{who}</strong>
@@ -200,7 +203,7 @@ export function NavBar() {
         {/* phones: no menu button (the bottom bar has More); just who you are, or Sign in */}
         {mounted && (signedIn ? (
           <Link href="/dashboard" className="nv-mobile nv-mobile-me" aria-label="Your dashboard">
-            <span className="avatar sm" aria-hidden>{(name ?? pubkey ?? '?').slice(0, 1).toUpperCase()}</span>
+            <span className="avatar sm" aria-hidden>{who.slice(0, 1).toUpperCase()}</span>
           </Link>
         ) : (
           <Link href="/login" className="btn accent nv-mobile">Sign in</Link>

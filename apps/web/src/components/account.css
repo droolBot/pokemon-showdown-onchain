@@ -26,7 +26,7 @@
 
 /* ---------- a setting: what it is on the left, its controls on the right ---------- */
 .set { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 56px; padding: 32px 0; border-top: 1px solid var(--line); }
-.set header p { margin-top: 6px; max-width: 40ch; color: var(--muted); }
+.set header p { margin-top: 6px; max-width: 40ch; color: var(--muted); text-wrap: balance; }
 .set-body { display: grid; gap: 22px; min-width: 0; align-content: start; }
 .set-line { display: flex; gap: 8px; } .set-line .input { flex: 1; min-width: 0; } .set-line.is-wrap { flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .set-name { font-size: var(--s1); font-weight: 560; color: var(--ink); }
