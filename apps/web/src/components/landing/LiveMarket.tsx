@@ -24,7 +24,7 @@ export function LiveMarket() {
 
   // asked for once it is about to be seen
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '900px' });
+    const io = new IntersectionObserver((es) => { if (es.at(-1)!.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '900px' });
     io.observe(root.current!);
     return () => io.disconnect();
   }, []);

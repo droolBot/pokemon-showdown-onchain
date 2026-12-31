@@ -51,7 +51,7 @@ export class Stage {
     const flat = (q: string) => host.querySelector<HTMLCanvasElement>(q)!.getContext('2d')!;
     this.front = flat('.bs-fx'); this.floor = flat('.bs-low'); this.fx = new Effects(this.front, this.floor, (p) => this.eye(p));
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(host);
-    this.seen = new IntersectionObserver(([e]) => { cancelAnimationFrame(this.raf); if (e!.isIntersecting) { this.then = performance.now(); this.raf = requestAnimationFrame(this.tick); } });
+    this.seen = new IntersectionObserver((es) => { cancelAnimationFrame(this.raf); if (es.at(-1)!.isIntersecting) { this.then = performance.now(); this.raf = requestAnimationFrame(this.tick); } });
     this.seen.observe(host);
     host.addEventListener('load', this.sized, true); // a sprite has arrived: only now is its size known
     this.fit();

@@ -192,7 +192,7 @@ export function mountMatch(canvas: HTMLCanvasElement, src: { a: string; b: strin
     }).catch(() => { if (!gone) on.fail?.(); });
   };
   const lost = (e: Event) => { e.preventDefault(); ready = false; };
-  const ro = new ResizeObserver(() => { size(); if (ready) draw(performance.now()); }), io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; });
+  const ro = new ResizeObserver(() => { size(); if (ready) draw(performance.now()); }), io = new IntersectionObserver((es) => { seen = es.at(-1)!.isIntersecting; });
   canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', start);
   start(); ro.observe(canvas); io.observe(canvas);
   if (!still) raf = requestAnimationFrame(frame);

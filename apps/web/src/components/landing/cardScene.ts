@@ -305,7 +305,7 @@ export function mountCardScene(
   ro.observe(host);
 
   let visible = true;
-  const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; });
+  const io = new IntersectionObserver((es) => { visible = es.at(-1)!.isIntersecting; }); // the last: a busy page gets several at once, oldest first
   io.observe(host);
 
   // ---- loop ----
