@@ -1,25 +1,50 @@
 'use client';
 
-import type { PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { cardImage } from './cards';
+import { mountMatch, pose } from './matchScene';
 import { PlayLink } from './PlayLink';
 
-/** The picture's two single lights: laid over the full one, they turn the other side's light down. */
-const LIT = ['left', 'right'] as const;
+const CARDS = { a: cardImage('sv3pt5-199'), b: cardImage('sv3pt5-200') };
+const UPRIGHT = '(max-width: 760px), (max-height: 500px), (orientation: portrait)'; // keep in step with landing.css
 
 /**
- * The first screen is one picture that says what the app does: two cards, what each player puts up,
- * and the ball that holds it (scripts/blender/hero-scene.py). It lights up side by side on load, and
- * after that the light leans to the side the pointer is on. All of it is CSS (landing.css).
+ * The first screen is a battle about to be won: your card close by, theirs across the floor. Scrolling plays it
+ * out, until their card stands beside yours (matchScene.ts). Upright and small screens get a still picture of the same scene.
  */
 export function Hero() {
-  const lean = (e: PointerEvent<HTMLElement>, on = 1) => {
-    const x = ((e.clientX / window.innerWidth) * 2 - 1) * on;
-    e.currentTarget.style.setProperty('--l', Math.max(0, -x).toFixed(2));
-    e.currentTarget.style.setProperty('--r', Math.max(0, x).toFixed(2));
-  };
+  const root = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [upright, setUpright] = useState(true); // until the browser has said
+  const [flat, setFlat] = useState(false); // no WebGL here
+
+  useEffect(() => {
+    const mq = window.matchMedia(UPRIGHT), on = () => setUpright(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  useEffect(() => {
+    if (upright) return;
+    const el = root.current!, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scene = mountMatch(canvas.current!, CARDS, { fail: () => setFlat(true) }, calm ? pose : undefined);
+    if (!scene) { setFlat(true); return; }
+    if (calm) return scene.dispose;
+    const onScroll = () => {
+      const p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - window.innerHeight)));
+      scene.to(p);
+      el.style.setProperty('--won', String(Math.min(1, Math.max(0, (p - 0.74) * 6))));
+    };
+    const onMove = (e: PointerEvent) => { if (e.pointerType === 'mouse') scene.pointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1); };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('pointermove', onMove); scene.dispose(); };
+  }, [upright]);
+
   return (
-    <header className="hx" onPointerMove={(e) => e.pointerType === 'mouse' && lean(e)} onPointerLeave={(e) => lean(e, 0)}>
-      <div className="hx-stage">
+    <header className="hx" ref={root}>
+      <div className="hx-room">
         <h1 className="hx-h">Win the battle. <span>Win the card.</span></h1>
         <div className="hx-say">
           <p>Stake SOL or a Pokémon card on a 6v6 battle. Escrow holds what both players put up and pays the winner.</p>
@@ -28,23 +53,13 @@ export function Hero() {
             <a href="#try" className="btn xl">Try a battle</a>
           </div>
         </div>
-        <div className="hx-pic">
-          <picture>
-            <source media="(max-width: 760px)" srcSet="/art/hero-tall-780.avif 780w, /art/hero-tall-1170.avif 1170w" sizes="100vw" width={1170} height={1230} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/hero-1600.avif" srcSet="/art/hero-1600.avif 1600w, /art/hero-2560.avif 2560w" sizes="(min-aspect-ratio: 16/10) 160vh, 100vw" width={2560} height={1600} fetchPriority="high"
-              alt="Charizard ex and Blastoise ex in display cases, each joined by a line of light to the Poké Ball between them" />
-          </picture>
-          {LIT.map((s) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={s} className={`hx-lit is-${s}`} src={`/art/hero-${s}-1600.avif`} srcSet={`/art/hero-${s}-1600.avif 1600w, /art/hero-${s}-2560.avif 2560w`} sizes="(min-aspect-ratio: 16/10) 160vh, 100vw" alt="" width={2560} height={1600} loading="lazy" />
-          ))}
-        </div>
-        <dl className="hx-pot">
-          <div className="is-a"><dt>You stake</dt><dd>0.05 SOL</dd></div>
-          <div className="is-pot"><dt>Escrow holds</dt><dd>0.1 SOL</dd></div>
-          <div className="is-b"><dt>They stake</dt><dd>0.05 SOL</dd></div>
-        </dl>
+        <picture className={flat ? 'hx-still is-on' : 'hx-still'}>
+          <source media={UPRIGHT} srcSet="/art/match-tall-780.avif 780w, /art/match-tall-1170.avif 1170w" sizes="100vw" width={1170} height={1290} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={flat ? '/art/match-1920.avif' : undefined} alt="Charizard ex close by in warm light, Blastoise ex across the dark floor in blue light" width={1920} height={1080} fetchPriority="high" />
+        </picture>
+        <canvas className="hx-gl" ref={canvas} aria-hidden />
+        <p className="hx-won" aria-hidden>Now it’s yours.</p>
       </div>
     </header>
   );

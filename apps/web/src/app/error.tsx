@@ -20,7 +20,8 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
         </div>
         {error.digest && <p className="fine gate-ref">If it keeps happening, tell us this code: {error.digest}</p>}
       </div>
-      <span className="ball is-off" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="is-off" src="/art/match-one-800.avif" alt="" width={800} height={800} />
     </section>
   );
 }

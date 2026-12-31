@@ -10,6 +10,7 @@ import { apiClient } from '@/lib/api';
 import { TYPE_COLORS } from '@/lib/battle';
 import { cardTitle } from '@/lib/cardLook';
 import { clientCache } from '@/lib/clientCache';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { PageShell, PageHero, EmptyState, Button, SignInGate } from '@/components/ui';
 import './team.css';
@@ -66,7 +67,7 @@ export default function TeamPage() {
     return (
       <>
         <motion.span className="tm-card" layoutId={c.assetId}><Scan url={c.cardImageUrl} alt="" loading={i < 6 ? 'eager' : 'lazy'} /></motion.span>
-        <strong>{name}</strong>
+        <strong><CardName>{name}</CardName></strong>
         <span className="tm-is">Level {p?.level ?? '?'}{p?.types?.map((t) => <span key={t} className="type" style={{ '--t': TYPE_COLORS[t] } as React.CSSProperties}>{t}</span>)}</span>
       </>
     );
@@ -87,7 +88,7 @@ export default function TeamPage() {
       />
 
       {cards.length > 0 && gone > 0 && (
-        <p className="alert warn tm-gone">{gone === 1 ? 'A card in your saved team has' : `${gone} cards in your saved team have`} left your wallet. {full ? 'Save the team as it is now.' : rest.length ? 'Fill the place, then save.' : 'Save the team without it.'}</p>
+        <p className="alert warn tm-gone">{gone === 1 ? 'A card in your saved team has' : `${gone} cards in your saved team have`} left your wallet. {full ? 'Save the team as it is now.' : rest.length ? `Fill the place${gone === 1 ? '' : 's'}, then save.` : 'Save the team without it.'}</p>
       )}
 
       {!data ? (

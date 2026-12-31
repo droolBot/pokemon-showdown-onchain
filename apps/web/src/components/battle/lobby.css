@@ -4,30 +4,30 @@
 .lb-head .segmented { width: clamp(320px, 31vw, 388px); } .lb-head .segmented button { padding: 0 6px; white-space: nowrap; }
 
 .lb-room { position: sticky; top: calc(var(--nav) + 12px); min-width: 0; }
-.lb-stage { --wall: 34%; container-type: inline-size; position: relative; isolation: isolate; aspect-ratio: 2.2; overflow: clip; }
-.lb-stage .room { -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 22%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent) intersect, linear-gradient(transparent, #000 22%, #000 82%, transparent); }
+.lb-stage { container-type: inline-size; position: relative; isolation: isolate; background: var(--bg); aspect-ratio: 2.2; overflow: clip; }
+.lb-stage .room { mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.104) 1.4%, rgb(0 0 0 / 0.282) 2.4%, rgb(0 0 0 / 0.5) 3.5%, rgb(0 0 0 / 0.718) 4.5%, rgb(0 0 0 / 0.896) 5.6%, #000 7%, #000 93%, rgb(0 0 0 / 0.896) 94.4%, rgb(0 0 0 / 0.718) 95.5%, rgb(0 0 0 / 0.5) 96.5%, rgb(0 0 0 / 0.282) 97.5%, rgb(0 0 0 / 0.104) 98.6%, transparent) intersect, linear-gradient(transparent, rgb(0 0 0 / 0.104) 4.4%, rgb(0 0 0 / 0.282) 7.7%, rgb(0 0 0 / 0.5) 11%, rgb(0 0 0 / 0.718) 14.3%, rgb(0 0 0 / 0.896) 17.6%, #000 22%, #000 82%, rgb(0 0 0 / 0.896) 85.6%, rgb(0 0 0 / 0.718) 88.3%, rgb(0 0 0 / 0.5) 91%, rgb(0 0 0 / 0.282) 93.7%, rgb(0 0 0 / 0.104) 96.4%, transparent); }
 .lb-stage .room img { object-position: 50% 92%; }
 .lb-stage .stands { left: 20%; top: 80%; }
 .lb-stage .stands img { --px: max(1px, round(down, min(0.4cqw, 34.5cqw / var(--h, 100)), 1px)); }
-.lb-card { position: absolute; z-index: 2; bottom: 22%; width: auto; height: 68%; translate: -50% 0; box-shadow: 0 1.2cqw 2cqw -0.5cqw #000, 0 0 0 1px rgb(255 255 255 / 0.12); animation: lb-card 0.45s var(--ease) backwards; }
-.lb-card.is-a { left: 20%; } .lb-card.is-b { left: 80%; }
-.lb-card.scan-none { background: var(--panel); } .lb-card .ball { width: 38%; }
+.lb-card { position: absolute; z-index: 2; bottom: 22%; width: auto; height: 68%; translate: -50% 0; box-shadow: 0 1.2cqw 2cqw -0.5cqw var(--cast), 0 0 0 1px rgb(255 255 255 / 0.12); animation: lb-card 0.45s var(--ease) backwards; }
+.lb-card.is-a { left: 20%; --cast: #150a03; } .lb-card.is-b { left: 80%; --cast: #030a14; } /* the shadow keeps the light it stands in */
+.lb-card.scan-none { background: var(--panel); }
 @keyframes lb-card { from { opacity: 0; transform: translateY(5%) rotateY(-40deg); } }
-.lb-who { display: grid; grid-template-columns: 40% 20% 40%; align-items: baseline; margin: -10px 0 0; text-align: center; }
+.lb-who { position: relative; display: grid; grid-template-columns: 40% 20% 40%; align-items: baseline; margin: -10px 0 0; text-align: center; }
 .lb-who div { min-width: 0; padding: 0 8px; }
-.lb-who dt { font: 640 clamp(17px, 1.8vw, 24px)/1.2 var(--font); font-stretch: 110%; letter-spacing: -0.015em; color: var(--ink); overflow-wrap: anywhere; }
-.lb-who dd { margin: 3px 0 0; font-size: 15px; line-height: 1.35; color: var(--muted); }
-.lb-who .is-pot dt { font-size: clamp(19px, 2.3vw, 31px); white-space: nowrap; }
+.lb-who dt { font: 640 var(--s3)/1.2 var(--font); font-stretch: 110%; letter-spacing: -0.015em; color: var(--ink); overflow-wrap: anywhere; }
+.lb-who dd { margin: 3px 0 0; font-size: var(--s2); line-height: 1.35; color: var(--muted); }
+.lb-who .is-pot dt { font-size: var(--s4); white-space: nowrap; }
 .lb-who a { position: relative; }
 .lb-who a::after { content: ''; position: absolute; inset: -10px; } /* a small link, easy to hit */
 
 .lb-cols { display: grid; gap: 20px; min-width: 0; margin-top: 14px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .lb-form { display: grid; gap: 18px; min-width: 0; }
 .lb-say { max-width: 52ch; }
-.lb-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px; } .lb-label label { font-weight: 560; color: var(--ink); }
+.lb-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: var(--s1); } .lb-label label { font-weight: 560; color: var(--ink); }
 .lb-amt { position: relative; }
-.lb-amt .input { min-height: 76px; padding: 0 84px 0 18px; font: 640 36px/1 var(--font); font-stretch: 110%; letter-spacing: -0.02em; border-radius: var(--r-l); }
-.lb-amt span { position: absolute; right: 18px; top: 50%; translate: 0 -50%; font: 600 19px/1 var(--font); color: var(--muted); pointer-events: none; }
+.lb-amt .input { min-height: 76px; padding: 0 84px 0 18px; font: 640 var(--s4)/1 var(--font); font-stretch: 110%; letter-spacing: -0.02em; border-radius: var(--r-l); }
+.lb-amt span { position: absolute; right: 18px; top: 50%; translate: 0 -50%; font: 600 var(--s3)/1 var(--font); color: var(--muted); pointer-events: none; }
 .lb-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 3px; }
 .lb-quick .btn { padding: 0; }
 .lb-quick [aria-pressed='true'] { background: var(--hover); border-color: rgb(255 255 255 / 0.5); }
@@ -42,12 +42,12 @@
 .lb-ticket dl div:first-child { padding-top: 0; }
 .lb-ticket dt { color: var(--muted); }
 .lb-ticket dd { margin: 0; font-weight: 600; color: var(--ink); text-align: right; }
-.lb-status { padding: 11px 14px; font-size: 14.5px; color: var(--ink); background: var(--raise); border-radius: var(--r); overflow-wrap: anywhere; }
+.lb-status { padding: 11px 14px; font-size: var(--s1); color: var(--ink); background: var(--raise); border-radius: var(--r); overflow-wrap: anywhere; }
 
 /* one of your cards (CardPicker.tsx) */
 .cardpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 12px; max-height: clamp(215px, 100svh - 640px, 380px); /* the button under it stays on screen */ margin: -4px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .cardpick button { display: grid; gap: 7px; min-width: 0; padding: 0; text-align: left; }
-.cardpick button > span:last-child:not(.scan-none) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--muted); }
+.cardpick .card-name { font-size: var(--s1); color: var(--muted); }
 .cardpick :is(.scan, .scan-none) { opacity: 0.62; transition: opacity 0.16s, box-shadow 0.16s, transform 0.2s var(--ease); }
 .cardpick button:hover :is(.scan, .scan-none) { opacity: 1; }
 .cardpick [aria-pressed='true'] :is(.scan, .scan-none) { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
@@ -63,7 +63,7 @@
 .opp-results button, .opp-chosen { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; text-align: left; border-radius: 10px; }
 .opp-results button:hover, .opp-results button:focus-visible { background: var(--hover); }
 .opp-chosen { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r); }
-.opp-name { min-width: 0; line-height: 1.3; } .opp-name b, .opp-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .opp-name span { font-size: 13.5px; color: var(--muted); }
+.opp-name { min-width: 0; line-height: 1.3; } .opp-name b, .opp-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .opp-name span { font-size: var(--s1); color: var(--muted); }
 .opp :is(.opp-chosen, .opp-results button) > :last-child { margin-left: auto; }
 .opp-friends { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
 
@@ -74,17 +74,17 @@
 }
 @media (max-width: 760px) and (orientation: portrait) { /* the upright room (Room.tsx) */
   .lb-stage { aspect-ratio: 1.42; margin-inline: calc(var(--gut) * -1); }
-  .lb-stage .room { -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+  .lb-stage .room { mask: linear-gradient(transparent, rgb(0 0 0 / 0.104) 3.2%, rgb(0 0 0 / 0.282) 5.6%, rgb(0 0 0 / 0.5) 8%, rgb(0 0 0 / 0.718) 10.4%, rgb(0 0 0 / 0.896) 12.8%, #000 16%, #000 84%, rgb(0 0 0 / 0.896) 87.2%, rgb(0 0 0 / 0.718) 89.6%, rgb(0 0 0 / 0.5) 92%, rgb(0 0 0 / 0.282) 94.4%, rgb(0 0 0 / 0.104) 96.8%, transparent); }
   .lb-stage .room img { object-position: 50% 78%; }
   .lb-stage .stands { left: 23.8%; top: 74%; } .lb-stage .stands img { --px: max(1px, round(down, min(0.55cqw, 48cqw / var(--h, 100)), 1px)); }
   .lb-card { bottom: 27%; height: 58%; } .lb-card.is-a { left: 23.8%; } .lb-card.is-b { left: 76.2%; }
 }
 @media (max-width: 760px) {
-  .lb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .lb-head .segmented { width: auto; }
-  .lb-head .segmented button { min-height: 44px; font-size: clamp(12.5px, 3.75vw, 14px); }
+  .lb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .lb-head .segmented { width: auto; grid-auto-columns: auto; }
+  .lb-head .segmented button { min-height: 44px; font-size: var(--s1); letter-spacing: -0.02em; }
   .lb-who { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: -14px; }
-  .lb-who div { padding: 0 4px; } .lb-who dt { font-size: 16.5px; } .lb-who .is-pot dt { font-size: 20px; } .lb-who dd { font-size: 13.5px; }
-  .lb-amt .input { min-height: 72px; font-size: 32px; }
+  .lb-who div { padding: 0 4px; } .lb-who dt { font-size: var(--s2); } .lb-who .is-pot dt { font-size: var(--s3); } .lb-who dd { font-size: var(--s1); }
+  .lb-amt .input { min-height: 72px; font-size: var(--s4); }
   .lb-ticket:has(+ .lb-counter) dl { order: 1; } /* a challenge: the answer first, so that it is on screen */
   .cardpick { grid: auto / auto-flow clamp(92px, 28%, 120px); gap: 9px; max-height: none; margin: -4px calc(-1 * var(--gut)); padding: 4px var(--gut); overflow: auto hidden; scrollbar-width: none; } /* one row, moved sideways */
 }

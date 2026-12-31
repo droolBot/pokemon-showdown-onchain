@@ -5,10 +5,10 @@
 .pdx-open { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 104px); background: var(--bg); animation: pdx-in 0.3s ease-out both; }
 @keyframes pdx-in { from { background-color: transparent; } }
 .pdx-card { position: relative; justify-self: end; height: min(78svh, 700px); aspect-ratio: 733 / 1024; transform-origin: 0 0; }
-.pdx-card::before { content: ''; position: absolute; inset: -34% -52%; background: radial-gradient(closest-side, color-mix(in srgb, var(--t) 34%, transparent), transparent); animation: page-in 0.7s ease-out both; }
+.pdx-card::before { content: ''; position: absolute; inset: -34% -52%; background: radial-gradient(closest-side, color-mix(in srgb, var(--t) 34%, transparent), color-mix(in srgb, var(--t) 30.5%, transparent) 20%, color-mix(in srgb, var(--t) 24.4%, transparent) 35%, color-mix(in srgb, var(--t) 17%, transparent) 50%, color-mix(in srgb, var(--t) 9.6%, transparent) 65%, color-mix(in srgb, var(--t) 3.5%, transparent) 80%, transparent); animation: page-in 0.7s ease-out both; }
 .pdx-turn { position: relative; height: 100%; transform: perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry)); transition: --rx 0.16s ease-out, --ry 0.16s ease-out, --gx 0.16s ease-out, --gy 0.16s ease-out, --light 0.3s; }
 .pdx-turn .scan { height: 100%; box-shadow: var(--shade); }
-.pdx-turn i { position: absolute; inset: 0; border-radius: var(--r-card); background: radial-gradient(72% 52% at var(--gx) var(--gy), rgb(255 255 255 / 0.62), transparent); mix-blend-mode: soft-light; opacity: var(--light); pointer-events: none; }
+.pdx-turn i { position: absolute; inset: 0; border-radius: var(--r-card); background: radial-gradient(72% 52% at var(--gx) var(--gy), rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.556) 20%, rgb(255 255 255 / 0.445) 35%, rgb(255 255 255 / 0.31) 50%, rgb(255 255 255 / 0.175) 65%, rgb(255 255 255 / 0.064) 80%, transparent); mix-blend-mode: soft-light; opacity: var(--light); pointer-events: none; }
 @property --rx { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --ry { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --gx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
@@ -17,7 +17,7 @@
 
 .pdx-say { display: grid; justify-items: start; gap: 18px; width: min(400px, 100%); animation: pdx-say 0.4s var(--ease) 0.2s both; }
 @keyframes pdx-say { from { opacity: 0; transform: translateX(-18px); } }
-.pdx-say h2 { font-size: clamp(34px, 4.4vw, 60px); line-height: 1; }
+.pdx-say h2 { font-size: var(--s5); line-height: 1; }
 .pdx-say p { display: flex; gap: 16px; }
 .pdx-say .facts { width: 100%; }
 .pdx-open.is-closing { animation: pdx-out 0.3s ease-in both; }

@@ -8,7 +8,7 @@ import { ChevronDown } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
 import { apiClient } from '@/lib/api';
-import { Pokeball } from '@/components/Pokeball';
+import { Letter } from '@/components/Logo';
 import { WalletBalance } from '@/components/WalletBalance';
 import './nav.css';
 import { CopyAddress } from '@/components/CopyAddress';
@@ -156,7 +156,7 @@ export function NavBar() {
       </svg>
       <nav className="nav" aria-label="Main">
         <Link href={home} className="brand">
-          <Pokeball size={28} />
+          <Letter height={29} />
           <span>
             Pokémon Showdown <span className="brand-chain">Onchain</span>
           </span>

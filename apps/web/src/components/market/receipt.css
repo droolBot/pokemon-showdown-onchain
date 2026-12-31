@@ -1,8 +1,8 @@
 /* What you bought, and where to check it on chain. */
-.rc { position: relative; display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); align-items: center; gap: 34px; width: min(820px, 100%); padding: 30px; background: radial-gradient(70% 80% at 24% 30%, rgb(255 255 255 / 0.1), transparent 76%), var(--panel); border: 1px solid var(--line-2); border-radius: 22px; box-shadow: var(--shade); }
+.rc { position: relative; display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); align-items: center; gap: 34px; width: min(820px, 100%); padding: 30px; background: radial-gradient(70% 80% at 24% 30%, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.09) 15.2%, rgb(255 255 255 / 0.072) 26.6%, rgb(255 255 255 / 0.05) 38%, rgb(255 255 255 / 0.028) 49.4%, rgb(255 255 255 / 0.01) 60.8%, transparent 76%), var(--panel); border: 1px solid var(--line-2); border-radius: 22px; box-shadow: var(--shade); }
 .rc > .scan { box-shadow: var(--shade); animation: rc-card 0.62s var(--ease) both; }
 @keyframes rc-card { from { opacity: 0; transform: perspective(900px) translateY(26px) rotateY(-38deg); } }
-.rc h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.02; }
+.rc h2 { font-size: var(--s5); line-height: 1.02; }
 .rc-body > p { display: flex; align-items: center; gap: 9px; margin-top: 10px; color: var(--ink-2); }
 .rc dl { margin: 22px 0; }
 .rc-actions { display: grid; gap: 10px; }

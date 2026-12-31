@@ -14,6 +14,12 @@ export function cardTitle(name: string, set?: string | null): string {
   return t || name;
 }
 
+/** Names to start a search with. */
+export const TRY = ['Charizard', 'Pikachu', 'Gengar', 'Umbreon', 'Mew', 'Rayquaza'];
+
+/** The back every card shares. */
+export const CARD_BACK = 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg';
+
 /** A card's scan through our image proxy: light to load, and sharp at `w` pixels. */
 export function scan(url: string, w: 480 | 720): string {
   if (url.startsWith('/api/cardimg?')) return `${url}&w=${w}`;

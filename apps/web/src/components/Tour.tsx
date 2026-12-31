@@ -77,7 +77,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   }, [open, i, step?.sel]);
   useEffect(() => { if (!open) scrolled.current = -1; }, [open]);
 
-  // Words below the element if they fit, else above, else beside it, else at the bottom; always on screen.
+  // Words on the element's own left edge: below it if they fit, else above, else beside it, else at the bottom; always on screen.
   useLayoutEffect(() => {
     const t = textRef.current;
     if (!open || !t) return;
@@ -87,11 +87,11 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
     const clampY = (y: number) => Math.min(Math.max(y, lo), hi - h);
     let top = (vh - h) / 2, left = (vw - w) / 2, cut: number | undefined;
     if (box) {
-      if (box.y + box.h + GAP + h <= hi) { top = box.y + box.h + GAP; left = clampX(box.x); }
-      else if (box.y - GAP - h >= lo) { top = box.y - GAP - h; left = clampX(box.x); }
+      if (box.y + box.h + GAP + h <= hi) { top = box.y + box.h + GAP; left = clampX(box.x + PAD); }
+      else if (box.y - GAP - h >= lo) { top = box.y - GAP - h; left = clampX(box.x + PAD); }
       else if (box.x + box.w + GAP + w <= vw - 16) { left = box.x + box.w + GAP; top = clampY(box.y); }
       else if (box.x - GAP - w >= 16) { left = box.x - GAP - w; top = clampY(box.y); }
-      else { left = clampX(box.x); top = hi - h; cut = top - GAP; }
+      else { left = clampX(box.x + PAD); top = hi - h; cut = top - GAP; }
     }
     setPos((p) => (p && p.top === top && p.left === left && p.cut === cut ? p : { top, left, cut }));
   }, [open, box, i]);

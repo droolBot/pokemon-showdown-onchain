@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CARD_BACK } from '@/lib/cardLook';
 import type { ShowCard } from './cards';
 
 /**
@@ -32,7 +33,6 @@ export type CardState = {
 export type CardScene = { pointer(x: number, y: number): void; dispose(): void };
 
 // flat front face of card.glb (card 2.5 x 3.5, rim bevel 0.013) and its thickness
-const CARD_BACK = 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg';
 const FACE_W = 2.474;
 const FACE_H = 3.474;
 const THICK = 0.036;
@@ -40,8 +40,8 @@ const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 // the dissolve prints in the room's own colours: --bg, --ink, and the two sides' --a and --b (ui.css)
-const INK = new THREE.Color(0x0a0a0b);
-const PAPER = new THREE.Color(0xf6f6f5);
+const INK = new THREE.Color(0x0a0a0a);
+const PAPER = new THREE.Color(0xf6f6f6);
 const WARM = new THREE.Color(0xff9a5a);
 const COOL = new THREE.Color(0x62aefc);
 
@@ -211,17 +211,26 @@ export function mountCardScene(
   blank.needsUpdate = true;
   const tex: THREE.Texture[] = cards.map(() => blank);
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const loader = new THREE.TextureLoader();
+  const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); // decodes off the main thread
+  const texture = (img: ImageBitmap) => {
+    const t = new THREE.Texture(img);
+    t.flipY = false; // UVs are y-down (image space)
+    t.anisotropy = aniso;
+    t.needsUpdate = true;
+    renderer.initTexture(t);
+    return t;
+  };
   let modelIn = false;
   let firstIn = false;
-  const maybeReady = () => { if (modelIn && firstIn) on.ready?.(); };
+  const maybeReady = () => {
+    if (!modelIn || !firstIn) return;
+    renderer.compile(scene, camera); // before it is on screen: the first frame someone scrolls to is a cheap one
+    on.ready?.();
+  };
   const load = (i: number) =>
     new Promise<void>((done) => {
-      loader.load(src(cards[i]!), (t) => {
-        t.flipY = false; // UVs are y-down (image space)
-        t.anisotropy = aniso;
-        t.needsUpdate = true;
-        tex[i] = t;
+      loader.load(src(cards[i]!), (img) => {
+        tex[i] = texture(img);
         done();
       }, undefined, () => done());
     });
@@ -234,13 +243,7 @@ export function mountCardScene(
   // the official Pokémon TCG card back, through our proxy (its host sends no CORS header, which WebGL needs)
   const backU = { uMirror: { value: -1 }, uTex: { value: blank as THREE.Texture } };
   let backTex: THREE.Texture | null = null;
-  loader.load(`/api/cardimg?w=720&u=${encodeURIComponent(CARD_BACK)}`, (t) => {
-    t.flipY = false;
-    t.anisotropy = aniso;
-    t.needsUpdate = true;
-    backTex = t;
-    backU.uTex.value = t;
-  });
+  loader.load(`/api/cardimg?w=720&u=${encodeURIComponent(CARD_BACK)}`, (img) => { backU.uTex.value = backTex = texture(img); });
 
   // ---- materials ----
   const light = { value: new THREE.Vector3(-3, 4, 2) };

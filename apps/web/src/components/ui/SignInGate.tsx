@@ -13,7 +13,8 @@ export function SignInGate({ title, text }: { title: string; text: string }) {
         <p>{text}</p>
         <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn accent xl">Sign in</Link>
       </div>
-      <span className="ball" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/match-one-800.avif" alt="" width={800} height={800} />
     </section>
   );
 }

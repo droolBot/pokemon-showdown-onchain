@@ -1,3 +1,4 @@
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { EmptyState } from '@/components/ui';
 import { cardNumber, type TcgCard, type usePokedex } from '@/lib/usePokedex';
@@ -16,7 +17,7 @@ export function CardWall({ found, name, onPick }: { found: ReturnType<typeof use
         {cards.map((c, i) => (
           <button key={`${c.id}-${i}`} type="button" onClick={(e) => onPick(c, e.currentTarget.querySelector('img'))}>
             <Scan url={c.image} alt="" loading={i < 6 ? 'eager' : 'lazy'} />
-            <b>{c.name}</b>
+            <b><CardName>{c.name}</CardName></b>
             <small>{c.set} {cardNumber(c)}</small>
           </button>
         ))}

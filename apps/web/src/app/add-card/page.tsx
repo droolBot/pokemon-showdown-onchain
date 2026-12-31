@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { CardWall } from '@/components/CardWall';
 import { useSession } from '@/components/Providers';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { PageHero, PageShell, SignInGate } from '@/components/ui';
 import { apiClient, type DasNetwork, type MockCard } from '@/lib/api';
-import { cardTitle } from '@/lib/cardLook';
+import { cardTitle, TRY } from '@/lib/cardLook';
 import { cardNumber, usePokedex, type TcgCard } from '@/lib/usePokedex';
 import '@/components/market/market.css';
 
@@ -126,6 +127,7 @@ export default function AddCardPage() {
             <Search size={20} aria-hidden />
             <input className="input" type="search" enterKeyHint="search" placeholder="Search a Pokémon" value={q} onChange={(e) => setQ(e.target.value)} disabled={locked} aria-label="Search cards by name" />
           </label>
+          <div className="picks">{TRY.map((t) => <button key={t} type="button" aria-pressed={q === t} disabled={locked} onClick={() => setQ(q === t ? '' : t)}>{t}</button>)}</div>
           {q.trim().length > 1 && <div className="ac-found"><CardWall found={found} name={q.trim()} onPick={pick} /></div>}
         </>
       )}
@@ -138,7 +140,7 @@ export default function AddCardPage() {
               <article className="tile" key={c.assetId}>
                 <Scan url={c.image} alt={c.name} />
                 <div>
-                  <strong className="tile-name" title={c.name}>{cardTitle(c.name)}</strong>
+                  <strong className="tile-name"><CardName>{cardTitle(c.name)}</CardName></strong>
                   <span className="tile-sub">{trait(c, 'Set') && <span>{trait(c, 'Set')}</span>}{trait(c, 'Grade') && <span>{trait(c, 'Grading Company')} {trait(c, 'Grade')}</span>}</span>
                 </div>
                 <div className="tile-foot"><button type="button" className="btn sm" onClick={() => void remove(c.assetId)} aria-label={`Remove ${c.name}`}>Remove</button></div>

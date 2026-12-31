@@ -10,6 +10,7 @@ import {
 import { useSession } from '@/components/Providers';
 import { prefetchRouteData } from '@/lib/clientCache';
 import { apiClient } from '@/lib/api';
+import { Letter } from '@/components/Logo';
 import './nav.css';
 
 /**
@@ -102,7 +103,7 @@ export function BottomNav() {
         {tabs.map(({ href, label, Icon, on }) => (
           <Link key={label} href={href} prefetch onClick={tab(href)} onFocus={() => prefetchRouteData(href, signedIn)}
             className={`bn-tab${on ? ' active' : ''}`} aria-current={pathname === href ? 'page' : undefined}>
-            {Icon ? <Icon size={22} strokeWidth={1.8} aria-hidden /> : <span className="ball" aria-hidden />}
+            {Icon ? <Icon size={22} strokeWidth={1.8} aria-hidden /> : <Letter height={40} />}
             {label}
             {label === 'Battle' && waiting > 0 && <b className="bn-badge">{waiting}<span className="sr-only"> {waiting === 1 ? 'challenge' : 'challenges'} waiting</span></b>}
           </Link>

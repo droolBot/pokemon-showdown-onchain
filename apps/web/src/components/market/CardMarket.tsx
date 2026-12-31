@@ -7,8 +7,9 @@ import { Transaction, type Connection } from '@solana/web3.js';
 import { apiClient, type MarketSale, type Offer, type PlayerListing } from '@/lib/api';
 import { LAMPORTS, MARKET_FEE_BPS, MAX_LIST_LAMPORTS, MIN_LIST_LAMPORTS, printPriceLamports, splitSale } from '@/lib/market/devnetOffers';
 import { Search } from 'lucide-react';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
-import { cardTitle } from '@/lib/cardLook';
+import { cardTitle, TRY } from '@/lib/cardLook';
 import { buyError, txError } from '@/lib/txError';
 import type { Receipt } from '@/components/market/PurchaseReceipt';
 import './market.css';
@@ -44,7 +45,6 @@ const ago = (at?: string) => {
   return Number.isNaN(m) ? '' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 /** Names to start from. */
-const TRY = ['Charizard', 'Pikachu', 'Gengar', 'Umbreon', 'Mew', 'Rayquaza'];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Toast = { kind: 'good' | 'bad'; text: string };
 
@@ -151,14 +151,14 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
         <div className="mk-find">
           <label className="search">
             <Search size={20} aria-hidden />
-            <input className="input" type="search" enterKeyHint="search" placeholder="Search any Pokémon card" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cards" />
+            <input className="input" type="search" enterKeyHint="search" placeholder="Search any card" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cards" />
           </label>
           <div className="picks">{TRY.map((t) => <button key={t} type="button" aria-pressed={q === t} onClick={() => setQ(q === t ? '' : t)}>{t}</button>)}</div>
         </div>
 
         {(searching || offers.length > 0) && (
           <section>
-            <header className="mk-h"><h2>{searching ? `“${q.trim()}”` : 'For sale by players'}</h2>{searching && offers.length > 0 && <p className="muted">Nobody selling one? The house prints a new copy for you.</p>}</header>
+            <header className="mk-h"><h2 className={searching ? 'is-quote' : undefined}>{searching ? `“${q.trim()}”` : 'For sale by players'}</h2>{searching && offers.length > 0 && <p className="muted">Nobody selling one? The house prints a new copy for you.</p>}</header>
             {loading && offers.length === 0 ? (
               <div className="tiles" aria-hidden>{Array.from({ length: 4 }, (_, i) => <span key={i} className="mk-wait skeleton" />)}</div>
             ) : offers.length === 0 ? (
@@ -172,7 +172,7 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
                     <article className="tile" key={o.kind + o.ref}>
                       <Scan url={o.image} alt={o.name} loading={i < 4 ? 'eager' : 'lazy'} />
                       <div>
-                        <strong className="tile-name" title={o.name}>{cardTitle(o.name)}</strong>
+                        <strong className="tile-name"><CardName>{cardTitle(o.name)}</CardName></strong>
                         <span className="tile-sub">{o.kind === 'player' ? <span>From {own ? 'you' : o.seller ? short(o.seller) : 'a player'}</span> : <span>New print</span>}{o.rarity && <span>{o.rarity}</span>}</span>
                       </div>
                       <div className="tile-foot">
@@ -197,7 +197,7 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
               {mine.map((l) => (
                 <li key={l.id}>
                   <Scan url={l.image} alt="" />
-                  <span><b>{cardTitle(l.name)}</b><small>{l.status === 'pending' ? 'Waiting for the card to reach escrow' : `${sol(l.priceLamports)} SOL`}</small></span>
+                  <span><b><CardName>{cardTitle(l.name)}</CardName></b><small>{l.status === 'pending' ? 'Waiting for the card to reach escrow' : `${sol(l.priceLamports)} SOL`}</small></span>
                   <span className="mk-do">
                     {l.status === 'pending' && <button className="btn sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'activate')}>Check</button>}
                     <button className="btn sm" disabled={busy === 'l' + l.id} onClick={() => void manage(l, 'cancel')} aria-label={`Take ${l.name} off the market`}>{busy === 'l' + l.id ? '…' : 'Cancel'}</button>
@@ -214,7 +214,7 @@ export function CardMarket({ onToast, onBought, children }: { onToast: (t: Toast
               {sales.map((s) => (
                 <li key={s.signature}>
                   <Scan url={s.image} alt="" />
-                  <span><a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer" title="See the transaction">{cardTitle(s.name)}</a><small>{s.kind === 'player' ? 'From a player' : 'New print'} to {s.buyer === publicKey?.toBase58() ? 'you' : short(s.buyer)}</small></span>
+                  <span><a href={txUrl(s.signature)} target="_blank" rel="noopener noreferrer" title="See the transaction"><CardName>{cardTitle(s.name)}</CardName></a><small>{s.kind === 'player' ? 'From a player' : 'New print'} to {s.buyer === publicKey?.toBase58() ? 'you' : short(s.buyer)}</small></span>
                   <span><b>{sol(s.lamports)} SOL</b><small>{ago(s.at)}</small></span>
                 </li>
               ))}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import './landing.css';
-import { Pokeball } from '@/components/Pokeball';
+import { Logo } from '@/components/Logo';
 import { useNetwork } from '@/components/Providers';
 import { Hero } from '@/components/landing/Hero';
 import { HeroStage } from '@/components/landing/HeroStage';
@@ -12,7 +12,7 @@ import { PlayLink } from '@/components/landing/PlayLink';
 import { Record } from '@/components/landing/Record';
 import { TryBattle } from '@/components/landing/TryBattle';
 
-/** What the stage and the sections above don't cover. On phones, which skip the stage, this is the way to it all. */
+/** Phones skip the stage, so there this is the way to the rest of the app. */
 const MORE = [
   ['/friends', 'Play a friend', 'Find them by username, agree on a stake and fight.'],
   ['/battle', 'Wonder Trade', 'Send one of your cards in and get another trainer’s card back.'],
@@ -34,8 +34,8 @@ export default function HomePage() {
     <div className="jp">
       <Hero />
       <HeroStage />
-      <Payout />
       <TryBattle />
+      <Payout />
       <LiveMarket />
       <Record />
 
@@ -49,9 +49,8 @@ export default function HomePage() {
       <footer className="jp-foot">
         <div className="jp-foot-in jp-pad">
           <div className="jp-foot-brand">
-            <Pokeball size={56} />
-            <p>Bring your cards. Leave with theirs.</p>
-            <PlayLink className="btn accent" />
+            <p className="lp-h">Bring your cards.<br />Leave with theirs.</p>
+            <PlayLink className="btn accent xl" />
           </div>
           <nav className="jp-foot-nav" aria-label="Footer">
             {LINKS.map((col) => (
@@ -62,6 +61,7 @@ export default function HomePage() {
             ))}
           </nav>
         </div>
+        <div className="jp-foot-logo jp-pad"><Logo /></div>
         <div className="jp-foot-base jp-pad">
           <span>© {new Date().getFullYear()} Pokémon Showdown Onchain. Running on Solana {network?.mode === 'mainnet' ? 'mainnet' : 'devnet'}.</span>
           <span>Card images via pokemontcg.io. Pokémon is a trademark of Nintendo, Creatures and GAME FREAK.</span>

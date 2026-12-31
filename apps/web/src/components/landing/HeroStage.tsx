@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { LETTERS, Letter, WORD_W } from '@/components/Logo';
 import { SHOW_CARDS, cardImage } from './cards';
 import type { CardScene, CardState } from './cardScene';
 import { PlayLink } from './PlayLink';
@@ -13,17 +14,17 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Below the hero (Hero):
- *  1. Stage (desktop): one real card, in front of a big Poké Ball, turns slowly as you
+ *  1. Stage (desktop): one real card turns slowly as you
  *     scroll and keeps dissolving (a print in the two sides' colours) into other real cards while the camera closes in. One chapter
  *     per thing you can do in the app: a giant word BEHIND the card morphs chapter to
  *     chapter and a note explains the feature and links to it. At the end the camera pulls
- *     back: the card settles whole under a SHOWDOWN masthead (still behind it), with the
- *     brand lockup above and the pitch + buttons along the bottom.
+ *     back: the letters land as the logo, the card settles whole under it (still in front),
+ *     and the pitch + buttons stand along the bottom.
  *     Stage time runs 0..100; the chapters use 0..80, the finale the rest.
  *  2. Lite (reduced motion): no stage; the same chapters as a plain list. Phones get neither (landing.css).
  */
 
-const LITE = '(max-width: 760px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
+const LITE = '(max-width: 760px), (max-height: 500px), (prefers-reduced-motion: reduce)'; // keep in step with landing.css
 const SLOTS = 8;
 const CHAPTERS = [
   {
@@ -59,6 +60,11 @@ const pad = (w: string) => {
 const PADDED = WORDS.map(pad);
 const hash = (n: number) => { const x = Math.sin(n) * 43758.5453; return x - Math.floor(x); };
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** a slot has stopped flipping `t` of the way through a morph */
+const settled = (t: number, i: number) => t >= (i / SLOTS) * 0.5 + 0.5;
+/** from the middle of its slot to its place in the logo, in em (the word is as wide as the eight slots) */
+const logoX = (i: number) => ((LETTERS[i]!.x + LETTERS[i]!.w / 2) / WORD_W - 0.5) * SLOTS * 0.9 - (i - (SLOTS - 1) / 2) * 0.9;
 
 /** a→b, each slot flipping through random glyphs inside its own slice of t∈[0,1]. Deterministic, so scrubbing back replays it. */
 function morph(a: string, b: string, t: number) {
@@ -167,7 +173,8 @@ export function HeroStage() {
       .catch(noWebGl);
 
     // ---- text painted from stage time (scroll) ----
-    const letters = Array.from(el.querySelectorAll<HTMLElement>('.jp-l b'));
+    const slots = Array.from(el.querySelectorAll<HTMLElement>('.jp-l'));
+    const letters = slots.map((l) => l.querySelector('b')!);
     const chP = Array.from(el.querySelectorAll<HTMLElement>('.jp-ch p'));
     const idx = Array.from(el.querySelectorAll<HTMLElement>('.jp-index button'));
     const set = (node: HTMLElement, s: string) => { if (node.textContent !== s) node.textContent = s; };
@@ -180,6 +187,8 @@ export function HeroStage() {
     const paint = (t: number) => {
       const w = wordAt(t);
       letters.forEach((b, i) => set(b, w[i] === ' ' ? ' ' : w[i]!));
+      const end = WORD_AT[WORD_AT.length - 1]!;
+      slots.forEach((l, i) => l.classList.toggle('is-logo', settled((t - end + 6) / 6, i)));
       const now = CHAPTERS.findIndex((c) => t >= c.at[0] && t < c.at[1] + 4);
       if (now !== active) {
         active = now;
@@ -206,7 +215,6 @@ export function HeroStage() {
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(el);
       const L = q('.jp-l');
-      const giant = q('.jp-giant');
       const vh = () => el.querySelector<HTMLElement>('.jp-stage')!.clientHeight;
       const lockY = () => vh() * 0.36; // the letters wait below the chapter windows; the masthead sits 25% from the top
       // spread each chapter's word across the screen so the card hides only its middle;
@@ -265,12 +273,7 @@ export function HeroStage() {
       for (let w = 2; w < WORDS.length - 1; w++) {
         T.to(L, { x: (i) => spreadX(w, i), duration: 6, ease: 'power2.inOut' }, WORD_AT[w]! - 6);
       }
-      T.to(L, { x: 0, y: 0, rotation: 0, scale: 1, duration: 6, ease: 'power3.out', stagger: 0.3 }, 83)
-        .fromTo(giant, { '--fill': 0 }, { '--fill': 1, duration: 3 }, 87);
-
-      // the ball rolls a little with the card
-      T.fromTo(q('.jp-ball'), { rotation: 0 }, { rotation: 24, duration: FINALE }, 0)
-        .to(q('.jp-ball'), { rotation: 0, duration: 13, ease: 'power2.inOut' }, FINALE);
+      T.to(L, { x: (i) => logoX(i) * parseFloat(getComputedStyle(giantEl).fontSize), y: 0, rotation: 0, scale: 1, duration: 6, ease: 'power3.out', stagger: 0.3 }, 83);
 
       // chapters
       q('.jp-ch').forEach((ch, c) => {
@@ -286,7 +289,6 @@ export function HeroStage() {
       T.to(q('.jp-hint'), { autoAlpha: 0, duration: 3 }, 0.5)
         .to(q('.jp-tag'), { autoAlpha: 0, y: 20, duration: 4 }, FINALE)
         .to(q('.jp-index'), { autoAlpha: 0, y: 12, duration: 3 }, FINALE + 2)
-        .to(q('.jp-ball'), { y: () => vh() * 0.095, scale: 0.96, duration: 13, ease: 'power2.inOut' }, FINALE) // stays behind the card
         .fromTo(q('.jp-lock'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 89)
         .fromTo(q('.jp-end'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 92)
         .set({}, {}, 100);
@@ -341,11 +343,9 @@ export function HeroStage() {
         <div className="jp-stage">
           <div className="jp-world">
             {/* under the card */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="jp-ball" src="/art/ball-1100.webp" alt="" aria-hidden width={1100} height={1100} loading="lazy" />
             <div className="jp-giant" aria-hidden>
               {PADDED[0]!.split('').map((ch, i) => (
-                <i className="jp-l" key={i}><b>{ch === ' ' ? ' ' : ch}</b></i>
+                <i className="jp-l" key={i}><b>{ch === ' ' ? ' ' : ch}</b><Letter i={i} className="mark" /></i>
               ))}
             </div>
 

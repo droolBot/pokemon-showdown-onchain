@@ -1,7 +1,7 @@
 import './battle.css';
 
 /**
- * The room a battle is fought in (scripts/blender/hero-scene.py): two platforms, the pot between them, and
+ * The room a battle is fought in (scripts/blender/arena-scene.py): two platforms, a line of light between them, and
  * a light over each side. A parent's data-lit="a" or "b" leaves only that side's light on, "off" neither.
  */
 export function Room() {
@@ -24,7 +24,7 @@ export function Arena({ lazy = false }: { lazy?: boolean }) {
     <picture className="bs-still" aria-hidden>
       <source media="(orientation: portrait)" srcSet="/art/fight-tall.avif" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/art/fight.avif" alt="" loading={lazy ? 'lazy' : undefined} />
+      <img src="/art/fight.avif" alt="" loading={lazy ? 'lazy' : undefined} decoding={lazy ? 'async' : undefined} />
     </picture>
   );
 }

@@ -1,4 +1,4 @@
-# blender --background --python grade.py -- <a.exr> <b.exr> <pot.exr> <name>:<a>,<b>,<pot> ...   mixes the three lights and writes <name>.png
+# blender --background --python arena-grade.py -- <a.exr> <b.exr> <pot.exr> <name>:<a>,<b>,<pot> ...   mixes the three lights and writes <name>.png
 # a name that ends in + is written as it is, without the tone curve: the battle's stage adds the lights up itself (components/battle/roomPicture.ts)
 import bpy, numpy as np, sys
 argv = sys.argv[sys.argv.index('--') + 1:]

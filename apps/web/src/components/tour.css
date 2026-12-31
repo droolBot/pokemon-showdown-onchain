@@ -1,10 +1,11 @@
 /* First-visit tour: the page goes dark but for one part, with plain words beside it. No boxes, no buttons. */
-.tour { position: fixed; inset: 0; z-index: 400; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tour { position: fixed; inset: 0; z-index: 400; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tour:focus-visible { outline: 0; } .tour:focus-visible .tour-hint { width: fit-content; outline: 2px solid var(--ink); outline-offset: 7px; border-radius: 4px; } /* the ring, round what a key press does */
 .tour-dim { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tour-dim > rect { fill: rgb(0 0 0 / 0.82); }
 .tour-words { position: fixed; width: min(350px, calc(100vw - 32px)); animation: page-in 0.25s ease-out both; }
 /* a soft dark cloud behind the words, so they stay readable over a lit area */
 .tour-words::before { content: ''; position: absolute; inset: -22px -26px; z-index: -1; pointer-events: none; border-radius: 32px; background: rgb(0 0 0 / 0.9); filter: blur(22px); }
-.tour-words p { margin-top: 7px; font-size: 16px; }
-.tour-words .tour-hint { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.tour-words p { margin-top: 7px; font-size: var(--s2); }
+.tour-words .tour-hint { margin-top: 14px; font-size: var(--s1); color: var(--muted); }
 @media (hover: none) { .tour-hint span { display: none; } }

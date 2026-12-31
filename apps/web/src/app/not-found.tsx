@@ -11,7 +11,8 @@ export default function NotFound() {
           <Link className="btn xl" href="/market">Open the market</Link>
         </div>
       </div>
-      <span className="ball is-off" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="is-off" src="/art/match-one-800.avif" alt="" width={800} height={800} />
     </section>
   );
 }

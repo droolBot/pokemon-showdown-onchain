@@ -13,7 +13,7 @@ import { Num } from '@/components/Num';
 import { Scan } from '@/components/Scan';
 import { OpponentPicker } from '@/components/social/OpponentPicker';
 import type { AssetsResponse, PublicUser } from '@/lib/api';
-import { cardTitle } from '@/lib/cardLook';
+import { CARD_BACK, cardTitle } from '@/lib/cardLook';
 import { payout } from '@/lib/payout';
 import { Room } from './Room';
 import { short } from './shared';
@@ -172,7 +172,7 @@ export function BattleLobby({
             : lead && <div key={lead} className="stands is-turned"><Fighter species={lead} /></div>}
           {wonder && (got
             ? <Scan className="scan lb-card is-b" url={got.cardImageUrl} w={720} alt={cardTitle(got.cardName, got.set)} loading="eager" />
-            : <span className="scan-none lb-card is-b"><span className="ball" aria-hidden /></span>)}
+            : <Scan className="scan lb-card is-b" url={CARD_BACK} w={720} alt="Their card, face down" loading="eager" />)}
         </div>
         <dl className="lb-who">
           <div>

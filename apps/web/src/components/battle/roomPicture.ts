@@ -30,7 +30,6 @@ void main() {
   vec3 h = at + d * t, v = h - at0; float z = dot(v, fwd0);
   vec2 uv = vec2(dot(v, side0), dot(v, up0) * lens.w) / (z * lens.z) * .5 + .5;
   vec3 c = texture(left, uv).rgb * light.x + texture(right, uv).rgb * light.y + texture(pot, uv).rgb * light.z;
-  if (shine == 0.) c *= mix(.12, 1., smoothstep(0., .8, h.y)); else if (matt < .02) c *= smoothstep(-4.2, -2.6, h.z); // it goes dark where the wall meets the floor
   if (n.y > .5) for (int i = 0; i < 2; i++) { vec2 e = (h.xz - feet[i].xz) * vec2(1, 1.25); float r = abs(feet[i].w) * .62 + .001; c *= 1. - .82 * min(1., feet[i].w * 4.) * exp(-dot(e, e) / (r * r)) / (1. + 3. * max(0., feet[i].y)); }
   for (int i = 0; i < 5; i++) {
     vec3 l = lampAt[i] - h; float q = dot(l, l); l /= sqrt(q);
@@ -40,7 +39,7 @@ void main() {
   c = mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c));
   vec2 e = s * .5 + .5; // into the page at the edges
   float m = smoothstep(0., .05, e.x * open + (1. - open)) * smoothstep(0., .05, (1. - e.x) * open + (1. - open)) * smoothstep(0., .2, 1. - e.y) * smoothstep(0., .08, e.y) * smoothstep(0., .03, uv.x) * smoothstep(0., .03, 1. - uv.x) * smoothstep(0., .07, uv.y); // and where the picture ends
-  vec3 page = vec3(10, 10, 11) / 255.;
+  vec3 page = vec3(10) / 255.;
   c = mix(page, max(c, page), m) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.; // a grain finer than the screen's own steps, so the dark walls don't band
   o = vec4(c, 1);
 }`;

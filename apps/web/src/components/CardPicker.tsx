@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { CollectionCard } from '@battler/das';
 import { cardTitle } from '@/lib/cardLook';
+import { CardName } from './CardName';
 import { Scan } from './Scan';
 
 /** Choose one of your cards: to stake, or to trade away. */
@@ -15,7 +16,7 @@ export function CardPicker({ cards, value, onPick, label }: { cards: CollectionC
         return (
           <button key={c.assetId} type="button" className="cursor-target" aria-pressed={value === c.assetId} onClick={() => onPick(c.assetId)}>
             <Scan url={c.cardImageUrl} alt={name} />
-            <span>{name}</span>
+            <CardName>{name}</CardName>
           </button>
         );
       })}

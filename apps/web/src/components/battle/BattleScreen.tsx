@@ -147,6 +147,7 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
   }, []);
 
   const line = over ? result.lines[0] ?? ''
+    : ready && secs != null && secs <= 10 ? 'Pick now, time is almost up'
     : canSwitch && preview ? 'Who goes first?' : canSwitch && mustSwitch ? 'Who do you send out?'
     : canMove ? `What will ${me?.species ?? 'your Pokémon'} do?` : msg || waitText;
   const pickMate = (i: number) => onChoose(preview ? `team ${[i, ...bench.map((_, k) => k).filter((k) => k !== i)].map((k) => k + 1).join('')}` : `switch ${i + 1}`);
@@ -158,9 +159,9 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
         <canvas className="bs-gl" aria-hidden />
         <canvas className="bs-low" aria-hidden />
         <div className="bs-mon is-b">{foe && <Fighter key={foe.ident + foe.species} species={foe.species} alt={foe.species} />}</div>
-        <div className="bs-pot"><img src="/art/ball-640.webp" alt="" />{pot && !over && <p className={animating ? 'is-away' : undefined}><b>{pot}</b> in escrow</p>}</div>
+        <div className="bs-pot">{pot && !over && <p className={animating ? 'is-away' : undefined}><b>{pot}</b> in escrow</p>}</div>
         <div className="bs-mon is-a">{me && <Fighter key={me.ident + me.species} species={me.species} back alt={me.species} />}</div>
-        <img className="bs-throw" src="/art/ball-160.webp" alt="" />
+        <img className="bs-throw" src="https://play.pokemonshowdown.com/fx/pokeball.png" alt="" />
         <canvas className="bs-fx" aria-hidden />
         <Plate mon={me} team={team.mine} mine name={names.me} />
         <Plate mon={foe} team={team.foe} mine={false} name={names.foe} />

@@ -25,7 +25,7 @@ export function Record() {
     <section className="rec jp-pad" aria-labelledby="rec-h">
       <div className="rec-say">
         <h2 id="rec-h" className="lp-h">Every move is written to Solana</h2>
-        <p>Each turn is saved in plain words as you play it, through a MagicBlock rollup. When the battle ends, all of it is on chain, so anyone can read what happened and who won.</p>
+        <p>Each turn is saved in plain words as you play it, through a MagicBlock rollup. When the battle ends, all of it is on chain, so anyone can read what happened and who won. This one is <code>3QsRcH…79ruQU</code>.</p>
         <ul>
           <li><a href={RECORD} target="_blank" rel="noopener noreferrer">Read this battle on Solana Explorer</a></li>
           <li><a href={PROOF} target="_blank" rel="noopener noreferrer">See the transaction that saved it</a></li>
@@ -33,7 +33,6 @@ export function Record() {
         </ul>
       </div>
       <figure className="rec-doc">
-        <figcaption><span>Battle record</span><code>3QsRcH…79ruQU</code></figcaption>
         {/* column-reverse opens it at the end, where the battle is decided */}
         <div className="rec-log" tabIndex={0} role="region" aria-label="The battle, turn by turn">
           <ol start={0}>

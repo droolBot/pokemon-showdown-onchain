@@ -9,10 +9,10 @@ import { drawRoom, type Cam } from './roomPicture';
  * and light the room as they go.
  */
 
-/** In room units: x to the right, y up, z towards you. The numbers are scripts/blender/hero-scene.py's; `low` is how much lower the stage looks than the picture did, and `across` is how many sprite pixels fit across the stage, for yours and for theirs. */
+/** In room units: x to the right, y up, z towards you. The numbers are scripts/blender/arena-scene.py's; `low` is how much lower the stage looks than the picture did, `pot` is the middle of the line of light, and `across` is how many sprite pixels fit across the stage, for yours and for theirs. */
 const VIEW = {
-  wide: { art: 'fight', at: [0, 1.9, 5.2], aim: [0, 0.44, 0], low: 0.035, half: 18 / 58, aspect: 2, a: [-0.84, 0.05, 0.62], b: [0.9, 0.05, -0.8], R: 0.62, pot: [0.06, 0.152, -0.02], r: 0.15, across: [303, 404] },
-  tall: { art: 'fight-tall', at: [0, 2.5, 5], aim: [0, 0.3, 0], low: 0, half: 18 / 62, aspect: 1.12, a: [-0.62, 0.05, 0.75], b: [0.66, 0.05, -0.85], R: 0.66, pot: [0.04, 0.122, -0.04], r: 0.12, across: [195, 234] },
+  wide: { art: 'fight', at: [0, 1.9, 5.2], aim: [0, 0.44, 0], low: 0.035, half: 18 / 58, aspect: 2, a: [-0.84, 0.05, 0.62], b: [0.9, 0.05, -0.8], R: 0.62, pot: [0.03, 0, -0.09], across: [303, 404] },
+  tall: { art: 'fight-tall', at: [0, 2.5, 5], aim: [0, 0.3, 0], low: 0, half: 18 / 62, aspect: 1.12, a: [-0.62, 0.05, 0.75], b: [0.66, 0.05, -0.85], R: 0.66, pot: [0.02, 0, -0.05], across: [195, 234] },
 } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
@@ -75,7 +75,6 @@ export class Stage {
       m.w = (img.naturalWidth * px) / m.k; m.h = ((img.naturalHeight - Number(img.style.getPropertyValue('--feet') || 0)) * px) / m.k;
       img.style.width = `${img.naturalWidth * px}px`; img.style.setProperty('--px', `${px}px`);
     }
-    if (this.pot) this.pot.style.setProperty('--r', `${view.r * this.eye(view.pot)[2]}px`);
     this.draw(0);
   }
 

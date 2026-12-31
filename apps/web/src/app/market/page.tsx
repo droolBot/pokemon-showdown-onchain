@@ -10,6 +10,7 @@ import { X } from 'lucide-react';
 import { apiClient, type CollectionStats, type RosterCard } from '@/lib/api';
 import { clientCache } from '@/lib/clientCache';
 import { Sparkline } from '@/components/Sparkline';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { cardTitle } from '@/lib/cardLook';
 import { buyError } from '@/lib/txError';
@@ -47,7 +48,7 @@ function overview(stats: CollectionStats | null, cards: RosterCard[], devnet: bo
     return [
       { label: 'Cheapest', value: `${round(Math.min(...prices))} SOL` },
       { label: 'Average', value: `${round(prices.reduce((a, b) => a + b, 0) / prices.length)} SOL` },
-      { label: 'Copies in stock', value: live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0).toLocaleString() },
+      { label: 'In stock', value: live.reduce((n, c) => n + (c.stockRemaining ?? 0), 0).toLocaleString() },
     ];
   }
   if (stats?.source !== 'magiceden') return [];
@@ -177,7 +178,7 @@ export default function MarketPage() {
               <article className="tile" key={c.mint}>
                 <Scan url={c.image} alt={c.name} loading={i < 4 ? 'eager' : 'lazy'} />
                 <div>
-                  <strong className="tile-name" title={c.name}>{cardTitle(c.name)}</strong>
+                  <strong className="tile-name"><CardName>{cardTitle(c.name)}</CardName></strong>
                   <span className="tile-sub">
                     <span>{c.stockRemaining == null ? (c.speciesId ? 'Can battle' : 'Can’t battle') : c.stockRemaining === 0 ? 'Sold out' : `${c.stockRemaining}${c.stockTotal != null ? ` of ${c.stockTotal}` : ''} left`}</span>
                     {c.stockRemaining != null && !c.speciesId && <span>Can’t battle</span>}

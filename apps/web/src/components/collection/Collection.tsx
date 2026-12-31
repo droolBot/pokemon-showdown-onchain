@@ -6,6 +6,7 @@ import type { CollectionCard } from '@battler/das';
 import { useNetwork, useSession } from '@/components/Providers';
 import { useAppData } from '@/components/AppDataProvider';
 import { SellButton } from '@/components/market/CardMarket';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { UnsupportedTile } from '@/components/UnsupportedTile';
 import { Button } from '@/components/ui';
@@ -193,7 +194,7 @@ export function Collection() {
             <label key={c.assetId} data-id={c.assetId} className="cursor-target">
               <input type="radio" name="card" className="sr-only" checked={c === card} disabled={selling} onChange={() => click(c)} />
               <Scan url={c.cardImageUrl} alt="" loading={i < 6 ? 'eager' : 'lazy'} />
-              <strong>{cardTitle(c.cardName, c.set)}</strong>
+              <strong><CardName>{cardTitle(c.cardName, c.set)}</CardName></strong>
               <span>Level {profiles[c.assetId]?.level ?? '?'}{!example && teamIds.includes(c.assetId) && ', in your team'}</span>
             </label>
           ))}

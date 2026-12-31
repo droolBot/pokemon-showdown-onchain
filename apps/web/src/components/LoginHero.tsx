@@ -10,7 +10,7 @@ import './account.css';
 // Privy (email, Google, wallets) only when the app has a Privy app id; else wallet sign-in alone.
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '';
 
-/** Sign-in: approve one message, done. The light over your side of the room comes on with your wallet. */
+/** Sign-in: approve one message, done. The light on your card comes on with your wallet. */
 export function LoginHero() {
   const { signedIn } = useSession();
   const { connected } = useWallet();
@@ -35,7 +35,7 @@ export function LoginHero() {
       </div>
       <div className={`li-pic${connected || signedIn ? ' is-lit' : ''}`} aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/hero-left-1600.avif" srcSet="/art/hero-left-1600.avif 1600w, /art/hero-left-2560.avif 2560w" sizes="(max-width: 960px) 160vw, 125vw" width={2560} height={1600} alt="" />
+        <img src="/art/match-one-800.avif" srcSet="/art/match-one-800.avif 800w, /art/match-one-1600.avif 1600w" sizes="(max-width: 960px) 100vw, 112vh" width={1600} height={1600} alt="" />
       </div>
     </section>
   );

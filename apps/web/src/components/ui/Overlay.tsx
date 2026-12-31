@@ -13,7 +13,7 @@ export function useModal(box: RefObject<HTMLElement | null>, onClose: () => void
     const from = document.activeElement as HTMLElement | null;
     const behind = [...document.body.children].filter((n) => n !== box.current && !n.hasAttribute('inert'));
     behind.forEach((n) => n.setAttribute('inert', ''));
-    box.current!.focus({ preventScroll: true });
+    (box.current!.querySelector<HTMLElement>('.overlay-x') ?? box.current!).focus({ preventScroll: true });
     // hears Escape and Android's Back alike; Safari and Firefox only have the key
     const CloseWatcher = (window as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy(): void } }).CloseWatcher;
     const watch = CloseWatcher && new CloseWatcher();

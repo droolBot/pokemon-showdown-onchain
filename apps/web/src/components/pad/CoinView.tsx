@@ -5,6 +5,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { Transaction } from '@solana/web3.js';
 import { CopyAddress } from '@/components/CopyAddress';
 import { useSession } from '@/components/Providers';
+import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { Button, EmptyState } from '@/components/ui';
 import { PriceChart } from '@/components/pad/PriceChart';
@@ -159,7 +160,7 @@ function ReservePanel({ r }: { r: Reserve }) {
           {r.cards.map((c) => (
             <li key={c.mint}>
               <Scan url={c.image} alt={c.image ? '' : c.name} />
-              <b>{c.name}</b>
+              <b><CardName>{c.name}</CardName></b>
               <small>
                 {c.priceSol.toFixed(3)} SOL
                 {c.signature && <a href={solscanUrl('tx', c.signature)} target="_blank" rel="noreferrer">buy tx</a>}

@@ -18,7 +18,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   // Absolute base for the OG/Twitter image URLs (the public front door).
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://pktcg.vercel.app'),
-  title: { default: 'Pokémon Showdown Onchain', template: '%s · Pokémon Showdown Onchain' },
+  title: { default: 'Pokémon Showdown Onchain', template: '%s | Pokémon Showdown Onchain' },
   description: DESCRIPTION,
   applicationName: 'Pokémon Showdown Onchain',
   openGraph: { type: 'website', siteName: 'Pokémon Showdown Onchain', title: 'Pokémon Showdown Onchain', description: DESCRIPTION },
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 // cover: the bar at the bottom reaches the edge of the screen and pads itself above the home indicator
-export const viewport: Viewport = { themeColor: '#0a0a0b', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#0a0a0a', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
