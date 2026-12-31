@@ -13,7 +13,7 @@ import { AfterMount } from '@/components/AfterMount';
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 
 const DESCRIPTION =
-  'Battle with the Pokémon cards in your Solana wallet. Stake SOL or a card in a 6v6 battle, and escrow pays the winner.';
+  'Launch a coin and half of its trading fees buy Pokémon cards into a public reserve. Buy cards with SOL, and battle for SOL or for cards.';
 
 export const metadata: Metadata = {
   // Absolute base for the OG/Twitter image URLs (the public front door).

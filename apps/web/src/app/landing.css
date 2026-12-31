@@ -5,16 +5,13 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
-body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(44px, min(7.3vw, 12.4svh), 150px); } /* the menu keeps the same edges */
+body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(min(44px, 12.2vw), min(7.3vw, 12.4svh), 150px); } /* the menu keeps the same edges */
 .jp { --jp-nav: var(--nav); --edge: max(var(--gut), calc((100% - var(--wide)) / 2)); position: relative; overflow: clip; }
 .app-main:has(.jp) { max-width: none; padding: 0; } /* edge to edge; .jp-pad keeps the column */
 .app-main:has(.jp) > .shine-banner { display: none; }
 .jp-pad { padding-inline: var(--edge); }
 .jp { font-size: var(--s2); }
 .lp-h { color: var(--ink); font: 660 var(--s4) / 1.02 var(--font); font-stretch: 114%; letter-spacing: -0.034em; }
-.lp-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 22px 48px; }
-.lp-head .lp-h { max-width: 16ch; }
-.lp-head p { margin-top: 12px; }
 
 /* ---------- 1. the match (Hero.tsx) ----------
    Framed as the games frame a battle: yours at the lower left, theirs at the upper right, the words in the two
@@ -78,76 +75,36 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 @media (max-width: 760px), (max-height: 500px), (prefers-reduced-motion: reduce) { .jp-hero { display: none; } .jp-lite { display: block; } }
 @media (max-width: 760px), (max-height: 500px) { .jp-lite { display: none; } }
 
-/* ---------- 3. a battle to play (TryBattle.tsx, on battle.css's stage) ---------- */
-.try { padding-block: clamp(64px, 6.6vw, 124px) clamp(56px, 6vw, 96px); }
-.try .lp-head { scroll-margin-top: clamp(8px, 2vw, 32px); } .try .lp-h { max-width: none; }
-.bs-stage.try-stage { --s3: 22px; }
-.try-stage .stands { left: 73.1%; top: 56.2%; } .try-stage .stands img { --px: round(100cqw / 404, 0.5px); }
-.try-card { position: absolute; z-index: 2; left: 22.4%; top: 83.6%; width: auto; height: 62%; translate: -50% -100%; box-shadow: 0 1.4cqw 2.4cqw -0.6cqw #150a03, 0 0 0 1px rgb(255 255 255 / 0.12); animation: try-card 0.45s var(--ease) backwards; }
-@keyframes try-card { from { opacity: 0; transform: translateY(5%) rotateY(-40deg); } }
-.try-who { position: absolute; z-index: 3; width: 32%; translate: -50% 0; text-shadow: 0 0 10px #000, 0 0 3px #000; text-align: center; font-size: var(--s1); line-height: 1.35; color: var(--muted); }
-.try-who.is-a { left: 22.4%; top: 87%; } .try-who.is-b { left: 73.1%; top: 69%; }
-.try-who b { display: block; font: 640 var(--s3)/1.2 var(--font); font-stretch: 110%; color: var(--ink); }
-.try .bs { position: relative; container-type: inline-size; } .try-at { scroll-margin-top: -16px; } /* a battle starts right under the top bar */
-.try-go { position: absolute; z-index: 4; left: 73.1%; top: 41.6cqw; translate: -50% 0; } .lp-head .try-go { display: none; }
-.try-shelf { display: grid; grid-template-columns: repeat(6, clamp(56px, 4.4vw, 84px)); gap: 12px; }
-.try-shelf[inert], .try-go[inert] { visibility: hidden; } /* the battle has begun */
-.try-shelf button { border-radius: var(--r-card); opacity: 0.5; transition: opacity 0.18s, transform 0.25s var(--ease); }
-.try-shelf button:hover { opacity: 1; }
-.try-shelf [aria-pressed='true'] { opacity: 1; transform: translateY(-6px); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
-/* upright windows get the tall picture (battle.css): places are counted from its middle */
-@media (orientation: portrait) {
-  .try-stage .stands { left: 67.9%; top: calc(50% - 3.1cqw); } .try-stage .stands img { --px: round(100cqw / 234, 0.5px); }
-  .try-card { left: 28.1%; top: calc(50% + 18.7cqw); height: 50cqw; }
-  .try-who.is-a { left: 28.1%; top: calc(50% + 33cqw); } .try-who.is-b { left: 73%; top: calc(50% + 10cqw); }
+/* ---------- 3. the films (Film.tsx) ----------
+   The words stand in the picture, so the heading only shows where a still picture takes the film's place. */
+.film { padding-block: clamp(28px, 3.4vw, 64px); }
+.film-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font: 680 var(--s5)/0.98 var(--font); font-stretch: 116%; letter-spacing: -0.045em; white-space: pre-line; }
+.film-set { position: relative; width: min(100%, (100svh - var(--nav) - 100px) * 2); aspect-ratio: 2; margin-inline: auto; } /* with what it says, one screen */
+.film-set :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film-set video { opacity: 0; } .film-set video.is-on { opacity: 1; }
+.film-set::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 7%; background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 20%, color-mix(in srgb, var(--bg) 71.8%, transparent) 35%, color-mix(in srgb, var(--bg) 50%, transparent) 50%, color-mix(in srgb, var(--bg) 28.2%, transparent) 65%, color-mix(in srgb, var(--bg) 10.4%, transparent) 80%, transparent); } /* sparks fly out at the top */
+.film-set::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 2.8%, color-mix(in srgb, var(--bg) 71.8%, transparent) 4.9%, color-mix(in srgb, var(--bg) 50%, transparent) 7%, color-mix(in srgb, var(--bg) 28.2%, transparent) 9.1%, color-mix(in srgb, var(--bg) 10.4%, transparent) 11.2%, transparent 14%), linear-gradient(90deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 1%, color-mix(in srgb, var(--bg) 71.8%, transparent) 1.8%, color-mix(in srgb, var(--bg) 50%, transparent) 2.5%, color-mix(in srgb, var(--bg) 28.2%, transparent) 3.3%, color-mix(in srgb, var(--bg) 10.4%, transparent) 4%, transparent 5%, transparent 95%, color-mix(in srgb, var(--bg) 10.4%, transparent) 96%, color-mix(in srgb, var(--bg) 28.2%, transparent) 96.8%, color-mix(in srgb, var(--bg) 50%, transparent) 97.5%, color-mix(in srgb, var(--bg) 71.8%, transparent) 98.3%, color-mix(in srgb, var(--bg) 89.6%, transparent) 99%, var(--bg)); }
+.film-say { display: flex; align-items: center; justify-content: space-between; gap: 18px 48px; }
+.film-say p { max-width: 62ch; }
+.film-go { flex: none; display: flex; gap: 6px; }
+.film-go .film-stop { width: 52px; padding: 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .film-set video, .film-stop { display: none; }
+  .film:not(.is-pick) .film-h { position: relative; z-index: 1; width: auto; height: auto; overflow: visible; clip-path: none; } /* that still has its words */
 }
-/* upright and low windows: next to the cards, where the bottom bar can't cover it */
-@media (orientation: portrait), (max-height: 500px) {
-  .bs .try-go { display: none; } .lp-head .try-go { display: flex; position: static; translate: none; }
-  .try .lp-head > :first-child { flex-basis: 100%; }
-}
-@media (max-height: 500px) { .try .lp-head { column-gap: 14px; } .try-shelf { grid-template-columns: repeat(6, 44px); gap: 8px; } }
+
+/* the battle in the last film's place (TryBattle.tsx), right under the top bar */
+.try { scroll-margin-top: -16px; } .try > .jp-pad { padding-bottom: clamp(56px, 6vw, 96px); }
 @media (max-height: 500px) and (max-width: 960px) {
-  /* a battle on a phone held sideways takes the whole height, like a real one (nav.css) */
-  body:has(.try .bs-deck) :is(.nav, .bottom-nav) { display: none; } .try-at { scroll-margin-top: calc(-16px - var(--nav)); }
+  /* on a phone held sideways it takes the whole height, like a real one (nav.css) */
+  body:has(.try .bs-deck) :is(.nav, .bottom-nav) { display: none; } .try { scroll-margin-top: calc(-16px - var(--nav)); }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .try .bs-stage { height: clamp(100vw, 100svh - 284px, 116vw); } /* the moves fit between it and the bottom bar */
+  .try .bs-stage { height: clamp(88vw, 100svh - 284px, 116vw); } /* the moves fit between it and the bottom bar */
   .try .bs-end { grid-template-columns: repeat(auto-fit, minmax(max(150px, 40%), 1fr)); gap: 8px; } .try .bs-end p { grid-column: 1 / -1; } .try .bs-end .btn { padding-inline: 8px; }
-  .lp-head .try-go { width: 100%; }
-  .try-shelf { width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 }
 
-/* ---------- 4. where the money goes (Payout.tsx) ---------- */
-.pay { padding-block: clamp(64px, 6.6vw, 124px); }
-.pay-pick button { padding: 0 18px; min-height: 46px; font-size: var(--s2); } .pay-pick i { font-style: normal; }
-.pay-rows { margin: clamp(28px, 4vw, 64px) 0 0; }
-.pay-rows > div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: clamp(84px, 10.4vw, 168px); }
-.pay-rows dt { font: 560 var(--s4)/1.05 var(--font); font-stretch: 108%; letter-spacing: -0.03em; color: var(--muted); }
-.pay-rows dd { display: flex; align-items: center; gap: 0.24em; margin: 0 0.025em 0 0; /* the tight spacing would push the last letter past the line */ font: 680 var(--s5)/1 var(--font); font-stretch: 112%; letter-spacing: -0.045em; color: var(--ink); white-space: nowrap; }
-.pay-rows > :last-child dt { color: var(--ink); }
-.pay-rows img { width: auto; height: 1.16em; animation: page-in 0.3s ease-out; }
-/* the rule under each stake is its line of light, running in from that player's side */
-.pay-rows > :is(.is-a, .is-b)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--a), var(--line-2)); animation: pay-in 0.9s var(--ease) backwards; transform-origin: 0 50%; }
-.pay-rows > .is-b::after { background: linear-gradient(270deg, var(--b), var(--line-2)); animation-delay: 0.18s; transform-origin: 100% 50%; }
-@keyframes pay-in { from { transform: scaleX(0); } }
-.pay-more { margin-top: clamp(14px, 1.6vw, 26px); max-width: 74ch; color: var(--muted); }
-
-/* ---------- 5. the market, live: one long shelf that runs off the edge of the window ---------- */
-.lm { padding-block: clamp(64px, 6.6vw, 124px); }
-.lm-go { display: flex; gap: 8px; } .lm-go button { width: 42px; padding: 0; }
-.lm-picks { margin-top: 22px; gap: 6px 22px; } .lm-picks button { font-size: var(--s2); }
-.lm-row { display: flex; gap: clamp(14px, 1.7vw, 28px); margin: 22px 0 0; padding: 10px var(--edge) 6px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; transition: opacity 0.2s; }
-.lm-row[aria-busy='true']:has(a) { opacity: 0.45; }
-.lm-row li { flex: none; width: clamp(200px, 18.4vw, 300px); scroll-snap-align: start; }
-.lm-row a { display: grid; gap: 2px; border-radius: 14px; }
-.lm-row .scan { margin-bottom: 14px; transition: transform 0.28s var(--ease); }
-@media (hover: hover) { .lm-row a:hover .scan { transform: translateY(-8px); } }
-.lm-row .card-name { font: 620 var(--s3)/1.3 var(--font); font-stretch: 106%; letter-spacing: -0.015em; color: var(--ink); }
-.lm-row a > :last-child { color: var(--muted); }
-.lm-wait { display: block; aspect-ratio: 733 / 1024; border-radius: var(--r-card); }
-
-/* ---------- 6. the record on chain (Record.tsx) ---------- */
+/* ---------- 4. the record on chain (Record.tsx) ---------- */
 .rec { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 120px); padding-block: clamp(64px, 6.6vw, 124px); }
 .rec-say p { margin: 22px 0; max-width: 46ch; }
 .rec-say ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -160,7 +117,7 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 .rec-log b { font-weight: 640; }
 .rec-log .is-a { color: var(--a); } .rec-log .is-b { color: var(--b); }
 
-/* ---------- 7. the rest of the app, on phones (the stage says it on a computer) ---------- */
+/* ---------- 5. the rest of the app, on phones (the stage says it on a computer) ---------- */
 .more { display: none; }
 .more ul { margin: 18px 0 0; padding: 0; list-style: none; }
 .more a { display: grid; gap: 3px; margin-inline: calc(var(--gut) * -1); padding: 15px var(--gut); border-top: 1px solid var(--line); } /* what you press is wider than its text */
@@ -192,17 +149,29 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   .hx { height: auto; margin-top: 0; }
   .hx-room { position: relative; height: auto; min-height: 0; padding-top: 20px; }
   .hx-h, .hx-say { position: static; width: auto; padding-inline: var(--gut); }
-  .hx-h { font-size: min(var(--s5), 12.2vw); }
   .hx-say p { margin-top: 14px; max-width: 34em; }
   .hx-go { margin-top: 18px; }
   .hx-gl, .hx-won { display: none; }
   .hx-still:not(.is-on) { display: block; }
   .hx-still { position: relative; aspect-ratio: 1170 / 1290; }
 }
+@media (max-width: 760px), (max-height: 500px) {
+  .film { padding-block: 40px; }
+  .film-say { flex-direction: column; align-items: stretch; } .film-go { flex-wrap: wrap; } .film-go .btn:not(.film-stop) { flex: 1; padding-inline: 14px; }
+}
+/* phones (Film.tsx): a narrow window on a computer still plays the film */
+@media (max-width: 760px) and (pointer: coarse), (max-height: 500px) {
+  .film .film-h { position: relative; z-index: 1; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .film-set { width: 100%; aspect-ratio: 1170 / 1080; } .film:not(.is-reserve) .film-set::before, .film-set video, .film-stop { display: none; }
+  .is-reserve .film-set::before { height: 30%; } /* its cards run on past the top */
+}
 @media (max-height: 500px) and (min-width: 561px) {
+  .film { display: grid; grid-template: auto auto / minmax(0, 1fr) min(45%, 88svh); align-content: center; column-gap: 24px; padding-block: 20px; }
+  .film-set { grid-area: 1 / 2 / 3 / 3; align-self: center; } .film-h { align-self: end; padding-right: 0; } .film-say { padding-right: 0; justify-content: start; margin-top: 14px; }
+
   /* a phone on its side: the words on the left, the same picture on the right */
   .hx-room { min-height: calc(100svh - var(--nav)); padding: 6px 45% 0 0; } body:has(.jp) { --s5: 5.6vw; }
-  .hx-say p { margin-top: 8px; } .hx-go { margin-top: 12px; } .hx-go .btn { min-height: 44px; }
+  .hx-say p { margin-top: 8px; } .hx-go { margin-top: 12px; } :is(.hx-go, .film-go) .btn { min-height: 44px; }
   .hx-still { position: absolute; inset: 0 0 0 auto; width: 45%; height: 100%; margin: 0; aspect-ratio: auto; }
   .hx-still img { left: auto; right: 0; width: auto; mask: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.104) 3.2%, rgb(0 0 0 / 0.282) 5.6%, rgb(0 0 0 / 0.5) 8%, rgb(0 0 0 / 0.718) 10.4%, rgb(0 0 0 / 0.896) 12.8%, #000 16%); }
 }
@@ -210,20 +179,9 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
 @media (max-width: 760px) {
   .hx-go .btn { flex: 1; padding: 0 14px; }
 
-  .try, .lm, .rec, .pay { padding-block: 52px; }
-  .try-who { width: 44%; }
+  .rec { padding-block: 52px; }
   .try .bs-deck { min-height: 150px; }
 
-  .pay-pick { width: 100%; } .pay-pick button { padding: 0 2px; } .pay-pick i { display: none; }
-  .pay-rows > div { min-height: 78px; }
-  .pay-rows dt { font-size: var(--s3); letter-spacing: -0.02em; }
-  .pay-rows dd { font-size: var(--s4); }
-
-  /* the way to the whole market comes after the cards */
-  .lm { display: flex; flex-direction: column; } .lm .lp-head { display: contents; }
-  .lm .lp-h, .lm-go { margin-inline: var(--gut); } .lm-go { order: 1; margin-top: 22px; } .lm-go button { display: none; } .lm-go .btn { flex: 1; }
-  .lm-picks { padding: 0 var(--gut); margin-inline: 0; }
-  .lm-row li { width: 47vw; max-width: 200px; } .lm-row .card-name { font-size: var(--s2); }
   .rec-log { height: 420px; }
   .rec-log li { font-size: var(--s2); }
   .more { display: block; padding-block: 52px 24px; }

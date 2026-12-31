@@ -1,69 +1,46 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useRef, useState } from 'react';
-import { Fighter } from '@/components/Fighter';
-import { monSprite } from '@/lib/battle';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { Arena } from '@/components/battle/Room';
-import { cardImage } from './cards';
-import SHELF from './try/index.json';
+import { Film } from './Film';
+import FIGHTS from './try/index.json';
 
-export type TryCard = (typeof SHELF)[number];
-/** the recordings name trainers in lower case */
-export const trainerName = (c: TryCard) => c.trainer[0]!.toUpperCase() + c.trainer.slice(1);
+export type TryCard = (typeof FIGHTS)[number];
 
-/** the arena's own battle screen, fetched when someone sends a card out; until then the room stands empty */
+/** the arena's own battle screen, fetched when a battle starts; until then the room stands empty */
 const TryArena = dynamic(() => import('./TryArena'), { ssr: false, loading: () => <div className="bs"><div className="bs-stage"><Arena /></div><div className="bs-deck" /></div> });
 
+/** The hero's button starts it too, from the other end of the page. */
+export const startTry = () => window.dispatchEvent(new Event('try-battle'));
+
 /**
- * Pick one of six real cards and play its battle right here, in the arena it will be fought in: the card
- * stands on your platform and turns into its fighter when the battle starts. The turns were played out in the simulator beforehand
- * (packages/battle-engine/scripts/record-try.ts).
+ * What you can win, as a film, and in its place a battle to play yourself. There are six, one after the other.
+ * The turns were played out in the simulator beforehand (packages/battle-engine/scripts/record-try.ts).
  */
 export function TryBattle() {
-  const [card, setCard] = useState<TryCard>(SHELF[0]!);
-  const [fighting, setFighting] = useState(false);
-  const root = useRef<HTMLElement>(null);
-  const change = (on: boolean) => {
-    setFighting(on);
-    root.current?.querySelector(on ? '.try-at' : '.lp-head')?.scrollIntoView({ block: 'start' });
-  };
+  const [at, setAt] = useState<number | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const start = () => setAt((n) => n ?? 0);
+    window.addEventListener('try-battle', start);
+    return () => window.removeEventListener('try-battle', start);
+  }, []);
+  useEffect(() => { if (at !== null) root.current!.scrollIntoView({ block: 'start' }); }, [at]);
 
-  // shown once: on the stage, or next to the cards where the bottom bar would cover it (landing.css)
-  const go = <button type="button" className="btn accent xl try-go" inert={fighting} onClick={() => change(true)}>Battle with {card.species}</button>;
-
+  const next = ((at ?? 0) + 1) % FIGHTS.length;
   return (
-    <section className="try jp-pad" ref={root} aria-labelledby="try-h">
-      <div id="try" className="lp-head">
-        <div>
-          <h2 id="try-h" className="lp-h">Pick a card and fight</h2>
-          <p>Each one turns into the Pokémon it fights as. No wallet needed.</p>
-        </div>
-        <div className="try-shelf" role="group" aria-label="Your card" inert={fighting}>
-          {SHELF.map((c) => (
-            <button key={c.id} type="button" className="cursor-target" aria-pressed={c === card} aria-label={c.name} onPointerEnter={() => { new Image().src = monSprite(c.foe, false); }} onClick={() => setCard(c)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="scan" src={cardImage(c.id, 480)} alt="" width={480} height={670} loading="lazy" decoding="async" />
-            </button>
-          ))}
-        </div>
-        {go}
-      </div>
-      <div className="try-at">
-        {fighting ? <TryArena card={card} onLeave={() => change(false)} /> : (
-          <div className="bs">
-            {go}
-            <div className="bs-stage try-stage">
-              <Arena lazy />
-              <div key={card.foe} className="stands"><Fighter species={card.foe} alt={card.foe} loading="lazy" /></div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img key={card.id} className="scan try-card" src={cardImage(card.id, 720)} alt={`${card.name}, the card`} width={720} height={1006} loading="lazy" decoding="async" style={{ backgroundImage: `url("${cardImage(card.id, 480)}")`, backgroundSize: 'cover' }} />
-              <p className="try-who is-a"><b>{card.species}</b><span>Level {card.level}</span></p>
-              <p className="try-who is-b"><b>{trainerName(card)}</b><span>sends out {card.foe}</span></p>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
+    <div id="try" className="try" ref={root}>
+      {at === null ? (
+        <Film name="pot" title={'Think you’d win?\nPut SOL on\u00a0it.'} say={<>Every card fights as its Pokémon. Escrow pays the winner and we keep 2.5%. Try a battle here first, no wallet needed. <Link href="/docs/battles/wagers">How escrow works</Link></>}
+          alt="Pikachu and Mewtwo each ride in on 1 SOL. They crash, and Pikachu is left standing on 1.95 SOL.">
+          <button type="button" className="btn accent xl" onClick={startTry}>Try a battle</button>
+          <Link href="/battle" className="btn xl">Find an opponent</Link>
+        </Film>
+      ) : (
+        <div className="jp-pad"><TryArena key={at} card={FIGHTS[at]!} next={FIGHTS[next]!.species} onNext={() => setAt(next)} onFail={() => setAt(null)} /></div>
+      )}
+    </div>
   );
 }

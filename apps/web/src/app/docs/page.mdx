@@ -1,13 +1,15 @@
 export const metadata = {
-  title: 'Docs: battle with your Pokémon cards',
-  description: 'Pokémon Showdown Onchain turns the Pokémon card cNFTs in your Solana wallet into a battle team. Stake SOL or a card in escrow, trade cards, launch coins.',
+  title: 'Docs: coins that buy Pokémon cards',
+  description: 'Launch a coin and half of its trading fees buy Pokémon cards into a public reserve. Buy and sell cards with SOL, and battle with them for SOL or for cards.',
 };
 
-# Pokémon Showdown Onchain: battle with your Pokémon cards
+# Pokémon Showdown Onchain: coins that buy cards, cards that fight
 
-<Lead>Pokémon Showdown Onchain turns the Pokémon card cNFTs in your Solana wallet into a battle team. Stake SOL or a card in escrow, trade cards, launch coins.</Lead>
+<Lead>Launch a coin and half of its trading fees buy Pokémon cards into a public reserve. Buy and sell cards with SOL, and battle with them for SOL or for cards.</Lead>
 
-Each card fights as its own Pokémon in a 6v6 battle run on the Pokémon Showdown battle engine, and whatever you put on the line, SOL or a card, waits in an escrow wallet until the battle ends. The winner is paid on-chain.
+You pick a Pokémon when you launch a coin. People trade the coin, and half of the trading fees collect in its reserve. Whenever the reserve can afford a card of that Pokémon it buys one, and the card stays in a public wallet where anyone can see it.
+
+Cards also fight. Each one becomes its own Pokémon in a 6v6 battle run on the Pokémon Showdown battle engine, and whatever you put on the line, SOL or a card, waits in an escrow wallet until the battle ends. The winner is paid on-chain.
 
 <Info>
 The app runs on Solana **devnet**. The SOL, cards and coins you use there are test assets with no real value, and you can get test SOL for free. See [Devnet and test SOL](/docs/devnet).
@@ -16,28 +18,35 @@ The app runs on Solana **devnet**. The SOL, cards and coins you use there are te
 ## What you can do
 
 <Columns cols={2}>
-  <Card title="Battle for stakes" href="/docs/battles/wagers">
-    Take a random match at a SOL stake, or challenge a trainer by username and bet SOL or a card.
+  <Card title="Launch a coin" href="/docs/launchpad/overview">
+    Name it, pick its Pokémon and launch it in one transaction. It starts trading right away.
   </Card>
-  <Card title="Build a team" href="/docs/battles/team">
-    Pick up to six of your cards. Each one always fights as the same Pokémon.
+  <Card title="Fill its card reserve" href="/docs/launchpad/card-reserve">
+    How half of a coin's trading fees turn into cards, and where anyone can see them.
   </Card>
   <Card title="Buy and sell cards" href="/docs/cards/market">
     Buy a fresh devnet print of any official card, or buy and sell cards with other players.
   </Card>
-  <Card title="Wonder Trade" href="/docs/battles/wonder-trade">
-    Put one card into escrow and swap it for a random card from another trainer.
-  </Card>
   <Card title="Search the Pokédex" href="/docs/cards/pokedex">
     Look up any of about 17,500 official Pokémon cards and see the full scan.
   </Card>
-  <Card title="Launch a coin" href="/docs/launchpad/overview">
-    Launch a Pokémon coin whose trading fees buy the card you pick into a public reserve.
+  <Card title="Build a team" href="/docs/battles/team">
+    Pick up to six of your cards. Each one always fights as the same Pokémon.
+  </Card>
+  <Card title="Battle for stakes" href="/docs/battles/wagers">
+    Take a random match at a SOL stake, or challenge a trainer by username and bet SOL or a card.
+  </Card>
+  <Card title="Wonder Trade" href="/docs/battles/wonder-trade">
+    Put one card into escrow and swap it for a random card from another trainer.
+  </Card>
+  <Card title="Read back any battle" href="/docs/battles/battle-record">
+    Every turn is saved on Solana in plain words, so anyone can check who won and how.
   </Card>
 </Columns>
 
 ## How it works
 
+- **Every coin has a card reserve.** Half of its trading fees go into a pot of SOL. When the pot covers the cheapest card of the coin's Pokémon, the reserve buys it, from a player first if one is selling. See [Card reserve](/docs/launchpad/card-reserve).
 - **Your wallet is your account.** You sign in by signing one message with your Solana wallet. It is free and sends no transaction. Each wallet keeps its own cards, team and history. See [Sign in with your wallet](/docs/sign-in).
 - **Your cards are compressed NFTs.** The app reads the cards your wallet holds, keeps the ones it can turn into a Pokémon, and gives each one a fixed battle profile: species, level, moves, nature and stats. See [How a card becomes a Pokémon](/docs/cards/how-cards-become-pokemon).
 - **The server runs the battle.** Battles use the Pokémon Showdown simulator on the server, so neither player can change the rules or the result. Every finished battle log is hashed and signed, and anyone can check it. See [Battle rules](/docs/battles/rules).

@@ -8,7 +8,6 @@ import Lenis from 'lenis';
 import { LETTERS, Letter, WORD_W } from '@/components/Logo';
 import { SHOW_CARDS, cardImage } from './cards';
 import type { CardScene, CardState } from './cardScene';
-import { PlayLink } from './PlayLink';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,24 +27,24 @@ const LITE = '(max-width: 760px), (max-height: 500px), (prefers-reduced-motion: 
 const SLOTS = 8;
 const CHAPTERS = [
   {
-    n: '01', h: 'Collect', href: '/collection', cta: 'See your collection', at: [0, 14],
-    p: 'The Pokémon card cNFTs in your Solana wallet, each one a fighter for your team.',
+    n: '01', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [0, 14],
+    p: 'Name your coin and pick the Pokémon it collects. One transaction, and it starts trading.',
   },
   {
-    n: '02', h: 'Battle', href: '/team', cta: 'Build your team', at: [18, 31],
+    n: '02', h: 'Reserve', href: '/markets', cta: 'See the coins', at: [18, 31],
+    p: 'Half of the trading fees buy that Pokémon’s cards. They stay in one public wallet, so anyone can count them.',
+  },
+  {
+    n: '03', h: 'Market', href: '/market', cta: 'Open the market', at: [35, 48],
+    p: 'Buy and sell cards for SOL, and look up any of 17,500 in the Pokédex first.',
+  },
+  {
+    n: '04', h: 'Battle', href: '/team', cta: 'Build your team', at: [52, 64],
     p: 'Pick up to six cards. Each one becomes its Pokémon in a 6v6 Showdown battle: same card, same fighter, every time.',
   },
   {
-    n: '03', h: 'Wager', href: '/battle', cta: 'Start a battle', at: [35, 48],
+    n: '05', h: 'Wager', href: '/battle', cta: 'Start a battle', at: [68, 79],
     p: 'Challenge a friend by username or take a random match. Stake SOL or the card itself; escrow pays the winner.',
-  },
-  {
-    n: '04', h: 'Trade', href: '/market', cta: 'Open the market', at: [52, 64],
-    p: 'Buy and sell cards with other players, and look up any of 17,500 cards in the Pokédex.',
-  },
-  {
-    n: '05', h: 'Launch', href: '/launch', cta: 'Launch a coin', at: [68, 79],
-    p: 'Launch a Pokémon coin. Half of its trading fees buy the card you pick, into a reserve anyone can check.',
   },
 ] as const;
 const WORDS = [...CHAPTERS.map((c) => c.h.toUpperCase()), 'SHOWDOWN'];
@@ -116,9 +115,9 @@ const Lockup = ({ className }: { className: string }) => (
 
 const Pitch = ({ className }: { className: string }) => (
   <div className={`jp-end ${className}`}>
-    <p>Pokémon cards on Solana, ready to battle. Win the battle, win the card.</p>
+    <p>Coins that buy cards. Cards that fight. All of it on Solana.</p>
     <div className="jp-cta">
-      <PlayLink className="btn accent" />
+      <Link href="/launch" className="btn accent">Launch a coin</Link>
       <Link href="/battle" className="btn">Start a battle</Link>
     </div>
   </div>

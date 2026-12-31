@@ -2,9 +2,9 @@
 
 # Pokémon Showdown Onchain
 
-**Turn the Pokémon card cNFTs in your Solana wallet into a real, server-authoritative 6v6 battler.**
+**Launch a coin. Half of its trading fees buy Pokémon cards into a public reserve.**
 
-Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP · Stakes wait in escrow until the battle ends.
+Buy and sell the cards with SOL, build a team of six, and battle other trainers for SOL or for the cards themselves.
 
 <br />
 
@@ -23,7 +23,13 @@ Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP ·
 
 ## What is this?
 
-**Pokémon Showdown Onchain** is a full-stack web app that reads **compressed NFT (cNFT) Pokémon cards** from your Solana wallet via [Helius DAS](https://docs.helius.dev/), deterministically derives each card into a battle-ready Pokémon, and runs **100% server-side** [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) battles over WebSockets.
+**Pokémon Showdown Onchain** is three things that feed each other on Solana:
+
+1. **The launchpad.** Anyone launches a Pokémon-themed coin and picks the Pokémon it collects. Half of the coin's trading fees buy that Pokémon's cards into a **card reserve**, a public wallet anyone can check.
+2. **The market.** Players buy and sell cards for SOL, and the reserves buy from them too.
+3. **The battles.** Every card fights as its Pokémon, for SOL or for the cards.
+
+Under the hood it is a full-stack web app that reads **compressed NFT (cNFT) Pokémon cards** from your Solana wallet via [Helius DAS](https://docs.helius.dev/), deterministically derives each card into a battle-ready Pokémon, and runs **100% server-side** [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) battles over WebSockets.
 
 | You bring | The app does |
 |-----------|--------------|
@@ -40,6 +46,8 @@ Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP ·
 
 ## Features
 
+- **Coin launchpad** — one transaction launches a coin on a [Meteora Dynamic Bonding Curve](https://docs.meteora.ag) pool paired with SOL. [How it works](https://pktcg.vercel.app/docs/launchpad/overview)
+- **Card reserves** — fees are claimed about every 10 minutes and half of them go to the coin's reserve. Once that covers the cheapest card of its Pokémon, the reserve buys it, from a player first if one is selling. Nothing in the app takes cards out of a reserve. [How it works](https://pktcg.vercel.app/docs/launchpad/card-reserve)
 - **Wallet-native auth** — SIWS message signing, HttpOnly session cookie + bearer JWT
 - **On-chain collection sync** — Helius `getAssetsByOwner` with Postgres cache and stale-metadata refresh
 - **Deterministic derivation** — same `assetId` → same species, level, IVs, moves, forever (`Prando` + `derivation_version`)
@@ -49,14 +57,14 @@ Sign in with Solana · Build a team of six · Wager SOL or a card in live PvP ·
 - **Escrowed SOL wagers** — both stakes held by escrow during the battle; the winner payout, the 2.5 % treasury fee, *and* any staked-card cNFT transfer settle in **one atomic transaction**
 - **Random matchmaking + trainer challenges** — queue by equal stake for a random opponent, or search/browse every trainer by username and negotiate terms; friends list with battle shortcuts
 - **Wonder Trade** — deposit a card into escrow, get paired with a random trainer, and the escrow **swaps both cNFTs in one transaction**
-- **Full-screen VS experience** — matchmaking shows a Poké-Ball radar screen (your trainer vs a blinking `?` silhouette); when a match locks, a trainer-clash splash slams in with pixel trainer sprites, a giant red **VS**, and the stake on the line
+- **Full-screen match** — your light comes and goes while the app looks for an opponent, each stake turns its side on, and both names and the pot fill the screen while the battle loads
 - **Real-time PvP** — Socket.IO battle rooms, turn timers, reconnect window, signed battle logs; every battle-start failure is reported to *both* players (no silent stalls)
 - **Every battle saved on Solana** — each turn is written in plain words to a public account through a [MagicBlock](https://magicblock.gg) Ephemeral Rollup while you play, then moved back to Solana once the escrow has paid out. The payout never waits for it. [How it works](https://pktcg.vercel.app/docs/battles/battle-record)
 - **Usernames & friends** — claim an @handle tied to your wallet; challenge by name, never by base58
 - **Mobile + Seeker ready** — responsive lobby and Solana Mobile Wallet Adapter support out of the box
 - **Secure RPC** — browser wallet talks to `/api/rpc`; Helius API keys never reach the client bundle
 - **Fast media** — NFT card scans resized to 480 px WebP and Redis-cached by the image proxy (1.4 MB → ~15 KB)
-- **Retro game UI** — battles drawn as one 240×160 game screen, with our own pixel font, windows and HP bars, on Next.js 15
+- **Battles framed like the games** — your Pokémon close and from behind, theirs across a dark arena, with animated sprites, attacks and HP, on Next.js 15
 
 ---
 
