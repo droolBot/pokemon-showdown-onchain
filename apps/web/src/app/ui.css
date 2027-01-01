@@ -49,7 +49,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --nav: 62px;
   --gut: clamp(16px, 3.4vw, 40px);
-  --wide: 1240px;
+  --wide: 1520px;
 
   --spark-up: var(--up);
   --spark-down: var(--down);
@@ -247,9 +247,9 @@ input[type='range'] { accent-color: var(--ink); }
 /* ---------- a real card ---------- */
 .scan { display: block; width: 100%; height: auto; aspect-ratio: 733 / 1024; object-fit: cover; border-radius: var(--r-card); background: var(--raise); }
 .scan-none { display: grid; place-items: center; width: 100%; aspect-ratio: 733 / 1024; padding: 12px; border-radius: var(--r-card); background: var(--raise); color: var(--muted); font-size: var(--s1); text-align: center; }
-/* a Pokémon standing somewhere, as its sprite (Fighter.tsx): the element is the point its feet are on, --px how large one of its pixels is drawn */
+/* a Pokémon standing somewhere, as its sprite (Fighter.tsx says how many pixels it has): the element is the point its feet are on, --px how large one of its pixels is drawn */
 .stands { position: absolute; z-index: 2; width: 0; height: 0; }
-.stands::before { content: ''; position: absolute; width: 15cqw; height: 2.8cqw; translate: -50% -50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.66), rgb(0 0 0 / 0.591) 20%, rgb(0 0 0 / 0.474) 35%, rgb(0 0 0 / 0.33) 50%, rgb(0 0 0 / 0.186) 65%, rgb(0 0 0 / 0.069) 80%, transparent); }
+.stands::before { content: ''; position: absolute; width: calc(var(--w, 0) * var(--px, 2px) * 0.86); aspect-ratio: 5.4; translate: -50% -50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.7) 20%, rgb(0 0 0 / 0.56) 35%, rgb(0 0 0 / 0.39) 50%, rgb(0 0 0 / 0.22) 65%, rgb(0 0 0 / 0.08) 80%, transparent); }
 .stands img { position: absolute; left: 0; bottom: calc(var(--feet, 0) * var(--px, 2px) * -1); width: calc(var(--w, 0) * var(--px, 2px)); max-width: none; height: auto; translate: -50% 0; image-rendering: pixelated; }
 .stands.is-turned img { transform: scaleX(-1); }
 /* a sprite that doesn't move breathes a little */

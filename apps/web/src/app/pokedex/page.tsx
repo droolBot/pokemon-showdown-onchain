@@ -88,7 +88,7 @@ export default function PokedexPage() {
 
   return (
     <PageShell>
-      <PageHero title="Pokédex" subtitle="Real Pokémon cards from 1999 to today. Look one up before you buy or bet it." />
+      <PageHero title="Pokédex" subtitle="Real Pokémon cards from 1999 to today. Search by name, or browse by type." />
       <label className="search">
         <Search size={20} aria-hidden />
         <input className="input" type="search" enterKeyHint="search" placeholder="Search a Pokémon" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cards by name" />

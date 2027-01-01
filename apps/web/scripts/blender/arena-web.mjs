@@ -13,3 +13,9 @@ await Promise.all(Object.entries(JOBS).map(async ([n, j]) => {
   await Promise.all(j.keys.map(async (k) => { const soft = await sharp(`${n}${k}.png`).composite([{ input: veil }]).png().toBuffer();
     for (const [sfx, W] of j.out) { const f = `${n}${k}${sfx}.avif`; await sharp(soft).resize(W).avif({ quality: n.startsWith('fight') && k ? 66 : 58, effort: 5 }).toFile(ART + f); console.log(f, Math.round(statSync(ART + f).size / 1024) + ' KB', 'edge at', (seam / h).toFixed(3)); } }));
 }));
+// the platform alone (stand.png and ring.png, 1400x700): the floor round it runs out into nothing before the picture ends,
+// and the ring is a mask, for a page to fill with any colour
+const oval = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="700"><defs><radialGradient id="g">${E.map((x) => `<stop offset="${(.74 + .26 * x).toFixed(3)}" stop-opacity="${ease(x).toFixed(4)}"/>`).join('')}</radialGradient></defs><rect width="1400" height="700" fill="url(#g)"/></svg>`);
+const save = (im, f) => im.avif({ quality: 60, effort: 5 }).toFile(ART + f).then(() => console.log(f, statSync(ART + f).size));
+await save(sharp('stand.png').ensureAlpha().composite([{ input: oval, blend: 'dest-out' }]), 'stand.avif');
+await save(sharp({ create: { width: 1400, height: 700, channels: 3, background: '#fff' } }).joinChannel(await sharp('ring.png').extractChannel(0).toBuffer()), 'stand-ring.avif');

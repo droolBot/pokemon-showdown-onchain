@@ -8,7 +8,7 @@
 .lb-stage .room { mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.104) 1.4%, rgb(0 0 0 / 0.282) 2.4%, rgb(0 0 0 / 0.5) 3.5%, rgb(0 0 0 / 0.718) 4.5%, rgb(0 0 0 / 0.896) 5.6%, #000 7%, #000 93%, rgb(0 0 0 / 0.896) 94.4%, rgb(0 0 0 / 0.718) 95.5%, rgb(0 0 0 / 0.5) 96.5%, rgb(0 0 0 / 0.282) 97.5%, rgb(0 0 0 / 0.104) 98.6%, transparent) intersect, linear-gradient(transparent, rgb(0 0 0 / 0.104) 4.4%, rgb(0 0 0 / 0.282) 7.7%, rgb(0 0 0 / 0.5) 11%, rgb(0 0 0 / 0.718) 14.3%, rgb(0 0 0 / 0.896) 17.6%, #000 22%, #000 82%, rgb(0 0 0 / 0.896) 85.6%, rgb(0 0 0 / 0.718) 88.3%, rgb(0 0 0 / 0.5) 91%, rgb(0 0 0 / 0.282) 93.7%, rgb(0 0 0 / 0.104) 96.4%, transparent); }
 .lb-stage .room img { object-position: 50% 92%; }
 .lb-stage .stands { left: 20%; top: 80%; }
-.lb-stage .stands img { --px: max(1px, round(down, min(0.4cqw, 34.5cqw / var(--h, 100)), 1px)); }
+.lb-stage .stands { --px: max(1px, round(down, min(0.4cqw, 34.5cqw / var(--h, 100)), 1px)); }
 .lb-card { position: absolute; z-index: 2; bottom: 22%; width: auto; height: 68%; translate: -50% 0; box-shadow: 0 1.2cqw 2cqw -0.5cqw var(--cast), 0 0 0 1px rgb(255 255 255 / 0.12); animation: lb-card 0.45s var(--ease) backwards; }
 .lb-card.is-a { left: 20%; --cast: #150a03; } .lb-card.is-b { left: 80%; --cast: #030a14; } /* the shadow keeps the light it stands in */
 .lb-card.scan-none { background: var(--panel); }
@@ -76,7 +76,7 @@
   .lb-stage { aspect-ratio: 1.42; margin-inline: calc(var(--gut) * -1); }
   .lb-stage .room { mask: linear-gradient(transparent, rgb(0 0 0 / 0.104) 3.2%, rgb(0 0 0 / 0.282) 5.6%, rgb(0 0 0 / 0.5) 8%, rgb(0 0 0 / 0.718) 10.4%, rgb(0 0 0 / 0.896) 12.8%, #000 16%, #000 84%, rgb(0 0 0 / 0.896) 87.2%, rgb(0 0 0 / 0.718) 89.6%, rgb(0 0 0 / 0.5) 92%, rgb(0 0 0 / 0.282) 94.4%, rgb(0 0 0 / 0.104) 96.8%, transparent); }
   .lb-stage .room img { object-position: 50% 78%; }
-  .lb-stage .stands { left: 23.8%; top: 74%; } .lb-stage .stands img { --px: max(1px, round(down, min(0.55cqw, 48cqw / var(--h, 100)), 1px)); }
+  .lb-stage .stands { left: 23.8%; top: 74%; --px: max(1px, round(down, min(0.55cqw, 48cqw / var(--h, 100)), 1px)); }
   .lb-card { bottom: 27%; height: 58%; } .lb-card.is-a { left: 23.8%; } .lb-card.is-b { left: 76.2%; }
 }
 @media (max-width: 760px) {

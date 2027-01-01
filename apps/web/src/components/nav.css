@@ -1,7 +1,7 @@
 /* The top bar (NavBar.tsx) and the bar phones use instead (BottomNav.tsx). */
 .nav {
   position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 6px; height: var(--nav);
-  padding: 0 max(var(--gut), calc((100vw - var(--wide)) / 2));
+  padding: 0 max(var(--gut), calc((100% - var(--wide)) / 2));
   background: rgb(12 12 12 / 0.62); border-bottom: 1px solid var(--line);
   -webkit-backdrop-filter: url(#nav-liquid-glass) blur(16px) saturate(1.5);
           backdrop-filter: url(#nav-liquid-glass) blur(16px) saturate(1.5);

@@ -268,7 +268,7 @@ export function SellButton({ assetId, rarity, onListed, onBusy }: {
     }
   };
 
-  if (!open) return <button type="button" className="btn accent" autoFocus={open === false} onClick={() => setOpen(true)}>Sell</button>;
+  if (!open) return <button type="button" className="btn" autoFocus={open === false} onClick={() => setOpen(true)}>Sell</button>;
   const lamports = Math.round(Number(price) * LAMPORTS);
   const allowed = lamports >= MIN_LIST_LAMPORTS && lamports <= MAX_LIST_LAMPORTS;
   return (

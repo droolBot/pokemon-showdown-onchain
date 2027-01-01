@@ -15,6 +15,6 @@ export function Fighter({ species, back = false, small = false, alt = '', classN
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img {...rest} src={src} alt={alt} draggable={false} className={`fighter${src.endsWith('.png') ? ' is-still' : ''} ${className}`} style={{ ['--feet' as string]: spriteFeet(src) }}
-      onLoad={(e) => { const im = e.currentTarget; im.style.setProperty('--w', `${im.naturalWidth}`); im.style.setProperty('--h', `${im.naturalHeight}`); onLoad?.(e); }} onError={() => setAt(at + 1)} />
+      onLoad={(e) => { const im = e.currentTarget, at = im.closest<HTMLElement>('.stands') ?? im; at.style.setProperty('--w', `${im.naturalWidth}`); at.style.setProperty('--h', `${im.naturalHeight}`); onLoad?.(e); }} onError={() => setAt(at + 1)} />
   );
 }

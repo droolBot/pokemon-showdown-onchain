@@ -5,7 +5,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
-body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(min(44px, 12.2vw), min(7.3vw, 12.4svh), 150px); } /* the menu keeps the same edges */
+body:has(.jp) { --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19px); --s3: 22px; --s4: clamp(32px, 4.1vw, 62px); --s5: clamp(min(44px, 12.2vw), min(7.3vw, 12.4svh), 150px); } /* the menu keeps the same edges */
 .jp { --jp-nav: var(--nav); --edge: max(var(--gut), calc((100% - var(--wide)) / 2)); position: relative; overflow: clip; }
 .app-main:has(.jp) { max-width: none; padding: 0; } /* edge to edge; .jp-pad keeps the column */
 .app-main:has(.jp) > .shine-banner { display: none; }
@@ -93,17 +93,6 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   .film:not(.is-pick) .film-h { position: relative; z-index: 1; width: auto; height: auto; overflow: visible; clip-path: none; } /* that still has its words */
 }
 
-/* the battle in the last film's place (TryBattle.tsx), right under the top bar */
-.try { scroll-margin-top: -16px; } .try > .jp-pad { padding-bottom: clamp(56px, 6vw, 96px); }
-@media (max-height: 500px) and (max-width: 960px) {
-  /* on a phone held sideways it takes the whole height, like a real one (nav.css) */
-  body:has(.try .bs-deck) :is(.nav, .bottom-nav) { display: none; } .try { scroll-margin-top: calc(-16px - var(--nav)); }
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .try .bs-stage { height: clamp(88vw, 100svh - 284px, 116vw); } /* the moves fit between it and the bottom bar */
-  .try .bs-end { grid-template-columns: repeat(auto-fit, minmax(max(150px, 40%), 1fr)); gap: 8px; } .try .bs-end p { grid-column: 1 / -1; } .try .bs-end .btn { padding-inline: 8px; }
-}
-
 /* ---------- 4. the record on chain (Record.tsx) ---------- */
 .rec { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 120px); padding-block: clamp(64px, 6.6vw, 124px); }
 .rec-say p { margin: 22px 0; max-width: 46ch; }
@@ -180,8 +169,6 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   .hx-go .btn { flex: 1; padding: 0 14px; }
 
   .rec { padding-block: 52px; }
-  .try .bs-deck { min-height: 150px; }
-
   .rec-log { height: 420px; }
   .rec-log li { font-size: var(--s2); }
   .more { display: block; padding-block: 52px 24px; }

@@ -9,28 +9,26 @@ import { SellButton } from '@/components/market/CardMarket';
 import { CardName } from '@/components/CardName';
 import { Scan } from '@/components/Scan';
 import { UnsupportedTile } from '@/components/UnsupportedTile';
-import { Button } from '@/components/ui';
+import { Button, EmptyState, SignInGate } from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { cardTitle } from '@/lib/cardLook';
 import { playCry } from '@/lib/cry';
 import { printPriceLamports } from '@/lib/market/devnetOffers';
 import { CardStage } from './CardStage';
-import { EXAMPLES } from './examples';
 import './collection.css';
 
 type Sort = 'level' | 'rarity' | 'name';
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
 /**
- * Your cards: the chosen one large beside the fighter it turns into, all of them under it. On a phone the
- * cards are a row to swipe through, and the one in the middle is the one on show. With no cards to show
- * (signed out, or an empty wallet) there are six examples, marked as such.
+ * Your cards down the side, and the chosen one large, with the Pokémon that comes out of it. On a phone the
+ * cards are a row to swipe through, and the one in the middle is the one on show.
  */
 export function Collection() {
   const { signedIn, pubkey, signIn, signingIn } = useSession();
   const network = useNetwork();
   const { assets: data, syncing, assetsError, refreshAssets, teamIds } = useAppData();
-  const [mounted, setMounted] = useState(false); // signedIn is browser-only: until then, show neither state
+  const [mounted, setMounted] = useState(false); // signedIn is browser-only: until then, neither ask for it nor show anything
   const [account, setAccount] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('level');
   const [set, setSet] = useState('all');
@@ -59,19 +57,17 @@ export function Collection() {
         || cardTitle(a.cardName, a.set).localeCompare(cardTitle(b.cardName, b.set)) || a.assetId.localeCompare(b.assetId));
   }, [data, sets, set, sort]);
 
-  const loading = !mounted || (signedIn && !data);
-  const example = !loading && !mine.length;
-  const cards = example ? EXAMPLES.cards : mine;
-  const profiles = example ? EXAMPLES.profiles : data?.profiles ?? {};
-  const card = loading ? undefined : cards.find((c) => c.assetId === pick) ?? cards[0];
-  const top = Math.max(1, ...cards.flatMap((c) => Object.values(profiles[c.assetId]?.stats ?? {})));
+  const loading = !data;
+  const profiles = data?.profiles ?? {};
+  const card = mine.find((c) => c.assetId === pick) ?? mine[0];
+  const top = Math.max(1, ...mine.flatMap((c) => Object.values(profiles[c.assetId]?.stats ?? {})));
 
   const row = useRef<HTMLDivElement>(null);
   const settle = useRef(0);
-  const swipes = () => !!row.current && row.current.scrollWidth > row.current.clientWidth + 4;
+  const swipes = () => !!row.current && getComputedStyle(row.current).scrollSnapType !== 'none';
   const choose = (id: string) => {
     setPick(id);
-    if (!example) window.history.replaceState(window.history.state, '', `?card=${id}`); // Back, or a shared link, opens on the same card
+    window.history.replaceState(window.history.state, '', `?card=${id}`); // Back, or a shared link, opens on the same card
   };
   const click = (c: CollectionCard) => {
     choose(c.assetId);
@@ -93,7 +89,7 @@ export function Collection() {
   };
   // …and the other way round: a card chosen by link, tap or a new order comes to the middle
   const shown = card?.assetId;
-  const order = cards.map((c) => c.assetId).join();
+  const order = mine.map((c) => c.assetId).join();
   useEffect(() => {
     const el = row.current;
     const c = el?.querySelector<HTMLElement>(`[data-id="${shown}"]`);
@@ -109,24 +105,17 @@ export function Collection() {
   const mismatch = pubkey && account && pubkey !== account;
   const problem = err ?? assetsError;
 
-  let action;
-  if (!signedIn) action = <Button href="/login?next=/collection">Sign in</Button>;
-  else if (example) action = !problem && <Button href="/market">Get a card</Button>; // a failed read isn't an empty wallet
-  else if (card && devnet) {
-    action = (
-      <SellButton
-        key={card.assetId}
-        assetId={card.assetId}
-        rarity={card.rarity}
-        onBusy={setSelling}
-        onListed={(msg) => { setNotice(msg); void refreshAssets(true).catch(() => {}); }}
-      />
-    );
-  }
+  if (mounted && !signedIn) return <SignInGate title="Collection" text="Sign in to see the cards in your wallet and the Pokémon that come out of them." />;
 
-  const count = `${data?.cards.length} ${data?.cards.length === 1 ? 'card' : 'cards'}`;
+  const all = data?.cards.length ?? 0;
+  const tools = (
+    <div className="co-tools">
+      <Button variant="secondary" size="sm" href="/add-card">Add a card</Button>
+      <Button variant="secondary" size="sm" onClick={refresh} disabled={syncing || selling}>{syncing ? 'Refreshing…' : 'Refresh'}</Button>
+    </div>
+  );
   return (
-    <div className="co">
+    <>
       {mismatch && (
         <div className="alert warn co-note">
           Your connected wallet ({short(pubkey)}) doesn&apos;t match the signed-in account ({short(account)}).{' '}
@@ -136,78 +125,81 @@ export function Collection() {
         </div>
       )}
       {notice && <div className="alert good co-note" role="status">{notice} <Link href="/market">View market</Link></div>}
+      {problem && all > 0 && <div className="alert danger co-note" role="alert">{problem}</div>}
 
-      <header className="page-hero">
-        <div className="page-hero-say">
-          <h1>Collection</h1>
-          {loading ? <p role="status">Reading your wallet…</p>
-            : !signedIn ? <p>Six example cards. Sign in to see the ones in your wallet and how they fight.</p>
-            : !example ? <p>{count} that can fight{unsupported.length > 0 && `, and ${unsupported.length} other ${unsupported.length === 1 ? 'thing' : 'things'} in your wallet`}</p>
-            : (
-              <p>
-                {problem ? 'Your cards couldn’t be read just now. Refresh to try again; until then, here are six examples.'
-                  : `No cards in this wallet yet, so here are six examples.${devnet ? ' The app runs on Solana devnet for testing: get a test card from the market or add one. Cards on mainnet don’t show up here.' : ''}`}
-              </p>
-            )}
-        </div>
-        {mounted && signedIn && (
-          <div className="page-hero-actions">
-            {problem && <span className="down" role="alert">{problem}</span>}
-            <Button variant="secondary" size="sm" onClick={refresh} disabled={syncing || selling}>{syncing ? 'Refreshing…' : 'Refresh'}</Button>
-            <Button variant="secondary" size="sm" href="/add-card">Add a card</Button>
-          </div>
-        )}
-      </header>
-
-      {card ? (
-        <CardStage
-          card={card}
-          sheet={profiles[card.assetId]}
-          top={top}
-          explorer={!example && network?.onChain ? `https://explorer.solana.com/address/${card.assetId}${devnet ? '?cluster=devnet' : ''}` : undefined}
-          inTeam={example ? undefined : teamIds.includes(card.assetId)}
-          action={action}
-        />
-      ) : (
-        <section className="co-show" aria-label="Loading your cards"><div className="co-card"><span className="scan-none skeleton" /></div></section>
-      )}
-
-      <section className="co-all">
-        {!loading && !example && data!.cards.length > 1 && (
+      <div className={card || loading ? 'co' : 'co is-empty'}>
+        <section className="co-rail">
           <header>
-            <h2>All your cards</h2>
-            <select className="input sm" aria-label="Order" value={sort} disabled={selling} onChange={(e) => setSort(e.target.value as Sort)}>
-              <option value="level">Highest level</option>
-              <option value="rarity">Rarest</option>
-              <option value="name">A to Z</option>
-            </select>
-            {sets.length > 1 && (
-              <select className="input sm" aria-label="Set" value={set} disabled={selling} onChange={(e) => setSet(e.target.value)}>
-                <option value="all">All sets</option>
-                {sets.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            )}
+            <h1>Collection</h1>
+            <p role="status">{loading ? 'Reading your wallet…' : all > 0 ? `${all} ${all === 1 ? 'card' : 'cards'} that can fight` : ''}</p>
           </header>
-        )}
-        <div className="co-cards" ref={row} role="radiogroup" aria-label="Choose a card" onScroll={onSwipe}>
-          {loading ? Array.from({ length: 6 }, (_, i) => <span key={i} className="scan-none skeleton" aria-hidden />) : cards.map((c, i) => (
-            <label key={c.assetId} data-id={c.assetId} className="cursor-target">
-              <input type="radio" name="card" className="sr-only" checked={c === card} disabled={selling} onChange={() => click(c)} />
-              <Scan url={c.cardImageUrl} alt="" loading={i < 6 ? 'eager' : 'lazy'} />
-              <strong><CardName>{cardTitle(c.cardName, c.set)}</CardName></strong>
-              <span>Level {profiles[c.assetId]?.level ?? '?'}{!example && teamIds.includes(c.assetId) && ', in your team'}</span>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      {!loading && unsupported.length > 0 && (
-        <section className="co-not">
-          <h2>Can’t fight</h2>
-          <p>Other things in your wallet that have no fighter.</p>
-          <ul>{unsupported.map((u) => <UnsupportedTile key={u.assetId} asset={u} />)}</ul>
+          {all > 0 && tools}
+          {all > 6 && ( // fewer are all in sight
+            <div className="co-sort">
+              <select className="input sm" aria-label="Order" value={sort} disabled={selling} onChange={(e) => setSort(e.target.value as Sort)}>
+                <option value="level">Highest level</option>
+                <option value="rarity">Rarest</option>
+                <option value="name">A to Z</option>
+              </select>
+              {sets.length > 1 && (
+                <select className="input sm" aria-label="Set" value={set} disabled={selling} onChange={(e) => setSet(e.target.value)}>
+                  <option value="all">All sets</option>
+                  {sets.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              )}
+            </div>
+          )}
+          {(loading || all > 0) && (
+            <div className="co-cards" ref={row} role="radiogroup" aria-label="Choose a card" onScroll={onSwipe}>
+              {loading ? Array.from({ length: 6 }, (_, i) => <span key={i} className="scan-none skeleton" aria-hidden />) : mine.map((c, i) => (
+                <label key={c.assetId} data-id={c.assetId} className="cursor-target">
+                  <input type="radio" name="card" className="sr-only" checked={c === card} disabled={selling} onChange={() => click(c)} />
+                  <Scan url={c.cardImageUrl} alt="" loading={i < 6 ? 'eager' : 'lazy'} />
+                  <strong><CardName>{cardTitle(c.cardName, c.set)}</CardName></strong>
+                  <span>Level {profiles[c.assetId]?.level ?? '?'}{teamIds.includes(c.assetId) && ', in team'}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </section>
-      )}
-    </div>
+
+        {card ? (
+          <CardStage
+            card={card}
+            sheet={profiles[card.assetId]}
+            top={top}
+            explorer={network?.onChain ? `https://explorer.solana.com/address/${card.assetId}${devnet ? '?cluster=devnet' : ''}` : undefined}
+            inTeam={teamIds.includes(card.assetId)}
+            sell={devnet && (
+              <SellButton
+                key={card.assetId}
+                assetId={card.assetId}
+                rarity={card.rarity}
+                onBusy={setSelling}
+                onListed={(msg) => { setNotice(msg); void refreshAssets(true).catch(() => {}); }}
+              />
+            )}
+          />
+        ) : loading ? (
+          <section className="co-show" aria-label="Loading your cards"><div className="co-card"><span className="scan-none skeleton" /></div></section>
+        ) : problem ? ( // a failed read isn't an empty wallet
+          <EmptyState title="Your cards couldn’t be read just now" description={problem} actions={<Button onClick={refresh} disabled={syncing}>{syncing ? 'Trying…' : 'Try again'}</Button>} />
+        ) : (
+          <EmptyState
+            title="No cards in this wallet yet"
+            description={devnet ? 'The app runs on Solana devnet for testing, so cards you own on mainnet don’t show up here. Get a test card from the market, or add one.' : 'Cards you buy, win or receive show up here, ready to fight.'}
+            actions={<><Button href="/market">Get a card</Button><Button variant="secondary" href="/add-card">Add a card</Button></>}
+          />
+        )}
+
+        {unsupported.length > 0 && (
+          <section className="co-not">
+            <h2>Can’t fight</h2>
+            <p>Other things in your wallet that have no Pokémon.</p>
+            <ul>{unsupported.map((u) => <UnsupportedTile key={u.assetId} asset={u} />)}</ul>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

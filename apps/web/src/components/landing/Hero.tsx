@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { cardImage } from './cards';
 import { mountMatch, pose } from './matchScene';
-import { startTry } from './TryBattle';
+import { PlayLink } from './PlayLink';
 
 const CARDS = { a: cardImage('sv3pt5-199'), b: cardImage('me2-125') };
 const UPRIGHT = '(max-width: 760px), (max-height: 500px), (orientation: portrait)'; // keep in step with landing.css
@@ -52,7 +52,7 @@ export function Hero() {
           <p>Pick a Pokémon. Half of your coin’s trading fees buy its cards, one after another, into a reserve anyone can check.</p>
           <div className="hx-go">
             <Link href="/launch" className="btn accent xl">Launch a coin</Link>
-            <a href="#try" className="btn xl" onClick={startTry}>Try a battle</a>
+            <PlayLink className="btn xl" />
           </div>
         </div>
         <picture className={flat ? 'hx-still is-on' : 'hx-still'}>

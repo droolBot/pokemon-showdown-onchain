@@ -1,7 +1,8 @@
 # blender --background --python arena-scene.py -- <mode> <out> <width> <height> <samples> <view>
 # mode: a | b | pot: which lights are on, your side's, their side's, or the even one for both (arena-grade.py mixes them)
 # view: arena | arenatall (two platforms side by side) | fight | fighttall (a battle as the games frame it: yours close,
-# theirs further off; 1.2 times wider than the screen shows, so the camera can move)
+# theirs further off; 1.2 times wider than the screen shows, so the camera can move) | stand (one platform alone: a is its
+# light, b its ring in white, for a page to colour)
 import bpy, bmesh, math, sys, os
 from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -39,12 +40,12 @@ def look(loc, aim, lens, f=None, focus=None):
 
 fight = view.startswith('fight')
 # where the platforms stand, seen from above; the battle's stage (components/battle/stage.ts) has the same numbers
-spots = {'arena': ((-.98, -.10), (.98, -.10)), 'arenatall': ((-.60, -.10), (.60, -.10)), 'fight': ((-.84, -.62), (.90, .80)), 'fighttall': ((-.62, -.75), (.66, .85))}[view]
-R = {'arena': .52, 'arenatall': .40, 'fight': .62, 'fighttall': .66}[view]
+spots = {'arena': ((-.98, -.10), (.98, -.10)), 'arenatall': ((-.60, -.10), (.60, -.10)), 'fight': ((-.84, -.62), (.90, .80)), 'fighttall': ((-.62, -.75), (.66, .85)), 'stand': ((0, 0), (0, 0))}[view]
+R = {'arena': .52, 'arenatall': .40, 'fight': .62, 'fighttall': .66, 'stand': .62}[view]
 mid = (Vector(spots[0]) + Vector(spots[1])) / 2   # what both sides put up meets here
 # a low round platform each, with a ring of light let into its top
 plat, _, _ = mat('plat', **{'Base Color': (.020, .020, .020, 1), 'Roughness': .34, 'Coat Weight': .4, 'Coat Roughness': .15})
-for at in spots:
+for at in set(spots):
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=160, radius1=R, radius2=R, depth=.05); me = bpy.data.meshes.new('p'); bm.to_mesh(me); bm.free()
     o = add('p', me, plat, (*at, .025)); bv = o.modifiers.new('b', 'BEVEL'); bv.width = .012; bv.segments = 4; bv.limit_method = 'ANGLE'
 # the table: near-black, polished enough to give the lights back softly
@@ -55,6 +56,7 @@ tc = tt.nodes.new('ShaderNodeTexCoord'); tt.links.new(tc.outputs['Object'], n.in
 wl = bpy.data.meshes.new('w'); wl.from_pydata([(-14, 4, 0), (14, 4, 0), (14, 4, 9), (-14, 4, 9)], [], [(0, 1, 2, 3)]); wm, _, _ = mat('wall', **{'Base Color': (.035, .035, .037, 1), 'Roughness': 1.0}); add('wall', wl, wm, smooth=False)
 if view == 'fight': look((0, -5.2, 1.9), (0, 0, .44), 58 / 1.2, 9, 5.4)
 elif view == 'fighttall': look((0, -5.0, 2.5), (0, 0, .30), 62 / 1.2, 9, 5.4)
+elif view == 'stand': look((0, -5.2, 1.55), (0, 0, .02), 110)
 else: look((0, -5.2, 1.55), (0, 0, .50), 62 if view == 'arenatall' else 58, 9, 5.2)
 WARM, COOL = (1.0, .50, .20), (.22, .56, 1.0)
 def glow(name, verts, faces, col, k, loc=(0, 0, 0)):
@@ -66,7 +68,10 @@ def ring(at, col):
 def line(at, col): # what this side puts up runs to the middle along a thin line of light let into the table
     d = (mid - Vector(at)).normalized(); p, q, nn = Vector(at) + d * (R + .03), mid, Vector((-d.y, d.x)) * .0052
     glow('line', [(*v, .0015) for v in (p - nn, p + nn, q + nn, q - nn)], [(0, 1, 2, 3)], col, 1.15)
-if mode == 'pot':
+if view == 'stand':
+    if mode == 'b': ring((0, 0), (1, 1, 1))
+    else: area('key', (0, -1.1, 2.6), (0, 0, 0), .7, 40, sy=.7, spread=52); [area('edge', (s * 2.6, 1.3, .7), (0, 0, .05), .4, 14, sy=1.6) for s in (-1, 1)]
+elif mode == 'pot':
     area('spot', (mid.x - .2, mid.y - .9, 2.2), (*mid, 0), .8, 5 if fight else 9, sy=.5, spread=80); area('ceiling', (0, 1.6, 2.9), (0, .3, 0), 3.4, 4.5, sy=.8).visible_glossy = view != 'fighttall'   # there the floor would mirror it, as a white bar
 else:
     s, col = (-1, WARM) if mode == 'a' else (1, COOL); qx, qy = spots[s > 0]; ring((qx, qy), col); line((qx, qy), col)

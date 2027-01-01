@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { ScrollText, Volume2, VolumeX, X } from 'lucide-react';
 import type { Field, Fx, PlayMon, PreviewMon, SideId } from '@/lib/battlePlayer';
 import { monSprite, speciesOfDetails, statusLabel, TYPE_COLORS } from '@/lib/battle';
@@ -67,11 +67,11 @@ function Plate({ mon, team, mine, name }: { mon?: PlayMon; team: Mate[]; mine: b
 
 export interface BattleResult { won: boolean | null; lines: string[]; record?: string }
 
-export function BattleScreen({ field, myId, stage, msg, animating, secs, names, pot, request, waitText, result, log, onChoose, onLeave, leaveText = 'Back to the lobby', next }: {
+export function BattleScreen({ field, myId, stage, msg, animating, secs, names, pot, request, waitText, result, log, onChoose, onLeave }: {
   field: Field; myId: SideId; /** where the playback finds the stage */ stage: RefObject<((fx: Fx, speed: number) => number) | null>; msg: string; animating: boolean; secs: number | null;
   names: { me: string; foe: string }; /** what is staked, "0.1 SOL" or a card */ pot?: string;
   request: any | null; waitText: string; result: BattleResult | null; log: string[];
-  onChoose: (choice: string) => void; onLeave: () => void; leaveText?: string; /** what to do after it, when that isn't leaving */ next?: ReactNode;
+  onChoose: (choice: string) => void; onLeave: () => void;
 }) {
   const foeId: SideId = myId === 'p1' ? 'p2' : 'p1';
   const me = field.active[myId], foe = field.active[foeId];
@@ -188,8 +188,7 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
         <div className="bs-deck bs-end">
           <p>{result.lines.slice(1).join(' ')}</p>
           {result.record && <a className="btn" href={`https://explorer.solana.com/address/${result.record}/anchor-account?cluster=devnet`} target="_blank" rel="noopener noreferrer">See the record on Solana</a>}
-          {next}
-          <button type="button" className={next ? 'btn' : 'btn accent'} onClick={() => { playSfx('select'); onLeave(); }}>{leaveText}</button>
+          <button type="button" className="btn accent" onClick={() => { playSfx('select'); onLeave(); }}>Back to the lobby</button>
         </div>
       ) : (
         <div className={`bs-deck${mustSwitch || preview || swapping ? ' is-picking' : ''}`}>

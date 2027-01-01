@@ -9,7 +9,6 @@ import { Hero } from '@/components/landing/Hero';
 import { HeroStage } from '@/components/landing/HeroStage';
 import { PlayLink } from '@/components/landing/PlayLink';
 import { Record } from '@/components/landing/Record';
-import { TryBattle } from '@/components/landing/TryBattle';
 
 /** Phones skip the stage, so there this is the way to the rest of the app. */
 const MORE = [
@@ -42,7 +41,11 @@ export default function HomePage() {
         <Link href="/team" className="btn accent xl">Build your team</Link>
         <Link href="/pokedex" className="btn xl">Open the Pokédex</Link>
       </Film>
-      <TryBattle />
+      <Film name="pot" title={'Think you’d win?\nPut SOL on\u00a0it.'} say={<>Put in 1 SOL each and the pot is 2. Escrow pays the winner, minus our 2.5%. <Link href="/docs/battles/wagers">How escrow works</Link></>}
+        alt="Pikachu and Mewtwo each ride in on 1 SOL. They crash, and Pikachu is left standing on 2 SOL.">
+        <Link href="/battle" className="btn accent xl">Find an opponent</Link>
+        <Link href="/friends" className="btn xl">Play a friend</Link>
+      </Film>
       <Record />
 
       <section className="more jp-pad" aria-labelledby="more-h">
