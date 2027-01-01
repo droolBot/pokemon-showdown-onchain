@@ -1,6 +1,6 @@
 # The look of the finished picture: light that bleeds, white that rolls off, the page's own black, a breath of grain.
 # python grade.py <folder of exr> still <frame> <out.png>
-# python grade.py <folder of exr> film <frames> <loop> <out.mkv> [start]   the last <loop> frames melt into the first; begins at <start>
+# python grade.py <folder of exr> film <frames> <loop> <out.mkv> [start] [first]   the last <loop> frames melt into the first; begins at <start>; the folder's frames count from <first>
 import sys, subprocess as sp, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
@@ -23,8 +23,8 @@ def grade(x, seed=0):
 if mode == 'still':
     f = int(sys.argv[3]); w, h = size(f'{src}/{f:04d}.exr'); Image.fromarray((np.clip(grade(load(f'{src}/{f:04d}.exr', w, h), f), 0, 1) * 255 + .5).astype(np.uint8)).save(sys.argv[4])
 else:
-    N, D, out = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]; w, h = size(f'{src}/0000.exr')
-    at = int(sys.argv[6]) if len(sys.argv) > 6 else 0; order = [(i + at) % N for i in range(N)]
+    N, D, out = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]; at, first_ = (int(a) for a in (sys.argv[6:] + ['0', '0'][len(sys.argv[6:]):])); w, h = size(f'{src}/{first_:04d}.exr')
+    order = [first_ + (i + at) % N for i in range(N)]
     def frame(i): return load(f'{src}/{order[i]:04d}.exr', w, h)
     wr = sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb48le', '-s', f'{w}x{h}', '-r', '30', '-i', '-', '-c:v', 'ffv1', '-pix_fmt', 'gbrp16le', out], stdin=sp.PIPE); first = None
     with ThreadPoolExecutor(4) as ex:

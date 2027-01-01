@@ -8,7 +8,7 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 film, out, W, H, spp, F0, F1 = argv[0], os.path.abspath(argv[1]), *map(int, argv[2:7])
 tall = 'tall' in argv[7:]; TEX = os.path.abspath('tex')     # tall: the closer picture for phones, without the words
-FPS = 30; LEN = {'reserve': 286, 'pick': 234, 'pot': 250}[film]
+FPS = 30; LEN = {'reserve': 286, 'pick': 234, 'pot': 732}[film]
 WARM, COOL, WHITE = (1.0, .50, .20), (.22, .56, 1.0), (1.0, .97, .93)
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene

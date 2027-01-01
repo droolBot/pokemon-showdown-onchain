@@ -82,8 +82,8 @@ body:has(.jp) { --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19p
 .film-set { position: relative; width: min(100%, (100svh - var(--nav) - 100px) * 2); aspect-ratio: 2; margin-inline: auto; } /* with what it says, one screen */
 .film-set :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .film-set video { opacity: 0; } .film-set video.is-on { opacity: 1; }
-.film-set::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 7%; background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 20%, color-mix(in srgb, var(--bg) 71.8%, transparent) 35%, color-mix(in srgb, var(--bg) 50%, transparent) 50%, color-mix(in srgb, var(--bg) 28.2%, transparent) 65%, color-mix(in srgb, var(--bg) 10.4%, transparent) 80%, transparent); } /* sparks fly out at the top */
-.film-set::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 2.8%, color-mix(in srgb, var(--bg) 71.8%, transparent) 4.9%, color-mix(in srgb, var(--bg) 50%, transparent) 7%, color-mix(in srgb, var(--bg) 28.2%, transparent) 9.1%, color-mix(in srgb, var(--bg) 10.4%, transparent) 11.2%, transparent 14%), linear-gradient(90deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 1%, color-mix(in srgb, var(--bg) 71.8%, transparent) 1.8%, color-mix(in srgb, var(--bg) 50%, transparent) 2.5%, color-mix(in srgb, var(--bg) 28.2%, transparent) 3.3%, color-mix(in srgb, var(--bg) 10.4%, transparent) 4%, transparent 5%, transparent 95%, color-mix(in srgb, var(--bg) 10.4%, transparent) 96%, color-mix(in srgb, var(--bg) 28.2%, transparent) 96.8%, color-mix(in srgb, var(--bg) 50%, transparent) 97.5%, color-mix(in srgb, var(--bg) 71.8%, transparent) 98.3%, color-mix(in srgb, var(--bg) 89.6%, transparent) 99%, var(--bg)); }
+.film-set::before { content: ''; position: absolute; z-index: 1; inset: -1px 0 auto; height: 7%; background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 20%, color-mix(in srgb, var(--bg) 71.8%, transparent) 35%, color-mix(in srgb, var(--bg) 50%, transparent) 50%, color-mix(in srgb, var(--bg) 28.2%, transparent) 65%, color-mix(in srgb, var(--bg) 10.4%, transparent) 80%, transparent); } /* sparks fly out at the top */
+.film-set::after { content: ''; position: absolute; inset: 0 0 -1px; pointer-events: none; background: linear-gradient(0deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 2.8%, color-mix(in srgb, var(--bg) 71.8%, transparent) 4.9%, color-mix(in srgb, var(--bg) 50%, transparent) 7%, color-mix(in srgb, var(--bg) 28.2%, transparent) 9.1%, color-mix(in srgb, var(--bg) 10.4%, transparent) 11.2%, transparent 14%), linear-gradient(90deg, var(--bg), color-mix(in srgb, var(--bg) 89.6%, transparent) 1%, color-mix(in srgb, var(--bg) 71.8%, transparent) 1.8%, color-mix(in srgb, var(--bg) 50%, transparent) 2.5%, color-mix(in srgb, var(--bg) 28.2%, transparent) 3.3%, color-mix(in srgb, var(--bg) 10.4%, transparent) 4%, transparent 5%, transparent 95%, color-mix(in srgb, var(--bg) 10.4%, transparent) 96%, color-mix(in srgb, var(--bg) 28.2%, transparent) 96.8%, color-mix(in srgb, var(--bg) 50%, transparent) 97.5%, color-mix(in srgb, var(--bg) 71.8%, transparent) 98.3%, color-mix(in srgb, var(--bg) 89.6%, transparent) 99%, var(--bg)); } /* both reach a pixel past the film: its last row can stick out */
 .film-say { display: flex; align-items: center; justify-content: space-between; gap: 18px 48px; }
 .film-say p { max-width: 62ch; }
 .film-go { flex: none; display: flex; gap: 6px; }
@@ -148,11 +148,13 @@ body:has(.jp) { --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19p
   .film { padding-block: 40px; }
   .film-say { flex-direction: column; align-items: stretch; } .film-go { flex-wrap: wrap; } .film-go .btn:not(.film-stop) { flex: 1; padding-inline: 14px; }
 }
+@media (max-width: 760px) { .film-say { position: relative; } .film-go .film-stop { position: absolute; right: calc(var(--gut) - 8px); bottom: calc(100% + 4px); } } /* in the corner of the film: the two buttons need the row */
 /* phones (Film.tsx): a narrow window on a computer still plays the film */
 @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) {
   .film .film-h { position: relative; z-index: 1; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .film-set { width: 100%; aspect-ratio: 1170 / 1080; } .film:not(.is-reserve) .film-set::before, .film-set video, .film-stop { display: none; }
+  .film-set { width: 100%; aspect-ratio: 1170 / 1080; } .is-pick .film-set::before, .film:not(.is-pot) :is(video, .film-stop) { display: none; }
   .is-reserve .film-set::before { height: 30%; } /* its cards run on past the top */
+  .film-set video { transition: opacity 250ms; } /* the still is the end of the fight, the film starts in the dark */
 }
 @media (max-height: 500px) and (min-width: 561px) {
   .film { display: grid; grid-template: auto auto / minmax(0, 1fr) min(45%, 88svh); align-content: center; column-gap: 24px; padding-block: 20px; }

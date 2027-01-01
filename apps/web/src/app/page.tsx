@@ -42,7 +42,7 @@ export default function HomePage() {
         <Link href="/pokedex" className="btn xl">Open the Pokédex</Link>
       </Film>
       <Film name="pot" title={'Think you’d win?\nPut SOL on\u00a0it.'} say={<>Put in 1 SOL each and the pot is 2. Escrow pays the winner, minus our 2.5%. <Link href="/docs/battles/wagers">How escrow works</Link></>}
-        alt="Pikachu and Mewtwo each ride in on 1 SOL. They crash, and Pikachu is left standing on 2 SOL.">
+        alt="Charizard and Blastoise come out of the cards they were thrown as, with 1 SOL each. They fight, Blastoise turns back into its card, and Charizard is left standing on 2 SOL.">
         <Link href="/battle" className="btn accent xl">Find an opponent</Link>
         <Link href="/friends" className="btn xl">Play a friend</Link>
       </Film>

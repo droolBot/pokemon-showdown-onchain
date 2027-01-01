@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 
-const V = 2; // the browser keeps the files for a day: a new render gets a new number
+const V = { reserve: 2, pick: 2, pot: 3 }; // the browser keeps the files for a day: a new render gets a new number
 const PHONE = '(max-width: 760px) and (pointer: coarse), (max-height: 500px)'; // keep in step with landing.css
 
 /**
  * Real cards, their Pokémon and the words themselves, in the room the battles are fought in (scripts/blender/films).
- * It plays while you look at it, from its start each time. On phones, and for people who asked for less motion, a still
- * picture of it stands under the written heading instead: a video that isn't displayed is never fetched (landing.css).
+ * It plays while you look at it, from its start each time. On phones only the fight does, in an upright version of its own.
+ * The others, and all of them for people who asked for less motion, are a still picture under the written heading: a video
+ * that isn't displayed is never fetched (landing.css).
  */
-export function Film({ name, title, say, alt, children }: { name: 'reserve' | 'pick' | 'pot'; title: string; say: ReactNode; alt: string; children: ReactNode }) {
+export function Film({ name, title, say, alt, children }: { name: keyof typeof V; title: string; say: ReactNode; alt: string; children: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -34,7 +35,7 @@ export function Film({ name, title, say, alt, children }: { name: 'reserve' | 'p
     return () => seen.disconnect();
   }, [stopped]);
 
-  const file = `/art/film/${name}-${V}`;
+  const file = `/art/film/${name}-${V[name]}`;
   return (
     <section className={`film is-${name}`} aria-labelledby={`${name}-h`}>
       <h2 id={`${name}-h`} className="film-h jp-pad">{title}</h2>
@@ -46,6 +47,8 @@ export function Film({ name, title, say, alt, children }: { name: 'reserve' | 'p
           <img src={`${file}.avif`} alt={alt} width={1920} height={960} loading="lazy" decoding="async" />
         </picture>
         <video ref={video} className={on ? 'is-on' : undefined} muted loop playsInline preload="none" aria-hidden tabIndex={-1} onPlaying={() => setOn(true)}>
+          {name === 'pot' && <source media={PHONE} src={`${file}-tall.av1.mp4`} type='video/mp4; codecs="av01.0.08M.10"' />}
+          {name === 'pot' && <source media={PHONE} src={`${file}-tall.mp4`} type="video/mp4" />}
           <source src={`${file}.av1.mp4`} type='video/mp4; codecs="av01.0.08M.10"' />
           <source src={`${file}.mp4`} type="video/mp4" />
         </video>

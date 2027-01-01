@@ -3,10 +3,10 @@
 import io, json, os, shutil, sys, urllib.request
 from fontTools.ttLib import TTFont
 from PIL import Image
-MONS = 'pikachu umbreon blastoise rayquaza mewtwo gengar'.split()
+MONS = 'charizard blastoise pikachu umbreon rayquaza mewtwo gengar'.split()
 CARDS = 'base1-4 me2-125 sv3-223 ex15-100 swsh35-74 sv8-238 swsh7-215 base1-2 swsh7-218 base1-10 swsh8-271'.split()
 WALL = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reserve.py'), encoding='utf8').read().split('WALL = """')[1].split('"""')[0].split()   # smaller scans: these stand further off
-LINES = 'You launch a coin.|People trade it.|It buys a Charizard.|Then another.|And another.|That’s its reserve.|Think you’d win?|Put SOL on it.|1 SOL|2 SOL|2|SOL|Cards that fight.|Rarer hits harder.'.split('|')
+LINES = 'You launch a coin.|People trade it.|It buys a Charizard.|Then another.|And another.|That’s its reserve.|Think you’d win?|1 SOL|2 SOL|Cards that fight.|Rarer hits harder.'.split('|')
 os.makedirs('tex', exist_ok=True)
 def get(url): return Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})).read()))
 
