@@ -480,22 +480,28 @@ export default function BattlePage() {
   }, [searching, activeWager]);
 
   async function findWagerMatch() {
-    // on a page that only just opened, the connection may still be on its way
-    if (!socketRef.current?.connected) { setBusy(true); setStatus('Connecting to the battle server…'); }
-    for (let i = 0; i < 20 && !socketRef.current?.connected; i++) await new Promise((r) => setTimeout(r, 250));
-    setBusy(false);
-    const socket = socketRef.current;
-    if (!socket?.connected) { setStatus("Can't reach the battle server. Try again in a minute."); return; }
-    const team = await apiClient.getTeam();
-    if (team.assetIds.length === 0) { setStatus('Choose your team first.'); return; }
-    const wager = buildWager();
-    if (!wager) { setStatus('Set a valid SOL stake first.'); return; }
-    if (wager.type === 'card') { setStatus('Cards can only be staked in a challenge.'); return; }
-    resetBattleState();
-    setActiveWager(wager);
-    setSearching(true);
-    setStatus('Searching for a trainer staking the same…');
-    socket.emit('queue:joinWager', { wager });
+    setBusy(true);
+    try {
+      // on a page that only just opened, the connection may still be on its way, for many seconds on a slow phone
+      if (!socketRef.current?.connected) setStatus('Connecting to the battle server…');
+      for (let i = 0; i < 60 && !socketRef.current?.connected; i++) await new Promise((r) => setTimeout(r, 250));
+      const socket = socketRef.current;
+      if (!socket?.connected) { setStatus("Can't reach the battle server. Try again in a minute."); return; }
+      const team = await apiClient.getTeam();
+      if (team.assetIds.length === 0) { setStatus('Choose your team first.'); return; }
+      const wager = buildWager();
+      if (!wager) { setStatus('Set a valid SOL stake first.'); return; }
+      if (wager.type === 'card') { setStatus('Cards can only be staked in a challenge.'); return; }
+      resetBattleState();
+      setActiveWager(wager);
+      setSearching(true);
+      setStatus('Searching for a trainer staking the same…');
+      socket.emit('queue:joinWager', { wager });
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'The search did not start. Try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   function cancelSearch() {
