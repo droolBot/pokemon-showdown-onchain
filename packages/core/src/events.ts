@@ -8,6 +8,9 @@ import type { WagerTerms, NegotiationStatus } from './match.js';
 /** Validated choice grammar the server accepts (see battle-service). */
 export type BattleChoice = string; // "move 1".."move 4" | "switch 1".."switch 6" | "pass" | "default"
 
+/** What each Pokémon of a team comes out of: its card's picture, where there is one, and its types. */
+export type Cast = Record<string, { card?: string; types: string[] }>;
+
 // ---- client → server ----
 export interface ClientToServerEvents {
   'queue:join': (p: { teamAssetIds: string[] }) => void;
@@ -36,6 +39,8 @@ export interface ClientToServerEvents {
 export interface ServerToClientEvents {
   'queue:waiting': (p: { since: number }) => void;
   'battle:matched': (p: { roomId: string; opponent: string; wager: WagerTerms }) => void;
+  /** Before the first line: which side is yours, and the card and types of every Pokémon in both teams. `cast` is by "species level", which is how the lines name whoever comes out. (Both teams are public from the start: the sim's team preview lists them.) */
+  'battle:cast': (p: { roomId: string; you: 'p1' | 'p2'; cast: Record<'p1' | 'p2', Cast> }) => void;
   /** Raw Showdown protocol lines for this player's side. */
   'battle:protocol': (p: { roomId: string; lines: string[] }) => void;
   'battle:request': (p: { roomId: string; request: unknown }) => void;

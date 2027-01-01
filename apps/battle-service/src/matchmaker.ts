@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import { normalizeCardName } from '@battler/card-parser';
-import { deriveBattleProfile, buildTeam, type PokemonSet } from '@battler/battle-engine';
+import { deriveBattleProfile, buildTeam, type CardSet } from '@battler/battle-engine';
 import { getRedis, logger, loadServerConfig } from '@battler/server-kit';
 import { matches as matchRepo, users, challenges } from '@battler/repositories';
 import type { WagerTerms } from '@battler/core';
@@ -26,9 +26,10 @@ function bucketWager(bucket: string): WagerTerms {
   return { type: 'crypto', amount: Number(bucket.slice(7)) };
 }
 
-const BOT_SPECIES = ['Charizard', 'Garchomp', 'Dragonite', 'Greninja', 'Tyranitar', 'Lucario'];
+/** the bot's six, and the card each of them comes out of */
+const BOT_CARDS = { Charizard: 'base1/4', Garchomp: 'pl3/5', Dragonite: 'base3/4', Greninja: 'xy1/41', Tyranitar: 'neo2/12', Lucario: 'dp1/6' };
 
-async function botTeam(): Promise<PokemonSet[]> {
+async function botTeam(): Promise<CardSet[]> {
   const attrs = {
     grade: '8',
     gradingCompany: 'PSA',
@@ -40,11 +41,11 @@ async function botTeam(): Promise<PokemonSet[]> {
     certNumber: null,
   };
   const profiles = [];
-  for (let i = 0; i < BOT_SPECIES.length; i++) {
-    const d = await deriveBattleProfile(`bot_${uuid()}`, normalizeCardName(BOT_SPECIES[i]!), attrs);
+  for (const name of Object.keys(BOT_CARDS)) {
+    const d = await deriveBattleProfile(`bot_${uuid()}`, normalizeCardName(name), attrs);
     profiles.push(d.profile);
   }
-  return buildTeam(profiles);
+  return buildTeam(profiles).map((m, i) => ({ ...m, card: `https://images.pokemontcg.io/${Object.values(BOT_CARDS)[i]}_hires.png` }));
 }
 
 /**

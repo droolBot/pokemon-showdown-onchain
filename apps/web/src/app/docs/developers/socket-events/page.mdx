@@ -63,6 +63,7 @@ type BattleChoice = string;
 | `wager:awaiting-deposit` | `{ roomId, escrow, lamports, cluster, assetId?, cardTx? }` | Deposit now. For a card wager, `cardTx` is the unsigned card deposit and goes only to the card's owner. |
 | `wager:deposit-update` | `{ roomId, youDeposited, bothDeposited, message? }` | Deposit progress, or why a deposit was refused. |
 | `battle:matched` | `{ roomId, opponent, wager }` | You were paired. |
+| `battle:cast` | `{ roomId, you, cast }` | Which side is yours, and the card picture and types of every Pokémon in both teams, by `species level`. Sent when you join, before the first line. |
 | `battle:protocol` | `{ roomId, lines }` | Raw Pokémon Showdown protocol lines for your side. |
 | `battle:request` | `{ roomId, request }` | The simulator's choice request. Answer with `battle:choice`. |
 | `battle:turn` | `{ roomId, turn, deadline }` | A new turn and the time it must be answered by. |

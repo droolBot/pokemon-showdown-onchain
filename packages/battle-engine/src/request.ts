@@ -1,6 +1,16 @@
+import type { PokemonSet } from '@pkmn/sim';
+import type { Cast } from '@battler/core';
 import { Dex } from './data.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+/** A sim-ready Pokémon that still knows its card's picture. */
+export type CardSet = PokemonSet & { card?: string };
+
+/** Who can come out of which card, for the web client to show: see `battle:cast`. ponytail: two of one species and level show the same card; go by ident if that ever matters. */
+export function castOf(team: CardSet[]): Cast {
+  return Object.fromEntries(team.map((m) => { const s = Dex.species.get(m.species); return [`${s.name} ${m.level}`, { card: m.card, types: s.types }]; }));
+}
 
 /**
  * Enrich a Showdown `|request|` with move + species typing so the web client can

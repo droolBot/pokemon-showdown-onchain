@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Protocol } from '@pkmn/protocol';
 import { normalizeCardName } from '@battler/card-parser';
 import type { BattleProfile, CardAttributes } from '@battler/core';
-import { BattleRoomEngine, buildTeam, deriveBattleProfile, runBotBattle } from '../index.js';
+import { BattleRoomEngine, buildTeam, castOf, deriveBattleProfile, runBotBattle } from '../index.js';
 
 function attrs(rarity = 'Rare'): CardAttributes {
   return {
@@ -47,6 +47,13 @@ describe('Phase 7 GATE — full 6v6 bot-vs-bot battle', () => {
       parsed++;
     }
     expect(parsed).toBeGreaterThan(0);
+
+    // and whoever comes out is in the cast, by the name the lines give
+    const cast = { p1: castOf(t1), p2: castOf(t2) };
+    for (const line of result.log) {
+      const [, side, species, level] = line.match(/^\|(?:switch|drag)\|(p[12])a: [^|]+\|([^,|]+)(?:, L(\d+))?/) ?? [];
+      if (side) expect(cast[side as 'p1' | 'p2'][`${species} ${level ?? 100}`]?.types.length, line).toBeGreaterThan(0);
+    }
   }, 60_000);
 });
 

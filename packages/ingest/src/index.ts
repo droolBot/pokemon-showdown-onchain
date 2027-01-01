@@ -1,6 +1,6 @@
-import { collectionOf, nameOf, type DasAsset } from '@battler/core';
+import { collectionOf, imageOf, nameOf, type DasAsset } from '@battler/core';
 import { normalizeCardName } from '@battler/card-parser';
-import { deriveBattleProfile, buildTeam, type PokemonSet } from '@battler/battle-engine';
+import { deriveBattleProfile, buildTeam, type CardSet } from '@battler/battle-engine';
 import {
   extractAttributes,
   partitionWalletAssets,
@@ -140,10 +140,11 @@ export async function reverifyTeam(
   return { ok: true };
 }
 
-/** Build a packed, sim-ready team from a list of (already-derived) asset IDs. */
-export async function buildPackedTeam(assetIds: string[]): Promise<PokemonSet[]> {
+/** Build a packed, sim-ready team from a list of (already-derived) asset IDs; each knows its card's picture. */
+export async function buildPackedTeam(assetIds: string[]): Promise<CardSet[]> {
   const list = await profiles.getProfiles(assetIds);
-  return buildTeam(list);
+  const raw = await Promise.all(list.map(async (p) => (await assets.getAsset(p.assetId))?.rawMetadata));
+  return buildTeam(list).map((m, i) => ({ ...m, card: raw[i] ? imageOf(raw[i]) : undefined }));
 }
 
 export * from './provider.js';

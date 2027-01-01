@@ -29,6 +29,7 @@ state. Every choice is validated against the sim's current `|request|`.
 |-------|---------|------|
 | `queue:waiting` | `{ since }` | Acknowledged into the queue. |
 | `battle:matched` | `{ roomId, opponent, wager }` | Paired (PvP or bot after 5s). Client should emit `battle:join`. |
+| `battle:cast` | `{ roomId, you, cast: { p1, p2 } }` | On joining, before the first line: which side is yours (`p1` or `p2`), and each side's Pokémon by `"species level"`, as `{ card?, types }` — the picture of the card it comes out of, and its types. |
 | `battle:protocol` | `{ roomId, lines: string[] }` | Raw Showdown protocol for *your* side (public + your private lines). |
 | `battle:request` | `{ roomId, request }` | The sim asks you to choose (move/switch); render buttons from this. |
 | `battle:turn` | `{ roomId, turn, deadline }` | New turn + 60s deadline (epoch ms). |

@@ -1,12 +1,13 @@
 import type { Server, Socket } from 'socket.io';
 import type {
+  Cast,
   ClientToServerEvents,
   ServerToClientEvents,
   SocketData,
   SettlementProvider,
   WagerTerms,
 } from '@battler/core';
-import { BattleRoomEngine, RandomBotAI, enrichRequest, type PokemonSet } from '@battler/battle-engine';
+import { BattleRoomEngine, RandomBotAI, castOf, enrichRequest, type CardSet } from '@battler/battle-engine';
 import {
   loadServerConfig,
   logger,
@@ -34,8 +35,8 @@ export interface BattleRoomOpts {
   matchId: string;
   p1Pubkey: string;
   p2Pubkey: string;
-  p1Team: PokemonSet[];
-  p2Team: PokemonSet[];
+  p1Team: CardSet[];
+  p2Team: CardSet[];
   wager: WagerTerms;
   io: IO;
   settlement: SettlementProvider;
@@ -61,6 +62,7 @@ export class BattleRoom {
   private readonly bot?: RandomBotAI;
   private readonly recordRpc?: string;
   private record: BattleRecord | null = null;
+  private readonly cast: Record<Side, Cast>;
 
   private engine: BattleRoomEngine;
   private readonly sockets: { p1?: IOSocket; p2?: IOSocket } = {};
@@ -83,6 +85,7 @@ export class BattleRoom {
     this.settlement = opts.settlement;
     if (opts.p2IsBot) this.bot = new RandomBotAI();
     this.recordRpc = opts.recordRpc;
+    this.cast = { p1: castOf(opts.p1Team), p2: castOf(opts.p2Team) };
 
     const cfg = loadServerConfig();
     this.engine = new BattleRoomEngine({
@@ -121,6 +124,7 @@ export class BattleRoom {
       clearTimeout(t);
       this.disconnectTimers[side] = undefined;
     }
+    socket.emit('battle:cast', { roomId: this.id, you: side, cast: this.cast });
     // replay this side's protocol + current request (reconnect-safe)
     if (this.sideLog[side].length) {
       socket.emit('battle:protocol', { roomId: this.id, lines: this.sideLog[side] });
