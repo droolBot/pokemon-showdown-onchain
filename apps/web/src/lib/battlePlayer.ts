@@ -27,7 +27,7 @@ export interface Field {
   names: { p1: string; p2: string };
   active: { p1?: PlayMon; p2?: PlayMon };
   revealed: { p1: string[]; p2: string[] };
-  /** idents that have fainted, for the ball counters */
+  /** idents that have fainted, for the dots on their plate */
   fainted: { p1: string[]; p2: string[] };
   preview: { p1: PreviewMon[]; p2: PreviewMon[] };
   ended: boolean;
@@ -67,7 +67,7 @@ export function cloneField(f: Field): Field {
   };
 }
 
-export type Sfx = 'move' | 'hit' | 'heal' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost' | 'ball' | 'cursor' | 'select' | 'win';
+export type Sfx = 'move' | 'hit' | 'heal' | 'faint' | 'super' | 'resist' | 'crit' | 'status' | 'boost' | 'throw' | 'land' | 'open' | 'cursor' | 'select' | 'win';
 
 /** How a move looks; components/battle/stage.ts plays each of them. */
 export type Look = keyof typeof LOOKS | 'warp' | 'curse' | 'gather';
@@ -79,6 +79,8 @@ export interface Fx {
   look?: Look;
   /** how hard a blow lands; 1 is as usual */
   power?: number;
+  /** who comes or goes, as "species level": what the server's `battle:cast` lists their cards by */
+  mon?: string;
 }
 type MoveCat = 'p' | 's' | 'z';
 
@@ -201,10 +203,10 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const c = parseCondition(t[4] ?? '');
       f.active[s] = { ident: t[2] ?? '', species: d.species, level: d.level, gender: d.gender, ...c };
       reveal(s, d.species);
-      const fx: Fx = { side: s, kind: 'enter' };
+      const fx: Fx = { side: s, kind: 'enter', mon: `${d.species} ${d.level}` };
       if (cmd === 'replace') return { delay: 120 };
       const text = s === myId ? `Go! ${sp(s)}!` : `${foeName(f.names[s])} sent out ${sp(s)}!`;
-      return { text, fx, cry: d.species, sfx: 'ball', delay: 250 };
+      return { text, fx, cry: d.species, delay: 250 };
     }
 
     case 'move': {
@@ -240,7 +242,7 @@ export function interpret(line: string, f: Field, myId: SideId): PlayEvent {
       const species = m?.species;
       f.fainted[s].push(t[2] ?? '');
       if (m) { m.fainted = true; m.hpPct = 0; m.hp = 0; }
-      return { text: `${subj(s)} fainted!`, fx: { side: s, kind: 'faint' }, cry: species, sfx: 'faint', delay: 500 };
+      return { text: `${subj(s)} fainted!`, fx: { side: s, kind: 'faint', mon: m && `${m.species} ${m.level}` }, cry: species, sfx: 'faint', delay: 500 };
     }
 
     case '-status': {

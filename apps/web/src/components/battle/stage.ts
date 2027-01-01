@@ -1,12 +1,14 @@
 import type { Fx, Look } from '@/lib/battlePlayer';
+import { playSfx } from '@/lib/sfx';
 import { add, cross, Effects, HEAL, LIGHT, long, mix, rnd, unit, type Lamp, type Ramp, type V } from './effects';
 import { drawRoom, type Cam } from './roomPicture';
+import { collapse, forget, recall, summon, type Who } from './summon';
 
 /**
  * The battle's stage. The arena is a picture rendered in Blender and laid back over the shapes it was
  * rendered from (roomPicture.ts), so the camera can move through it with real depth. The Pokémon are their
  * sprites, stood on the platforms and scaled by that same camera. Attacks are drawn over both (effects.ts)
- * and light the room as they go.
+ * and light the room as they go. How a Pokémon comes out of its card and goes back is in summon.ts.
  */
 
 /** In room units: x to the right, y up, z towards you. The numbers are scripts/blender/arena-scene.py's; `low` is how much lower the stage looks than the picture did, `pot` is the middle of the line of light, and `across` is how many sprite pixels fit across the stage, for yours and for theirs. */
@@ -15,29 +17,33 @@ const VIEW = {
   tall: { art: 'fight-tall', at: [0, 2.5, 5], aim: [0, 0.3, 0], low: 0, half: 18 / 62, aspect: 1.12, a: [-0.62, 0.05, 0.75], b: [0.66, 0.05, -0.85], R: 0.66, pot: [0.02, 0, -0.05], across: [195, 234] },
 } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
+/** where the camera looks (from the middle), how far away it is (1 as usual) and how far round it has gone */
+interface Shot { x: number; y: number; z: number; far: number; turn: number }
 
 const out = (t: number) => 1 - (1 - t) ** 3, soft = (t: number) => t * t * (3 - 2 * t), hump = (t: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
-const pose = () => ({ x: 0, y: 0, z: 0, sx: 1, sy: 1, tilt: 0, white: 0, show: 1, sink: 0 });
-/** one of the two: its element, where it stands, its size in room units, and how it is posed in this frame */
-interface Actor { side: 'a' | 'b'; el: HTMLElement; home: V; w: number; h: number; k: number; now: ReturnType<typeof pose>; gone: boolean }
+const pose = () => ({ x: 0, y: 0, z: 0, sx: 1, sy: 1, tilt: 0, white: 0, pale: 0, show: 1, sink: 0 });
+/** one of the two: its element, where it stands, its size in room units, how it is posed in this frame, and the card it came out of */
+export interface Actor { side: 'a' | 'b'; el: HTMLElement; home: V; w: number; h: number; k: number; now: ReturnType<typeof pose>; gone: boolean; mon?: string; who?: Who }
 
 const CONTACT = new Set<Look>(['strike', 'slash', 'punch', 'bite']);
 const ALONE = new Set<Look>(['aura', 'shield', 'heal', 'gather']);
 
 export class Stage {
   private view: View = VIEW.wide;
-  private W = 1; private H = 1; private dpr = 1;
-  private a: Actor; private b: Actor;
-  private fx: Effects; private front: CanvasRenderingContext2D; private floor: CanvasRenderingContext2D;
+  W = 1; H = 1; private dpr = 1;
+  a: Actor; private b: Actor;
+  fx: Effects; private front: CanvasRenderingContext2D; private floor: CanvasRenderingContext2D;
   private jobs: { ms: number; life: number; run: (t: number, ms: number) => void }[] = [];
-  private cam!: Cam;
+  cam!: Cam;
   /** where the camera is (`now`) and where it is going: turn around the middle, height, distance, and what it looks at */
   private now = { turn: 0, lift: 0, far: 1, x: 0, y: 0, z: 0, a: 1.1, b: 1.1, pot: 1 };
   private goal = { ...this.now };
-  private aimed = 0; private shake = 0; private hold = 0; private then = 0; private raf = 0;
+  private aimed = 0; shake = 0; private hold = 0; then = 0; private raf = 0;
+  /** who has been out already: the long way out of the card is for the first time */
+  met = new Set<string>();
   private last: { look: Look; ramp: Ramp } = { look: 'strike', ramp: LIGHT.Normal! };
   private room?: ReturnType<typeof drawRoom>;
-  private pot: HTMLElement | null; private thrown: HTMLElement;
+  private pot: HTMLElement | null;
   private watch: ResizeObserver; private seen: IntersectionObserver;
   private sky = '';
   speed = 1;
@@ -47,7 +53,7 @@ export class Stage {
     const el = (q: string) => host.querySelector<HTMLElement>(q)!;
     const actor = (side: 'a' | 'b'): Actor => ({ side, el: el(`.bs-mon.is-${side}`), home: VIEW.wide[side], w: 0.6, h: 0.6, k: 1, now: pose(), gone: false });
     this.a = actor('a'); this.b = actor('b');
-    this.pot = host.querySelector('.bs-pot'); this.thrown = el('.bs-throw');
+    this.pot = host.querySelector('.bs-pot');
     const flat = (q: string) => host.querySelector<HTMLCanvasElement>(q)!.getContext('2d')!;
     this.front = flat('.bs-fx'); this.floor = flat('.bs-low'); this.fx = new Effects(this.front, this.floor, (p) => this.eye(p));
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(host);
@@ -56,7 +62,7 @@ export class Stage {
     host.addEventListener('load', this.sized, true); // a sprite has arrived: only now is its size known
     this.fit();
   }
-  stop() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.seen.disconnect(); this.host.removeEventListener('load', this.sized, true); this.room?.stop(); }
+  stop() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.seen.disconnect(); this.host.removeEventListener('load', this.sized, true); this.room?.stop(); forget(); }
 
   private sized = (e: Event) => { if (e.target instanceof HTMLImageElement && e.target.closest('.bs-mon')) this.fit(); };
   private fit() {
@@ -86,14 +92,15 @@ export class Stage {
     return { p, f, r, u: cross(r, f), half };
   }
   private eye(q: V): readonly [number, number, number] {
-    const { p, f, r, u, half } = this.cam, d = add(q, p, -1), z = Math.max(0.05, d[0] * f[0] + d[1] * f[1] + d[2] * f[2]), k = this.W / 2 / half / z;
+    const { p, f, r, u, half } = this.cam, d = add(q, p, -1), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], k = this.W / 2 / half / z;
+    if (z < 0.12) return [-9999, -9999, 0]; // the camera has gone past it
     return [this.W / 2 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * k, this.H / 2 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) * k, k];
   }
 
   /* ---------- time ---------- */
   /** run `f` with 0 to 1 (and the milliseconds) for `life` ms, `wait` ms from now. A pose lasts one frame, so whatever stops posing goes back by itself. */
-  private go(life: number, f: (t: number, ms: number) => void, wait = 0) { this.jobs.push({ ms: -wait, life, run: f }); }
-  private at(wait: number, f: () => void) { this.go(0, f, wait); }
+  go(life: number, f: (t: number, ms: number) => void, wait = 0) { this.jobs.push({ ms: -wait, life, run: f }); }
+  at(wait: number, f: () => void) { this.go(0, f, wait); }
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick);
     const real = Math.min(50, now - this.then); this.then = now;
@@ -122,31 +129,51 @@ export class Stage {
     const img = m.el.querySelector('img'); if (!img) return;
     const p = m.now, [x, y, k] = this.eye(this.place(m)), by = k / m.k - 1, s = 1 + Math.sign(by) * Math.max(0, Math.abs(by) - 0.02); // small camera moves leave the sprite's pixels even
     const set = (el: HTMLElement, css: Partial<CSSStyleDeclaration>) => { for (const [key, v] of Object.entries(css)) if (el.style[key as 'transform'] !== v) el.style[key as 'transform'] = v as string; };
-    set(m.el, { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${p.tilt.toFixed(3)}rad) scale(${(s * p.sx).toFixed(3)}, ${(s * p.sy).toFixed(3)})`, opacity: p.show.toFixed(2), clipPath: p.sink ? 'inset(-999px -999px 0 -999px)' : '' }); // it sinks behind the edge it stands on
-    set(img, { translate: p.sink ? `-50% ${(p.sink * 100).toFixed(1)}%` : '', filter: p.white > 0.97 ? 'brightness(0) invert(1)' : p.white > 0.01 ? `brightness(${(1 + p.white * 5).toFixed(2)})` : '' });
+    set(m.el, { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${p.tilt.toFixed(3)}rad) scale(${(s * p.sx).toFixed(3)}, ${(s * p.sy).toFixed(3)})`, opacity: (p.show * Math.min(1, Math.max(0, this.W / 2 / this.cam.half / Math.max(1, k) / 0.4 - 1))).toFixed(2), clipPath: p.sink ? 'inset(-999px -999px 0 -999px)' : '' }); // it sinks behind the edge it stands on
+    set(img, { translate: p.sink ? `-50% ${(p.sink * 100).toFixed(1)}%` : '', filter: p.pale > 0.01 ? `contrast(${((1 - p.pale) / (1 + p.pale)).toFixed(3)}) brightness(${(1 + p.pale).toFixed(3)})` /* this much of it is white */ : p.white > 0.97 ? 'brightness(0) invert(1)' : p.white > 0.01 ? `brightness(${(1 + p.white * 5).toFixed(2)})` : '' });
   }
 
   /* ---------- where things are ---------- */
   private place(m: Actor): V { return add(m.home, [m.now.x, m.now.y, m.now.z]); }
-  private mid(m: Actor, up = 0.5): V { return add(this.place(m), [0, m.h * up * m.now.sy, 0]); }
+  mid(m: Actor, up = 0.5): V { return add(this.place(m), [0, m.h * up * m.now.sy, 0]); }
   private other(m: Actor) { return m === this.a ? this.b : this.a; }
   private to(m: Actor): V { return unit(add(this.other(m).home, m.home, -1)); }
   /** where its breath, light or voice comes from */
   private mouth(m: Actor): V { return add(this.mid(m, 0.6), this.to(m), m.w * 0.34); }
 
   /** look towards one of them (or back at both) for a while; `turn` swings the camera round, positive to the right */
-  private focus(m: Actor | null, ms: number, by = 0.3, far = 0.9, turn = 0) {
+  focus(m: Actor | null, ms: number, by = 0.3, far = 0.9, turn = 0) {
     if (this.calm) return;
     const id = ++this.aimed, q = m ? m.home : [0, 0, 0] as const;
     Object.assign(this.goal, { x: q[0] * by, y: m ? 0.1 : 0, z: q[2] * by * 0.5, far, turn });
     if (ms < Infinity) this.at(ms, () => { if (id === this.aimed) Object.assign(this.goal, { x: 0, y: 0, z: 0, far: 1, turn: 0 }); });
   }
-  private lights(a: number, b: number, pot = 1) { Object.assign(this.goal, { a, b, pot }); }
+  lights(a: number, b: number, pot = 1) { Object.assign(this.goal, { a, b, pot }); }
+  /** where the camera stands when nothing happens, and whether the stage is a tall one */
+  get seat(): V { return this.view.at; }
+  get tall() { return this.view === VIEW.tall; }
+  near(p: V) { return this.eye(p)[2] > this.W * 0.5; }
+  /** the camera on exactly this place */
+  on(p: V, far: number, turn = 0): Shot { const { aim, low } = this.view; return { x: p[0] - aim[0], y: p[1] - aim[1] + low, z: p[2] - aim[2], far, turn }; }
+  /** the camera goes there in exactly `ms`, and stays until it is sent somewhere else */
+  film(ms: number, to: Shot, ease = soft) {
+    const id = ++this.aimed, from = { ...this.now };
+    this.go(ms, (t) => { if (id === this.aimed) for (const k of Object.keys(to) as (keyof Shot)[]) this.now[k] = this.goal[k] = from[k] + (to[k] - from[k]) * ease(t); });
+  }
+  /** the next picture: the camera is there at once */
+  cut(to: Shot) { this.aimed++; Object.assign(this.now, to); Object.assign(this.goal, to); }
+  back() { this.aimed++; Object.assign(this.goal, { x: 0, y: 0, z: 0, far: 1, turn: 0 }); }
+  /** a scene of its own: names, clock and buttons step aside for `ms` */
+  scene(ms: number) { const id = ++this.scenes, on = this.host.classList; on.add('is-scene'); this.at(ms, () => { if (id === this.scenes) on.remove('is-scene'); }); }
+  private scenes = 0;
+  /** the sprite's outline in one colour, `off` from where it stands */
+  ghost(m: Actor, off: V, color: string, life: number) { const img = m.el.querySelector('img'), p = add(this.place(m), off), w = m.w * this.eye(p)[2]; if (img?.naturalWidth) this.fx.ghost(img, p, w, w * (img.naturalHeight / img.naturalWidth), color, life); }
 
   /* ---------- what happens in a battle ---------- */
   /** Play it, and say how many ms later it has happened: the blow lands, the Pokémon stands there. */
-  play(cue: Fx, mine: boolean): number {
+  play(cue: Fx, mine: boolean, who?: Who): number {
     const m = mine ? this.a : this.b;
+    if (cue.mon) { m.mon = cue.mon; m.who = who; }
     if (this.calm) return this.quietly(cue, m);
     if (document.hidden) { if (cue.kind === 'faint' || cue.kind === 'leave') m.gone = true; if (cue.kind === 'enter') m.gone = false; return 0; }
     const ramp = LIGHT[cue.type ?? 'Normal'] ?? LIGHT.Normal!, e = this.fx;
@@ -163,14 +190,14 @@ export class Stage {
       case 'heal': return this.heal(m);
       case 'status': return this.ail(m, ramp, cue.type);
       case 'faint': return this.faint(m);
-      case 'enter': return this.enter(m);
-      case 'leave': return this.leave(m);
+      case 'enter': return summon(this, m);
+      case 'leave': return recall(this, m);
     }
   }
   /** Reduce motion: who is out and who is in, and a short flash on whoever is hit */
   private quietly(cue: Fx, m: Actor): number {
     if (cue.kind === 'faint' || cue.kind === 'leave') this.go(260, (t) => { m.now.show = 1 - t; if (t === 1) m.gone = true; });
-    if (cue.kind === 'enter') { m.gone = false; this.go(260, (t) => { m.now.show = t; }); }
+    if (cue.kind === 'enter') { m.gone = false; playSfx('open', m.who?.types[0]); this.go(260, (t) => { m.now.show = t; }); }
     if (cue.kind === 'hit' || cue.kind === 'hurt') this.go(320, (t) => { m.now.show = 1 - 0.55 * hump(t); });
     return 300;
   }
@@ -230,7 +257,7 @@ export class Stage {
       else if (ms < 400) { me.now.y += 0.2 * hump((ms - 180) / 220); me.now.sx += 0.06; me.now.tilt = (mine ? 1 : -1) * 0.12 * hump((ms - 180) / 260); }
       else if (ms > 520) me.now.y += 0.26 * hump((ms - 520) / 360);
       if (ms > 200 && ms < 410) {
-        for (let i = e.often(28); i > 0; i--) { const img = me.el.querySelector('img'), p = this.place(me), k = this.eye(p)[2]; if (img?.naturalWidth) e.ghost(img, p, me.w * k, me.w * k * (img.naturalHeight / img.naturalWidth), plain ? '#ffffff' : ramp[2], 190); }
+        for (let i = e.often(28); i > 0; i--) this.ghost(me, [0, 0, 0], plain ? '#ffffff' : ramp[2], 190);
         for (let i = e.often(60); i > 0; i--) e.put('streak', add(this.mid(me, rnd(0.1, 0.9)), [rnd(-0.25, 0.25), 0, 0]), add([0, rnd(-0.1, 0.1), 0], d, rnd(1.5, 3)), rnd(120, 240), 0.028, ramp);
         if (!plain) e.lamp(this.mid(me), ramp[1], 1);
       }
@@ -389,36 +416,11 @@ export class Stage {
     return 480;
   }
 
-  /* ---------- coming and going ---------- */
+  /** out of strength: its light goes, and it is a card again */
   private faint(m: Actor): number {
-    const e = this.fx;
     this.focus(m, 900, 0.3, 0.92);
-    this.go(240, (t, ms) => { m.now.x += Math.sin(ms / 14) * 0.016 * (1 - t); });
-    this.go(480, (t) => { m.now.sink = t * t; if (t === 1) { m.gone = true; m.now.show = 0; } }, 240);
-    this.at(560, () => e.dust(m.home, LIGHT.Steel!, 14, 0.5));
     this.lights(m === this.a ? 0.15 : 1.1, m === this.b ? 0.15 : 1.1); this.at(1500, () => this.lights(1.1, 1.1));
-    return 760;
-  }
-  /** thrown, opened, and there it stands */
-  private enter(m: Actor): number {
-    const e = this.fx, mine = m === this.a, start = add(m.home, mine ? [-1.1, 0.9, 1.4] : [1.5, 0.7, -0.6]), top = add(m.home, [0, 0.5, 0]), at = 430, ball = this.thrown;
-    m.gone = true; this.focus(m, 1050, 0.32, 0.9, mine ? 0.06 : -0.06);
-    this.go(at, (t) => { const p = add(mix(start, top, t), [0, 0.45 * hump(t), 0]), [x, y, k] = this.eye(p); ball.style.transform = `translate(${x}px, ${y}px) scale(${k / 420}) rotate(${(mine ? 1 : -1) * t * 13}rad)`; ball.style.opacity = t < 1 ? '1' : '0'; });
-    this.at(at, () => {
-      m.gone = false;
-      e.put('light', top, [0, 0, 0], 240, 1.1, ['#ffffff', '#ffffff', '#ffe6e0', '#ff8a70'], { to: 1.8 });
-      for (let i = 0; i < 26; i++) { const a = rnd(0, 6.3), v = rnd(0.8, 2.6); e.put('streak', top, [Math.cos(a) * v, Math.sin(a) * v, 0], rnd(240, 460), 0.05, ['#ffffff', '#ffd9d0', '#ff8a70', '#e4322b'], { drag: 3 }); }
-      e.shape(360, (t) => e.lamp(top, '#ffffff', 2.4 * (1 - t)));
-      this.go(420, (t) => { const q = out(Math.min(1, t * 1.7)); m.now.sx *= 0.12 + 0.88 * q; m.now.sy *= 0.12 + 0.88 * q; m.now.y += 0.42 * (1 - out(t)) * (1 - t); m.now.white = t < 0.62 ? 1 : (1 - t) / 0.38; });
-      this.at(300, () => { e.dust(m.home, LIGHT.Steel!, 9, 0.42); this.go(180, (t) => { m.now.sy -= 0.07 * hump(t); m.now.sx += 0.05 * hump(t); }); });
-    });
-    return at + 420;
-  }
-  private leave(m: Actor): number {
-    const e = this.fx, home = add(m.home, m === this.a ? [-0.9, 0.7, 1.2] : [1.2, 0.6, -0.5]);
-    this.go(340, (t) => { const q = 1 - soft(t); m.now.white = 1; m.now.sx *= q; m.now.sy *= q; if (t === 1) { m.gone = true; m.now.show = 0; } });
-    e.shape(380, (t) => { const p = mix(this.mid(m), home, soft(t)); e.line([this.mid(m), p], 0.03, ['#ffffff', '#ff8a70', '#e4322b', '#a01810'], 1 - t); e.glow(p, 0.4, '#ff6a55'); e.lamp(p, '#ff6a55', 0.9); });
-    return 380;
+    return collapse(this, m);
   }
 }
 

@@ -93,6 +93,17 @@ function moveSound(ac: AudioContext, type: string, look: Look): void {
   rush(ac, look === 'storm' ? 500 : 260, look === 'storm' ? 1900 : 950, go, 0.62, 0.42, 0.6);
 }
 
+/** What a card sounds like when its type takes it (components/battle/summon.ts). */
+function openSound(ac: AudioContext, type: string): void {
+  note(ac, 'sine', 120, 44, 0, 0.5, 0.3);
+  if (type === 'Electric') { [0.2, 0.26, 0.31].forEach((s) => { rush(ac, 5200, 1800, s, 0.08, 0.5, 0.6); note(ac, 'sawtooth', 1500, 110, s, 0.07, 0.05); }); return; }
+  if (['Rock', 'Ground', 'Fighting', 'Dragon'].includes(type)) { rush(ac, 90, 45, 0.26, 0.7, 1.1, 0.7); rush(ac, 700, 160, 0.26, 0.4, 0.25); return; }
+  if (['Ice', 'Steel', 'Fairy', 'Psychic'].includes(type)) { [0, 0.06, 0.12, 0.2].forEach((s, i) => note(ac, 'sine', 1400 + i * 420, 1380 + i * 420, 0.22 + s, 0.4, 0.05)); rush(ac, 3000, 6500, 0.26, 0.3, 0.12); return; }
+  if (['Ghost', 'Dark'].includes(type)) { note(ac, 'sine', 220, 90, 0, 0.9, 0.12); note(ac, 'sine', 233, 95, 0, 0.9, 0.1); rush(ac, 900, 200, 0.1, 0.7, 0.15); return; }
+  const air = ['Flying', 'Grass', 'Bug'].includes(type);
+  rush(ac, type === 'Water' ? 1500 : air ? 900 : 300, type === 'Water' ? 420 : air ? 2800 : 1000, 0, 0.75, air ? 0.26 : 0.4, 0.6);
+}
+
 export function playSfx(kind: Sfx | undefined, type = 'Normal', look?: Look): void {
   if (!kind) return;
   if (getPrefs().muteSound) return;
@@ -131,10 +142,15 @@ export function playSfx(kind: Sfx | undefined, type = 'Normal', look?: Look): vo
     case 'boost':
       note(ac, 'sine', 500, 900, 0, 0.18, 0.1);
       break;
-    case 'ball': // a throw, then the ball opens
-      note(ac, 'triangle', 500, 1500, 0, 0.3, 0.09);
-      noise(ac, 0.12, 0.06, 2500);
-      note(ac, 'square', 1200, 420, 0.42, 0.16, 0.08);
+    case 'throw': // a card through the air
+      rush(ac, 700, 3600, 0, 0.36, 0.16);
+      break;
+    case 'land': // its edge on the platform
+      note(ac, 'triangle', 190, 60, 0, 0.16, 0.2);
+      noise(ac, 0.05, 0.12, 1800);
+      break;
+    case 'open':
+      openSound(ac, type);
       break;
     case 'cursor':
       note(ac, 'square', 880, 880, 0, 0.035, 0.05);

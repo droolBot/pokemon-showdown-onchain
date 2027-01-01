@@ -45,7 +45,7 @@ export type Eye = (p: V) => readonly [x: number, y: number, k: number];
 
 export class Effects {
   private dots: Dot[] = [];
-  private shapes: { age: number; life: number; low: boolean; draw: (t: number, age: number) => void }[] = [];
+  private shapes: { age: number; life: number; low: boolean; draw: (t: number, age: number) => void; /** its first frame is its beginning */ fresh: boolean }[] = [];
   lamps: Lamp[] = [];
   private dt = 16;
   private g: CanvasRenderingContext2D;
@@ -58,7 +58,7 @@ export class Effects {
   /** how many of something that comes `rate` times a second are due in this frame */
   often(rate: number) { const n = (rate * this.dt) / 1000; return Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); }
   /** something drawn afresh on every frame of its life (in ms); `low`: on the floor, behind the Pokémon */
-  shape(life: number, draw: (t: number, age: number) => void, low = false) { this.shapes.push({ age: 0, life, low, draw }); }
+  shape(life: number, draw: (t: number, age: number) => void, low = false) { this.shapes.push({ age: 0, life, low, draw, fresh: true }); }
   lamp(at: V, color: string, power: number) { this.lamps.push({ at, color, power }); }
 
   frame(dt: number, W: number, H: number) {
@@ -76,7 +76,7 @@ export class Effects {
     });
     for (const d of this.dots) if (d.kind === 'dust') this.dot(d);
     for (const d of this.dots) if (d.kind === 'chip' || d.kind === 'leaf') this.dot(d);
-    this.shapes = this.shapes.filter((q) => (q.age += dt) < q.life);
+    this.shapes = this.shapes.filter((q) => { if (q.fresh) q.fresh = false; else q.age += dt; return q.age < q.life; });
     for (const c of [this.floor, g]) { c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round'; }
     for (const d of this.dots) if (d.kind === 'light' || d.kind === 'streak') this.dot(d);
     for (const q of this.shapes) { this.g = q.low ? this.floor : g; this.g.save(); q.draw(q.age / q.life, q.age); this.g.restore(); }
@@ -111,15 +111,28 @@ export class Effects {
     for (let i = 0; i < n; i++) draw(4.4 - (3.1 * i) / n, ramp[i < n * 0.6 ? 2 : 1], (0.3 / n) * (1 + (2 * i) / n));
     draw(1.2, ramp[1], 0.4); if (core) draw(0.6, ramp[0], 0.95);
   }
-  glow(at: V, size: number, color: string, alpha = 1) { const [x, y, k] = this.eye(at), s = size * k; this.g.globalAlpha = Math.max(0, Math.min(1, alpha)); this.g.drawImage(stamp(color), x - s / 2, y - s / 2, s, s); }
+  /** soft light around a place; `tall` times as high as it is wide, it is a shaft of light */
+  glow(at: V, size: number, color: string, alpha = 1, tall = 1) { const [x, y, k] = this.eye(at), s = size * k; this.g.globalAlpha = Math.max(0, Math.min(1, alpha)); this.g.drawImage(stamp(color), x - s / 2, y - (s * tall) / 2, s, s * tall); }
   /** points of a circle around `at`, lying in the plane that `facing` looks out of */
   circle(at: V, r: number, facing: V, from = 0, to = 1, n = 36): V[] {
     const f = unit(facing), side = unit(cross(Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], f)), up = cross(f, side);
     return Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * Math.PI * 2; return add(add(at, side, Math.cos(a) * r), up, Math.sin(a) * r); });
   }
+  /** a colour for `fill` that is gone `r` away from a place */
+  fade(at: V, r: number, color: string) { const [x, y, k] = this.eye(at), c = this.g.createRadialGradient(x, y, 0, x, y, Math.max(1, r * k)); for (const [q, a] of [[0, 'ff'], [0.35, 'b8'], [0.65, '48'], [1, '00']] as const) c.addColorStop(q, color + a); return c; }
   fill(pts: V[], color: string | CanvasGradient, alpha: number) { const g = this.g; g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); pts.forEach((p, i) => { const [x, y] = this.eye(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); }
   /** solid things are not made of light: they cover what is behind them */
   solid(draw: () => void) { this.g.globalCompositeOperation = 'source-over'; draw(); this.g.globalCompositeOperation = 'lighter'; }
+  /** One piece of a flat picture standing in the room. `box` is the piece in the picture (x, y, wide, high); `a`, `b` and `d` are where its top left, top right and bottom left corners are. It reaches `more` pixels under its neighbours, so no gap shows between them. `cut`: only what is inside this shape, from its top left corner, 0 to 1. */
+  piece(pic: HTMLCanvasElement, [x, y, w, h]: readonly [number, number, number, number], a: V, b: V, d: V, alpha: number, more: number, cut?: readonly (readonly [number, number])[]) {
+    const g = this.g, [ax, ay] = this.eye(a), [bx, by] = this.eye(b), [dx, dy] = this.eye(d), wide = Math.hypot(bx - ax, by - ay), high = Math.hypot(dx - ax, dy - ay);
+    if (alpha <= 0 || wide < 0.3 || high < 0.3) return;
+    g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, alpha); g.imageSmoothingQuality = 'high';
+    g.transform((bx - ax) / w, (by - ay) / w, (dx - ax) / h, (dy - ay) / h, ax, ay);
+    if (cut) { g.beginPath(); for (const [u, v] of cut) g.lineTo(u * w, v * h); g.clip(); }
+    g.drawImage(pic, x, y, w, h, 0, 0, w + (more * w) / wide, h + (more * h) / high);
+    g.restore();
+  }
   whole(color: string, alpha: number, W: number, H: number) { this.g.globalAlpha = alpha; this.g.fillStyle = color; this.g.fillRect(0, 0, W, H); }
 
   /* ---------- pieces that several attacks share ---------- */

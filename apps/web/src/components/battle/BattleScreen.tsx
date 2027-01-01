@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { ScrollText, Volume2, VolumeX, X } from 'lucide-react';
+import type { Cast } from '@battler/core';
 import type { Field, Fx, PlayMon, PreviewMon, SideId } from '@/lib/battlePlayer';
 import { monSprite, speciesOfDetails, statusLabel, TYPE_COLORS } from '@/lib/battle';
 import { playCry } from '@/lib/cry';
@@ -10,6 +11,7 @@ import { getPrefs, setPref } from '@/lib/prefs';
 import { Fighter } from '@/components/Fighter';
 import { Arena } from './Room';
 import { Stage } from './stage';
+import { fetchCard } from './summon';
 
 /**
  * The battle, framed as the games frame it: your Pokémon close and from behind, under the warm light, theirs
@@ -65,10 +67,13 @@ function Plate({ mon, team, mine, name }: { mon?: PlayMon; team: Mate[]; mine: b
   );
 }
 
+/** The card behind "species level"; a Pokémon that has changed its form still has the one it came with. */
+const cardOf = (team: Cast | undefined, mon = '') => team?.[mon] ?? team?.[Object.keys(team).find((k) => k.split(/[-\s]/)[0] === mon.split(/[-\s]/)[0]) ?? ''];
+
 export interface BattleResult { won: boolean | null; lines: string[]; record?: string }
 
-export function BattleScreen({ field, myId, stage, msg, animating, secs, names, pot, request, waitText, result, log, onChoose, onLeave }: {
-  field: Field; myId: SideId; /** where the playback finds the stage */ stage: RefObject<((fx: Fx, speed: number) => number) | null>; msg: string; animating: boolean; secs: number | null;
+export function BattleScreen({ field, myId, cast, stage, msg, animating, secs, names, pot, request, waitText, result, log, onChoose, onLeave }: {
+  field: Field; myId: SideId; /** both teams' cards */ cast: Record<SideId, Cast> | null; /** where the playback finds the stage */ stage: RefObject<((fx: Fx, speed: number) => Promise<number>) | null>; msg: string; animating: boolean; secs: number | null;
   names: { me: string; foe: string }; /** what is staked, "0.1 SOL" or a card */ pot?: string;
   request: any | null; waitText: string; result: BattleResult | null; log: string[];
   onChoose: (choice: string) => void; onLeave: () => void;
@@ -81,12 +86,17 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
   const set = useRef<HTMLDivElement>(null);
   const live = useRef<Stage>(null);
   const root = useRef<HTMLDivElement>(null);
+  const cards = useRef(cast); cards.current = cast;
   const logEnd = useRef<HTMLDivElement>(null);
   useEffect(() => setMuted(getPrefs().muteSound), []);
   useEffect(() => setSwapping(false), [request]);
   useEffect(() => {
     const s = live.current = new Stage(set.current!, getPrefs().reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    stage.current = (fx, speed) => { s.speed = speed; return s.play(fx, fx.side === myId) / speed; };
+    stage.current = async (fx, speed) => {
+      const who = cardOf(cards.current?.[fx.side], fx.mon);
+      if (fx.kind === 'enter' && who?.card) await Promise.race([fetchCard(who.card), new Promise((r) => setTimeout(r, 1500))]); // (a card is thrown once we have its picture)
+      s.speed = speed; return s.play(fx, fx.side === myId, who) / speed;
+    };
     return () => { stage.current = null; s.stop(); };
   }, [stage, myId]);
   const over = !!result && !animating;
@@ -94,7 +104,8 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
   useEffect(() => { live.current?.weather(field.weather); }, [field.weather, myId]);
   // whatever was missed on the way (a hidden tab, a battle you came back to), between turns the stage shows what is so
   useEffect(() => { if (!animating) live.current?.settle(!!me?.fainted, !!foe?.fainted); }, [animating, me?.ident, foe?.ident, me?.fainted, foe?.fainted, myId]);
-  // the sprites that can come out later are fetched now, so a ball never opens on nothing
+  // the cards that can be thrown later and the sprites that come out of them are fetched now
+  useEffect(() => { fetchCard(); for (const team of Object.values(cast ?? {})) for (const { card } of Object.values(team)) if (card) fetchCard(card); }, [cast, myId]);
   const mates = (request?.side?.pokemon ?? []).map((p: any) => speciesOfDetails(p.details)).join(), foes = field.preview[foeId].map((p) => p.species).join();
   useEffect(() => { for (const [names, mine] of [[mates, true], [foes, false]] as const) for (const n of names.split(',').filter(Boolean)) new Image().src = monSprite(n, mine); }, [mates, foes]);
   useLayoutEffect(() => { if (reading) logEnd.current?.scrollIntoView({ block: 'nearest' }); }, [reading, log]);
@@ -161,7 +172,6 @@ export function BattleScreen({ field, myId, stage, msg, animating, secs, names, 
         <div className="bs-mon is-b">{foe && <Fighter key={foe.ident + foe.species} species={foe.species} alt={foe.species} />}</div>
         <div className="bs-pot">{pot && !over && <p className={animating ? 'is-away' : undefined}><b>{pot}</b> in escrow</p>}</div>
         <div className="bs-mon is-a">{me && <Fighter key={me.ident + me.species} species={me.species} back alt={me.species} />}</div>
-        <img className="bs-throw" src="https://play.pokemonshowdown.com/fx/pokeball.png" alt="" />
         <canvas className="bs-fx" aria-hidden />
         <Plate mon={me} team={team.mine} mine name={names.me} />
         <Plate mon={foe} team={team.foe} mine={false} name={names.foe} />

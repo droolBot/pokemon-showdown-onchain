@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
-import type { ClientToServerEvents, ServerToClientEvents, WagerTerms } from '@battler/core';
+import type { Cast, ClientToServerEvents, ServerToClientEvents, WagerTerms } from '@battler/core';
 import { apiClient, getToken } from '@/lib/api';
 import { useAppData } from '@/components/AppDataProvider';
 import { useSession } from '@/components/Providers';
@@ -44,6 +44,7 @@ export default function BattlePage() {
     foeLabel.current ? text.replace(short(f.names[me === 'p1' ? 'p2' : 'p1']), foeLabel.current) : text);
   const { field, myId } = playback;
   const [request, setRequest] = useState<any | null>(null);
+  const [cast, setCast] = useState<Record<'p1' | 'p2', Cast> | null>(null); // the cards both teams come out of
 
   const [said, setStatus] = useState('Ready');
   const status = plain(said);
@@ -198,7 +199,7 @@ export default function BattlePage() {
 
   const resetBattleState = useCallback(() => {
     reset();
-    setRequest(null); setEnded(null);
+    setRequest(null); setEnded(null); setCast(null);
   }, [reset]);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
@@ -305,13 +306,14 @@ export default function BattlePage() {
       socket.emit('battle:join', { roomId: p.roomId });
       setPlaying(true);
     });
+    socket.on('battle:cast', (p) => { side(p.you); setCast(p.cast); });
     socket.on('battle:protocol', (p) => feed(p.lines));
     socket.on('battle:request', (p) => {
       const req = p.request as any;
       if (req?.side?.id === 'p1' || req?.side?.id === 'p2') side(req.side.id);
       setRequest(req);
     });
-    socket.on('battle:turn', (p) => { setStatus(`Turn ${p.turn}`); setDeadline(p.deadline); });
+    socket.on('battle:turn', (p) => setDeadline(p.deadline));
     socket.on('battle:end', (p) => {
       setEnded({ roomId: p.roomId, winner: p.winner, reason: p.reason });
       setRequest(null); setDeadline(null); setPlaying(false);
@@ -587,7 +589,7 @@ export default function BattlePage() {
       {vsOverlay}
       <div className="bs-live">
         <BattleScreen
-          {...playback} secs={request && !ended ? secs : null} names={{ me: me?.username ?? 'You', foe }} pot={pot ?? undefined} request={request}
+          {...playback} cast={cast} secs={request && !ended ? secs : null} names={{ me: me?.username ?? 'You', foe }} pot={pot ?? undefined} request={request}
           waitText={request?.wait || (field.turn > 0 && !request) ? 'Waiting for your opponent…' : status} result={result}
           onChoose={choose} onLeave={leaveBattle}
         />

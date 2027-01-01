@@ -15,6 +15,8 @@
 .bs-still img { position: absolute; left: -10%; top: 50%; width: 120%; max-width: none; translate: 0 calc(-50% - 1cqw); }
 .bs-gl { opacity: 0; } .bs-gl.is-on { opacity: 1; }
 .bs-fx { z-index: 3; }
+/* whatever comes close to the camera goes into the page at the edges, as the room does */
+.bs-stage::after { --in: var(--bg), rgb(10 10 10 / 0.896) 20%, rgb(10 10 10 / 0.718) 35%, rgb(10 10 10 / 0.5) 50%, rgb(10 10 10 / 0.282) 65%, rgb(10 10 10 / 0.104) 80%, rgb(10 10 10 / 0); content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(var(--in)) top / 100% 7%, linear-gradient(0deg, var(--in)) bottom / 100% 7%, linear-gradient(90deg, var(--in)) left / 5% 100%, linear-gradient(270deg, var(--in)) right / 5% 100%; background-repeat: no-repeat; }
 /* a point on the platform; the sprite stands on it */
 .bs-mon, .bs-pot { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; }
 .bs-mon.is-a { z-index: 2; }
@@ -22,7 +24,9 @@
 .bs-pot p { position: absolute; left: 0; top: 14px; translate: -50% 0; text-align: center; font-size: var(--s1); color: var(--ink-2); white-space: nowrap; text-shadow: 0 0 8px #000, 0 0 2px #000; transition: opacity 0.2s 0.25s; }
 .bs-pot .is-away { opacity: 0; transition: opacity 0.12s; } /* the camera is moving, and would take it behind your HP box */
 .bs-pot b { display: block; font: 640 var(--s3)/1.2 var(--font); font-stretch: 108%; color: var(--ink); }
-.bs-throw { position: absolute; z-index: 3; left: 0; top: 0; width: 72px; margin: -36px 0 0 -36px; opacity: 0; image-rendering: pixelated; }
+/* while a card opens, the stage is all there is */
+.bs-stage :is(.bs-plate, .bs-clock, .bs-tools) { transition: opacity 0.25s; }
+.is-scene :is(.bs-plate, .bs-clock, .bs-tools, .bs-pot) { opacity: 0; }
 
 /* ---------- who they are and how they are doing ---------- */
 .bs-plate { position: absolute; z-index: 4; width: clamp(212px, 28cqw, 320px); display: grid; gap: 5px; padding: 11px 14px 12px; background: rgb(17 17 17 / 0.78); border: 1px solid var(--line); border-radius: 12px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -138,7 +142,7 @@ body:has(.bs-live) .app-main { padding-top: 14px; padding-bottom: 20px; max-widt
   .vs-say, .is-locked .vs-say { top: min(87%, 50% + 58svh - 196px); bottom: auto; width: min(420px, 80vw); }
   body:has(.bs-live) .app-main { padding-top: 0; }
   .bs { width: auto; margin-inline: calc(var(--gut) * -1); }
-  .bs-stage { aspect-ratio: auto; height: clamp(100vw, 100svh - 250px, 116vw); }
+  .bs-stage { aspect-ratio: auto; height: clamp(100vw, 100svh - 250px, 116vw); } .bs-stage::after { background-size: 100% 7%, 100% 7%, 0 0, 0 0; } /* as wide as the phone */
   .bs-still { mask: linear-gradient(transparent, rgb(0 0 0 / 0.104) 4.4%, rgb(0 0 0 / 0.282) 7.7%, rgb(0 0 0 / 0.5) 11%, rgb(0 0 0 / 0.718) 14.3%, rgb(0 0 0 / 0.896) 17.6%, #000 22%, #000 86%, rgb(0 0 0 / 0.896) 88%, rgb(0 0 0 / 0.718) 89.5%, rgb(0 0 0 / 0.5) 91%, rgb(0 0 0 / 0.282) 92.5%, rgb(0 0 0 / 0.104) 94%, transparent 96%); }
   .bs-plate { width: calc(46% - 8px); padding: 8px 10px 9px; gap: 3px; border-radius: 10px; }
   .bs-plate.is-b { left: 8px; top: 8px; } .bs-plate.is-a { right: 8px; bottom: 58px; }
