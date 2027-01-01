@@ -62,7 +62,7 @@ export function LevelCalculator() {
 const STEPS = [
   { label: 'Terms lock', detail: 'A random match pairs two trainers who staked the same SOL amount, or both players accept the same terms in a challenge.' },
   { label: 'Pre-checks', detail: "The server re-checks that every card on both teams is still in its owner's wallet. For a card wager it checks that the staked card belongs to one of the players and is battle-ready. Cards from Add a card cancel the match." },
-  { label: 'Deposit', detail: "Each depositor gets one wallet request and has 2 minutes to approve it. SOL players send their stake to escrow. A card's owner signs a transfer of that card to escrow." },
+  { label: 'Deposit', detail: "Each depositor gets a wallet request and has 2 minutes to approve it. SOL players send their stake to escrow. A card's owner signs a transfer of that card to escrow." },
   { label: 'Verify', detail: 'The server reads each deposit transaction from the chain: the right amount or the right card, from your wallet, into escrow, never used before. Only then does it count.' },
   { label: 'Battle', detail: 'When every stake is in escrow, the battle starts. Nobody can withdraw a stake during the battle.' },
   { label: 'Settle', detail: 'One escrow transaction pays the winner the pot minus 2.5%, pays the fee to the treasury, and moves a staked card to the winner. A tie refunds everything instead.' },

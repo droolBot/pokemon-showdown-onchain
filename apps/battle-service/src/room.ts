@@ -56,7 +56,7 @@ export class BattleRoom {
   readonly matchId: string;
   readonly p1Pubkey: string;
   readonly p2Pubkey: string;
-  private readonly wager: WagerTerms;
+  readonly wager: WagerTerms;
   private readonly io: IO;
   private readonly settlement: SettlementProvider;
   private readonly bot?: RandomBotAI;
@@ -65,7 +65,8 @@ export class BattleRoom {
   private readonly cast: Record<Side, Cast>;
 
   private engine: BattleRoomEngine;
-  private readonly sockets: { p1?: IOSocket; p2?: IOSocket } = {};
+  /** Every socket that joined for a side: two tabs count, and so does an old connection not yet noticed dead. */
+  private readonly sockets = { p1: new Set<IOSocket>(), p2: new Set<IOSocket>() };
   private readonly sideLog: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
   private readonly lastRequest: { p1?: unknown; p2?: unknown } = {};
   private readonly moved: { p1: boolean; p2: boolean } = { p1: false, p2: false };
@@ -73,7 +74,10 @@ export class BattleRoom {
   private readonly disconnectTimers: { p1?: NodeJS.Timeout; p2?: NodeJS.Timeout } = {};
   private turn = 0;
   private turnTimer?: NodeJS.Timeout;
+  private deadline = 0;
+  private started = false;
   private finished = false;
+  private end?: Parameters<ServerToClientEvents['battle:end']>[0];
 
   constructor(opts: BattleRoomOpts) {
     this.id = opts.id;
@@ -107,7 +111,12 @@ export class BattleRoom {
     return null;
   }
 
+  get running(): boolean {
+    return this.started && !this.finished;
+  }
+
   async start(): Promise<void> {
+    this.started = true;
     activeBattles.inc();
     // before the engine starts, so turn 1 is recorded; runs beside the battle, never awaited
     if (this.recordRpc) this.record = openBattleRecord(this.recordRpc, this.matchId, this.p1Pubkey, this.p2Pubkey);
@@ -117,7 +126,7 @@ export class BattleRoom {
 
   /** Attach (or re-attach on reconnect) a player's socket and replay their view. */
   attach(side: Side, socket: IOSocket): void {
-    this.sockets[side] = socket;
+    this.sockets[side].add(socket);
     void socket.join(this.id);
     const t = this.disconnectTimers[side];
     if (t) {
@@ -125,19 +134,21 @@ export class BattleRoom {
       this.disconnectTimers[side] = undefined;
     }
     socket.emit('battle:cast', { roomId: this.id, you: side, cast: this.cast });
-    // replay this side's protocol + current request (reconnect-safe)
+    // replay this side's protocol + current request (reconnect-safe), the turn's clock, and the result if it is over
     if (this.sideLog[side].length) {
       socket.emit('battle:protocol', { roomId: this.id, lines: this.sideLog[side] });
     }
-    if (this.lastRequest[side]) {
-      socket.emit('battle:request', { roomId: this.id, request: this.lastRequest[side] });
+    const request = this.lastRequest[side];
+    if (request) { // already answered: nothing to choose until the turn is played
+      socket.emit('battle:request', { roomId: this.id, request: this.moved[side] ? { ...request, wait: true } : request });
     }
+    if (this.turn) socket.emit('battle:turn', { roomId: this.id, turn: this.turn, deadline: this.deadline });
+    if (this.end) socket.emit('battle:end', this.end);
   }
 
-  /** A socket dropped: hold the room open for the reconnect window, then forfeit. */
-  detach(side: Side): void {
-    if (this.finished) return;
-    this.sockets[side] = undefined;
+  /** The last socket that joined for a side dropped: hold the room open for the reconnect window, then forfeit. */
+  detach(side: Side, socket: IOSocket): void {
+    if (!this.sockets[side].delete(socket) || this.sockets[side].size || !this.running) return;
     const cfg = loadServerConfig();
     this.disconnectTimers[side] = setTimeout(() => {
       if (this.finished) return;
@@ -155,7 +166,7 @@ export class BattleRoom {
   private routeProtocol(side: 'p1' | 'p2' | 'spectator', lines: string[]): void {
     if (side === 'spectator') return; // full log kept by engine for hashing
     this.sideLog[side].push(...lines);
-    this.sockets[side]?.emit('battle:protocol', { roomId: this.id, lines });
+    for (const s of this.sockets[side]) s.emit('battle:protocol', { roomId: this.id, lines });
   }
 
   private onRequest(side: Side, request: unknown): void {
@@ -172,7 +183,7 @@ export class BattleRoom {
     const enriched = enrichRequest(request); // add move/species typing for the UI
     this.lastRequest[side] = enriched;
     this.moved[side] = false;
-    this.sockets[side]?.emit('battle:request', { roomId: this.id, request: enriched });
+    for (const s of this.sockets[side]) s.emit('battle:request', { roomId: this.id, request: enriched });
     this.armTurnTimer();
   }
 
@@ -196,7 +207,7 @@ export class BattleRoom {
 
     if (!isWellFormedChoice(choice) || !isChoiceAllowedByRequest(choice, this.lastRequest[side])) {
       await antiCheat.flagAndMaybeSuspend(pubkey, 'invalid_choice', this.matchId, { choice, turn: this.turn });
-      this.sockets[side]?.emit('battle:error', { roomId: this.id, message: 'Invalid or disallowed choice' });
+      for (const s of this.sockets[side]) s.emit('battle:error', { roomId: this.id, message: 'Invalid or disallowed choice' });
       return;
     }
 
@@ -208,7 +219,7 @@ export class BattleRoom {
       if (n >= 3) {
         await antiCheat.flagAndMaybeSuspend(pubkey, 'double_move', this.matchId, { turn: this.turn, attempts: n });
       }
-      this.sockets[side]?.emit('battle:error', { roomId: this.id, message: 'Only one choice per turn' });
+      for (const s of this.sockets[side]) s.emit('battle:error', { roomId: this.id, message: 'Only one choice per turn' });
       return;
     }
 
@@ -219,13 +230,16 @@ export class BattleRoom {
   private armTurnTimer(): void {
     const cfg = loadServerConfig();
     if (this.turnTimer) clearTimeout(this.turnTimer);
+    this.deadline = Date.now() + cfg.turnTimerSeconds * 1000;
     this.turnTimer = setTimeout(() => this.onTurnTimeout(), cfg.turnTimerSeconds * 1000);
   }
 
   private onTurnTimeout(): void {
-    if (this.finished) return;
-    const p1Pending = !this.moved.p1 && !!this.lastRequest.p1;
-    const p2Pending = !this.moved.p2 && !!this.lastRequest.p2 && !this.bot;
+    const battle = this.engine.battleStream.battle;
+    if (this.finished || !battle) return;
+    // the simulator knows who still owes a choice: not a side that only waits, but one whose choice it refused
+    const p1Pending = !battle.sides[0].isChoiceDone();
+    const p2Pending = !battle.sides[1].isChoiceDone() && !this.bot;
     if (p1Pending && p2Pending) {
       this.engine.forceTie();
     } else if (p1Pending) {
@@ -260,12 +274,13 @@ export class BattleRoom {
 
     const winner = tie ? null : winnerName;
     const loser = winner === this.p1Pubkey ? this.p2Pubkey : this.p1Pubkey;
-    this.io.to(this.id).emit('battle:end', {
+    this.end = {
       roomId: this.id,
       matchId: this.matchId,
       winner,
       reason: tie ? 'tie' : 'normal',
-    });
+    };
+    this.io.to(this.id).emit('battle:end', this.end);
 
     if (winner && winner !== BOT_PUBKEY && loser !== BOT_PUBKEY) {
       try {
@@ -366,7 +381,7 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return;
     const side = room.side(pubkey);
-    if (side) room.detach(side);
+    if (side) room.detach(side, socket);
   }
 
   async submitChoice(pubkey: string, roomId: string, choice: string): Promise<void> {
