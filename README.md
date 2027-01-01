@@ -4,7 +4,7 @@
 
 **Launch a coin. Half of its trading fees buy Pokémon cards into a public reserve.**
 
-Buy and sell the cards with SOL, build a team of six, and battle other trainers for SOL or for the cards themselves.
+Your cards fight as their Pokémon: build a team of six and battle other trainers for SOL or for the cards themselves.
 
 <br />
 
@@ -26,8 +26,8 @@ Buy and sell the cards with SOL, build a team of six, and battle other trainers 
 **Pokémon Showdown Onchain** is three things that feed each other on Solana:
 
 1. **The launchpad.** Anyone launches a Pokémon-themed coin and picks the Pokémon it collects. Half of the coin's trading fees buy that Pokémon's cards into a **card reserve**, a public wallet anyone can check.
-2. **The market.** Players buy and sell cards for SOL, and the reserves buy from them too.
-3. **The battles.** Every card fights as its Pokémon, for SOL or for the cards.
+2. **The cards.** Each card is always the same Pokémon with the same moves. The rarer the card, the higher its level.
+3. **The battles.** Six against six, for SOL or for the cards themselves.
 
 Under the hood it is a full-stack web app that reads **compressed NFT (cNFT) Pokémon cards** from your Solana wallet via [Helius DAS](https://docs.helius.dev/), deterministically derives each card into a battle-ready Pokémon, and runs **100% server-side** [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) battles over WebSockets.
 

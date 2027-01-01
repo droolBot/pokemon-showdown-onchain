@@ -35,8 +35,8 @@ const CHAPTERS = [
     p: 'Half of the trading fees buy that Pokémon’s cards. They stay in one public wallet, so anyone can count them.',
   },
   {
-    n: '03', h: 'Market', href: '/market', cta: 'Open the market', at: [35, 48],
-    p: 'Buy and sell cards for SOL, and look up any of 17,500 in the Pokédex first.',
+    n: '03', h: 'Cards', href: '/pokedex', cta: 'Open the Pokédex', at: [35, 48],
+    p: 'Look up any of 17,500 official cards, from the first set in 1999 to the newest, and see each one up close.',
   },
   {
     n: '04', h: 'Battle', href: '/team', cta: 'Build your team', at: [52, 64],

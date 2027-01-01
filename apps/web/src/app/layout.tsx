@@ -13,7 +13,7 @@ import { AfterMount } from '@/components/AfterMount';
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 
 const DESCRIPTION =
-  'Launch a coin and half of its trading fees buy Pokémon cards into a public reserve. Buy cards with SOL, and battle for SOL or for cards.';
+  'Launch a coin and half of its trading fees buy Pokémon cards into a public reserve. Your cards fight as their Pokémon, for SOL or for the cards themselves.';
 
 export const metadata: Metadata = {
   // Absolute base for the OG/Twitter image URLs (the public front door).

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 
-const V = 1; // the browser keeps the files for a day: a new render gets a new number
+const V = 2; // the browser keeps the files for a day: a new render gets a new number
 const PHONE = '(max-width: 760px) and (pointer: coarse), (max-height: 500px)'; // keep in step with landing.css
 
 /**

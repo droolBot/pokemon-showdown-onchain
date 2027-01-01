@@ -33,8 +33,8 @@ export function TryBattle() {
   return (
     <div id="try" className="try" ref={root}>
       {at === null ? (
-        <Film name="pot" title={'Think you’d win?\nPut SOL on\u00a0it.'} say={<>Every card fights as its Pokémon. Escrow pays the winner and we keep 2.5%. Try a battle here first, no wallet needed. <Link href="/docs/battles/wagers">How escrow works</Link></>}
-          alt="Pikachu and Mewtwo each ride in on 1 SOL. They crash, and Pikachu is left standing on 1.95 SOL.">
+        <Film name="pot" title={'Think you’d win?\nPut SOL on\u00a0it.'} say={<>Put in 1 SOL each and the pot is 2. Escrow pays the winner, minus our 2.5%. Try a battle here first, no wallet needed. <Link href="/docs/battles/wagers">How escrow works</Link></>}
+          alt="Pikachu and Mewtwo each ride in on 1 SOL. They crash, and Pikachu is left standing on 2 SOL.">
           <button type="button" className="btn accent xl" onClick={startTry}>Try a battle</button>
           <Link href="/battle" className="btn xl">Find an opponent</Link>
         </Film>

@@ -14,7 +14,7 @@ import { TryBattle } from '@/components/landing/TryBattle';
 /** Phones skip the stage, so there this is the way to the rest of the app. */
 const MORE = [
   ['/launch-lab', 'Launch lab', 'Other ways to launch, from reserves and collateral to gacha pulls and raffles.'],
-  ['/pokedex', 'Pokédex', 'Look up any of 17,500 cards before you buy it, battle it or bet it.'],
+  ['/pokedex', 'Pokédex', 'Look up any of 17,500 cards before you battle it or bet it.'],
   ['/friends', 'Play a friend', 'Find them by username, agree on a stake and fight.'],
   ['/battle', 'Wonder Trade', 'Send one of your cards in and get another trainer’s card back.'],
 ] as const;
@@ -37,9 +37,10 @@ export default function HomePage() {
         <Link href="/launch" className="btn accent xl">Launch a coin</Link>
         <Link href="/markets" className="btn xl">See the coins</Link>
       </Film>
-      <Film name="pick" title="Buy your fighter." say="Cards start at 0.01 SOL. Buy one and it’s ready to battle seconds later. Done with it? Sell it to another player, or to a coin that collects it."
+      <Film name="pick" title="Cards that fight." say={<>Each card battles as its Pokémon, with its own level and moves. The rarer the card, the higher its level. <Link href="/docs/cards/how-cards-become-pokemon">How a card becomes a Pokémon</Link></>}
         alt="A row of real cards. The one in the light sends its Pokémon out: Pikachu, Umbreon, Blastoise, Rayquaza, Mewtwo, Gengar.">
-        <Link href="/market" className="btn accent xl">Open the market</Link>
+        <Link href="/team" className="btn accent xl">Build your team</Link>
+        <Link href="/pokedex" className="btn xl">Open the Pokédex</Link>
       </Film>
       <TryBattle />
       <Record />

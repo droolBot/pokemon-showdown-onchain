@@ -1,6 +1,8 @@
 // node make.mjs <version> [reserve | pick | pot]   in the folder that holds tex/ (prepare.py): draws, grades and encodes the
 // landing's films into public/art/film. All three take about 80 minutes on an RTX 3050; stopped halfway, the same command
 // goes on. A changed film needs a new version, here and in components/landing/Film.tsx: browsers keep the old one for a day.
+// Look through every new film: once 28 frames came out with black letters while other programs were using the graphics
+// card. Delete such frames and run it again.
 // Needs Blender (on the PATH or in BLENDER), ffmpeg with libsvtav1 and libx264, Python with numpy, scipy and Pillow.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

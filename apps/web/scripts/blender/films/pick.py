@@ -1,4 +1,4 @@
-# 3. A character select. Real cards glide past; whichever stands in the light sends its Pokémon out.
+# 3. What a card is for. Real cards glide past; whichever stands in the light sends its Pokémon out.
 ROW = [('sv8-238', 'pikachu', (1.0, .72, .20), .0168), ('swsh7-215', 'umbreon', (.20, .92, .78), .0168), ('base1-2', 'blastoise', (.22, .60, 1.0), .0142), ('swsh7-218', 'rayquaza', (.30, 1.0, .46), .0122), ('base1-10', 'mewtwo', (.62, .44, 1.0), .0136), ('swsh8-271', 'gengar', (1.0, .28, .52), .0142)]   # card, Pokémon, the colour of its art, size of a pixel
 N_, T, D, Hc, TOP = len(ROW), LEN / FPS / len(ROW), 1.06, 1.12, .0515; GO, POP, BACK = .40, .34, 1.12
 if tall: D = 1.0
@@ -32,9 +32,9 @@ def puff(k):
 bits.jobs = [puff(k) for k in range(N_)]
 if tall: look((0, -3.02, .98), (0, -.1, .55), 50)
 else:
-    # the words turn over like a price board while the cards glide. 0.01 SOL is what the market asks for a common card (printPriceLamports)
+    # the words turn over like a departures board while the cards glide. A rarer card has a higher level, so it does hit harder (docs: how cards become Pokémon)
     HALF, h, z0 = LEN / FPS / 2, .66 * TYPE['cap'] / 2, 1.46
-    for s, first in (('From 0.01 SOL.', 2 * T + BACK), ('Buy your fighter.', 2 * T + BACK + HALF)):
+    for s, first in (('Rarer hits harder.', 2 * T + BACK), ('Cards that fight.', 2 * T + BACK + HALF)):
         for i, o in enumerate(words(s, .66, (0, 2.6, z0), .95)):
             p = lambda t, a=first + .016 * i: (t - a) % (2 * HALF)          # since the letter in its place began to give way
             tip = lambda t, p=p: math.pi / 2 * (run(p(t), HALF, HALF + .13) ** 2 - (1 - outq(run(p(t), .13, .36), 3)))
