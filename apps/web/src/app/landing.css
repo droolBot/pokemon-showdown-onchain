@@ -139,7 +139,7 @@ body:has(.jp) { --wide: 1520px; --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clam
   @keyframes jp-lock { from { transform: translate(var(--off)); } }
 } }
 .jp-foot-logo svg { overflow: visible; }
-.jp-foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 28px; padding-block: 34px 36px; font-size: var(--s1); color: var(--faint); }
+.jp-foot-base { padding-block: 34px 36px; font-size: var(--s1); color: var(--faint); }
 
 @media (max-width: 1000px) {
   .rec, .jp-foot-in { grid-template-columns: minmax(0, 1fr); }

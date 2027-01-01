@@ -72,8 +72,7 @@ export default function HomePage() {
         </div>
         <div className="jp-foot-logo jp-pad"><Logo /></div>
         <div className="jp-foot-base jp-pad">
-          <span>© {new Date().getFullYear()} Pokémon Showdown Onchain. Running on Solana {network?.mode === 'mainnet' ? 'mainnet' : 'devnet'}.</span>
-          <span>Card images via pokemontcg.io. Pokémon is a trademark of Nintendo, Creatures and GAME FREAK.</span>
+          © {new Date().getFullYear()} Pokémon Showdown Onchain. Running on Solana {network?.mode === 'mainnet' ? 'mainnet' : 'devnet'}.
         </div>
       </footer>
     </div>
