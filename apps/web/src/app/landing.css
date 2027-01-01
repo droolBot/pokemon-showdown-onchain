@@ -157,8 +157,8 @@ body:has(.jp) { --s1: clamp(14px, 0.6vw + 7px, 15px); --s2: clamp(16px, 1vw, 19p
   .film-set video { transition: opacity 250ms; } /* the still is the end of the fight, the film starts in the dark */
 }
 @media (max-height: 500px) and (min-width: 561px) {
-  .film { display: grid; grid-template: auto auto / minmax(0, 1fr) min(45%, 88svh); align-content: center; column-gap: 24px; padding-block: 20px; }
-  .film-set { grid-area: 1 / 2 / 3 / 3; align-self: center; } .film-h { align-self: end; padding-right: 0; } .film-say { padding-right: 0; justify-content: start; margin-top: 14px; }
+  .film { position: relative; display: grid; grid-template: auto auto / minmax(0, 1fr) min(45%, 88svh); align-content: center; column-gap: 24px; padding-block: 20px; }
+  .film-set { grid-area: 1 / 2 / 3 / 3; align-self: center; } .film-h { align-self: end; padding-right: 0; } .film-say { position: static; padding-right: 0; padding-bottom: 40px; justify-content: start; margin-top: 14px; } /* clear of the bar at the bottom */ .film-go .film-stop { position: absolute; right: 12px; bottom: 24px; }
 
   /* a phone on its side: the words on the left, the same picture on the right */
   .hx-room { min-height: calc(100svh - var(--nav)); padding: 6px 45% 0 0; } body:has(.jp) { --s5: 5.6vw; }
